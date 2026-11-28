@@ -85,7 +85,15 @@ export function BalanceSheet({
                           <div className="balance-item-value">
                             <Money value={asset.value} />
                             {gain && (
-                              <small className={gain.delta >= 0 ? 'pos' : 'neg'}>
+                              <small
+                                className={
+                                  gain.delta > 0
+                                    ? 'pos'
+                                    : gain.delta < 0
+                                      ? 'neg'
+                                      : 'muted'
+                                }
+                              >
                                 {formatMoney(gain.delta, locale, { signed: true })}
                                 {' · '}
                                 {formatPercent(gain.percent, locale)}

@@ -541,6 +541,18 @@ a {
   overflow-wrap: anywhere;
 }
 
+.balance-item-value > small.pos {
+  color: var(--accent-strong);
+}
+
+.balance-item-value > small.neg {
+  color: var(--danger);
+}
+
+.balance-item-value > small.muted {
+  color: var(--muted);
+}
+
 .balance-item-value {
   align-items: flex-end;
   text-align: right;
