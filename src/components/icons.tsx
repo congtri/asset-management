@@ -25,6 +25,7 @@ export type IconName =
   | 'calendar'
   | 'archive'
   | 'restore'
+  | 'tools'
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -169,6 +170,13 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M4 10a8 8 0 1 1 2.3 8.3" />
       <path d="M4 4v6h6" />
+    </>
+  ),
+  tools: (
+    <>
+      <rect x="4" y="3" width="16" height="18" rx="2" />
+      <path d="M8 7h8" />
+      <path d="M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2" />
     </>
   ),
 }

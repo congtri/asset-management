@@ -21,6 +21,9 @@ files you choose.
   and principal repaid. Principal repaid is memo-only and never changes net worth.
 - **Quarterly reports.** Capture the current quarter from live data, or type past group totals by
   hand (no spreadsheet import). Each snapshot keeps its own group allocation.
+- **Investment toolkit.** A pre-earnings simulator for sizing a trim, stress-testing post-earnings
+  moves, scenario expected value, heatmaps, limit locks, T+ and reconciliation. Inputs stay on the
+  device.
 - **PDF reports.** Download the current quarter or the full history as a PDF with the allocation
   chart, net-worth bridge or snapshot history, activity totals and every holding with buy price,
   current price and gain/loss. The file is generated on this device in English or Vietnamese.
@@ -203,6 +206,17 @@ Rules:
 Direct folder writes use the File System Access API (`showDirectoryPicker`), available in
 Chromium-based browsers. In other browsers the app downloads backup files instead. A stored folder
 handle may need permission again after a browser restart; Settings offers **Reconnect**.
+
+## Investment toolkit
+
+The **Tools** page contains a pre-earnings position simulator ported from the standalone HTML tool.
+It covers the current position, trim plan, post-earnings outcomes, costs, break-even, sensitivity
+and chart, scenario expected value, heatmap, floor/ceiling locks with T+, and the comparison and
+reconciliation tables. Inputs are stored in `localStorage` under `asset-ledger.preEarnings.v1` and
+never leave the device.
+
+The calculator is a planning aid, not investment advice. The saved-plan, multi-ticker portfolio and
+journal sections of the original HTML tool are not part of this first port.
 
 ## Prices
 

@@ -70,6 +70,17 @@ test('records income and captures a quarterly snapshot', async ({ page }) => {
   await expect(page.getByText(/Q\d \d{4}/).first()).toBeVisible()
 })
 
+test('opens the pre-earnings simulator from Tools', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Tools' })).toBeVisible()
+  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+  await expect(page.getByRole('heading', { name: 'Pre-earnings simulator' })).toBeVisible()
+  await expect(page.getByText(/3,000 shares/).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Break-even' })).toBeVisible()
+})
+
 test('exports a PDF report for the full history', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Explore overview' }).click()

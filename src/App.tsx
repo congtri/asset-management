@@ -7,6 +7,8 @@ import { AssetsPage } from './pages/Assets'
 import { OverviewPage } from './pages/Overview'
 import { ReportsPage } from './pages/Reports'
 import { SettingsPage } from './pages/Settings'
+import { ToolsPage } from './pages/Tools'
+import { PreEarningsPage } from './pages/PreEarnings'
 import { UnlockScreen } from './pages/Unlock'
 import { WelcomePage } from './pages/Welcome'
 import { AppProvider, useApp } from './store/app'
@@ -57,6 +59,8 @@ function AppGate() {
         <Route path="/assets" element={<AssetsPage />} />
         <Route path="/activity" element={<ActivityPage />} />
         <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/tools" element={<ToolsPage />} />
+        <Route path="/tools/pre-earnings" element={<PreEarningsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

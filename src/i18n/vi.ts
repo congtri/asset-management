@@ -465,4 +465,14 @@ export const vi: Record<string, string> = {
   'Page {page} of {pages}': 'Trang {page} / {pages}',
   'Savings = income − expenses − interest paid. Principal repaid is a memo and does not change net worth.':
     'Tiết kiệm = thu nhập − chi tiêu − lãi đã trả. Tiền gốc đã trả chỉ để ghi chú, không làm thay đổi tài sản ròng.',
+
+  // Tools
+  Tools: 'Công cụ',
+  'Investment tools that run on this device.': 'Bộ công cụ đầu tư chạy trên thiết bị này.',
+  'Pre-earnings simulator': 'Mô phỏng trước BCTC',
+  'Size a trim before earnings, stress-test the result and reconcile the plan with actual prices.':
+    'Tính mức hạ tỷ trọng trước BCTC, kiểm tra rủi ro và đối chiếu kế hoạch với giá thực tế.',
+  'Open tool': 'Mở công cụ',
+  'The toolkit runs entirely in your browser. Nothing is uploaded and the inputs are saved on this device.':
+    'Bộ công cụ chạy hoàn toàn trong trình duyệt. Không tải dữ liệu lên và các thông số được lưu trên thiết bị này.',
 }

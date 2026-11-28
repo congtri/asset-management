@@ -16,6 +16,7 @@ const NAV: NavItem[] = [
   { to: '/assets', label: 'Assets', icon: 'wallet' },
   { to: '/activity', label: 'Activity', icon: 'pulse' },
   { to: '/reports', label: 'Reports', icon: 'chart' },
+  { to: '/tools', label: 'Tools', icon: 'tools' },
   { to: '/settings', label: 'Settings', icon: 'sliders' },
 ]
 
