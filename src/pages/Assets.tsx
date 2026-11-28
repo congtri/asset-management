@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router-dom'
 import { AssetForm } from '../components/AssetForm'
+import { LiabilityManager } from '../components/LiabilityManager'
 import { Icon } from '../components/icons'
 import { Money } from '../components/Money'
 import { useToast } from '../components/toast'
@@ -12,6 +13,7 @@ import {
   EmptyState,
   LinkButton,
   PageHeader,
+  Segmented,
 } from '../components/ui'
 import { db } from '../db/db'
 import {
@@ -46,6 +48,8 @@ export function AssetsPage() {
   const { settings } = useApp()
   const { showToast } = useToast()
   const assets = useLiveQuery(() => db.assets.toArray(), [], [])
+  const liabilities = useLiveQuery(() => db.liabilities.toArray(), [], [])
+  const [activeTab, setActiveTab] = useState<'assets' | 'liabilities'>('assets')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Asset | null>(null)
   const [showArchived, setShowArchived] = useState(false)
@@ -167,8 +171,12 @@ export function AssetsPage() {
     <>
       <PageHeader
         title={t('Assets')}
-        subtitle={t('Everything you own, grouped and valued in VND.')}
-        actions={
+        subtitle={t(
+          activeTab === 'assets'
+            ? 'Everything you own, grouped and valued in VND.'
+            : 'Manage your debts and repayment obligations.',
+        )}
+        actions={activeTab === 'assets' ? (
           <>
             <Button variant="soft" icon="refresh" onClick={() => void refreshPrices()} loading={refreshing}>
               {t('Refresh prices')}
@@ -177,10 +185,22 @@ export function AssetsPage() {
               {t('Add asset')}
             </Button>
           </>
-        }
+        ) : undefined}
       />
 
-      {assets.length === 0 ? (
+      <Segmented
+        value={activeTab}
+        options={[
+          { value: 'assets', label: t('Assets') },
+          { value: 'liabilities', label: t('Liabilities') },
+        ]}
+        onChange={setActiveTab}
+        ariaLabel={t('Assets and liabilities')}
+      />
+
+      {activeTab === 'liabilities' ? (
+        <LiabilityManager liabilities={liabilities} />
+      ) : assets.length === 0 ? (
         <Card>
           <EmptyState
             icon="wallet"
@@ -397,7 +417,7 @@ export function AssetsPage() {
         </>
       )}
 
-      {formOpen && (
+      {activeTab === 'assets' && formOpen && (
         <AssetForm
           key={editing?.id ?? 'new'}
           asset={editing}
@@ -410,7 +430,7 @@ export function AssetsPage() {
         />
       )}
 
-      {!formOpen && active.length > 0 && (
+      {activeTab === 'assets' && !formOpen && active.length > 0 && (
         <div className="assets-footer">
           <LinkButton to="/reports" variant="ghost" icon="chart">
             {t('See quarterly reports')}

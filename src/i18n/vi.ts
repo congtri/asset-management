@@ -2,6 +2,7 @@ export const vi: Record<string, string> = {
   // Navigation and chrome
   Overview: 'Tổng quan',
   Assets: 'Tài sản',
+  'Assets and liabilities': 'Tài sản và nợ phải trả',
   Activity: 'Hoạt động',
   Reports: 'Báo cáo',
   Settings: 'Cài đặt',
@@ -45,6 +46,8 @@ export const vi: Record<string, string> = {
   Investments: 'Đầu tư',
   'Property and other': 'Bất động sản và tài sản khác',
   'No liabilities recorded.': 'Chưa có khoản nợ nào.',
+  'Manage your debts and repayment obligations.': 'Quản lý các khoản nợ và thời hạn thanh toán.',
+  'Add a liability to include it in net worth.': 'Thêm khoản nợ để tính vào tài sản ròng.',
   'Short-term debt': 'Nợ ngắn hạn',
   'Long-term debt': 'Nợ dài hạn',
   'Add liability': 'Thêm khoản nợ',

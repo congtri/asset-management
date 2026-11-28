@@ -160,14 +160,6 @@ export function OverviewPage() {
         </div>
       </section>
 
-      <BalanceSheet
-        assets={activeAssets}
-        liabilities={liabilities}
-        totalAssets={totals.total}
-        totalLiabilities={balanceSheet.liabilities}
-        netWorth={balanceSheet.netWorth}
-      />
-
       {activeAssets.length === 0 ? (
         <Card>
           <EmptyState
@@ -300,6 +292,14 @@ export function OverviewPage() {
           </div>
         </>
       )}
+
+      <BalanceSheet
+        assets={activeAssets}
+        liabilities={liabilities}
+        totalAssets={totals.total}
+        totalLiabilities={balanceSheet.liabilities}
+        netWorth={balanceSheet.netWorth}
+      />
 
       {activeAssets.length > 0 && !settings?.lastBackupAt ? (
         <Card className="reminder">

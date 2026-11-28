@@ -1,14 +1,9 @@
-import { useState } from 'react'
-import { db } from '../db/db'
 import { formatMoney, formatNumber, formatPercent } from '../domain/money'
 import { gainLossOf } from '../domain/performance'
 import type { Asset, AssetGroup, Liability, LiabilityTerm } from '../domain/types'
 import { GROUP_META } from '../domain/types'
 import { useI18n } from '../i18n'
-import { useToast } from './toast'
-import { Icon } from './icons'
-import { LiabilityForm } from './LiabilityForm'
-import { Badge, Button, Card, ConfirmDialog } from './ui'
+import { Badge, Card } from './ui'
 import { Money } from './Money'
 
 const ASSET_SECTIONS: Array<{ label: string; groups: AssetGroup[] }> = [
@@ -36,48 +31,13 @@ export function BalanceSheet({
   netWorth: number
 }) {
   const { t, locale } = useI18n()
-  const { showToast } = useToast()
-  const [formOpen, setFormOpen] = useState(false)
-  const [editing, setEditing] = useState<Liability | null>(null)
-  const [deleting, setDeleting] = useState<Liability | null>(null)
-  const [deleteBusy, setDeleteBusy] = useState(false)
-
-  const openAdd = () => {
-    setEditing(null)
-    setFormOpen(true)
-  }
-
-  const openEdit = (liability: Liability) => {
-    setEditing(liability)
-    setFormOpen(true)
-  }
-
-  const confirmDelete = async () => {
-    if (!deleting) return
-    setDeleteBusy(true)
-    try {
-      await db.liabilities.delete(deleting.id)
-      setDeleting(null)
-      showToast(t('Liability deleted'))
-    } catch {
-      showToast(t('Could not delete liability. Try again.'), 'error')
-    } finally {
-      setDeleteBusy(false)
-    }
-  }
 
   return (
-    <>
-      <Card
-        className="balance-sheet"
-        title={t('Balance sheet')}
-        actions={
-          <Button size="sm" variant="soft" icon="plus" onClick={openAdd}>
-            {t('Add liability')}
-          </Button>
-        }
-        padded={false}
-      >
+    <Card
+      className="balance-sheet"
+      title={t('Balance sheet')}
+      padded={false}
+    >
         <div className="balance-columns">
           <section className="balance-column">
             <header className="balance-column-head">
@@ -169,27 +129,7 @@ export function BalanceSheet({
                         </div>
                         <div className="balance-item-value">
                           <Money value={liability.amount} />
-                          <div className="balance-item-actions">
-                            <Badge tone="neutral">{t(label)}</Badge>
-                            <button
-                              className="icon-btn"
-                              type="button"
-                              aria-label={t('Edit {name}', { name: liability.name })}
-                              title={t('Edit')}
-                              onClick={() => openEdit(liability)}
-                            >
-                              <Icon name="edit" size={16} />
-                            </button>
-                            <button
-                              className="icon-btn danger"
-                              type="button"
-                              aria-label={t('Delete {name}', { name: liability.name })}
-                              title={t('Delete')}
-                              onClick={() => setDeleting(liability)}
-                            >
-                              <Icon name="trash" size={16} />
-                            </button>
-                          </div>
+                          <Badge tone="neutral">{t(label)}</Badge>
                         </div>
                       </li>
                     ))}
@@ -217,29 +157,6 @@ export function BalanceSheet({
             <strong><Money value={netWorth} /></strong>
           </div>
         </footer>
-      </Card>
-
-      <LiabilityForm
-        key={editing?.id ?? 'new-liability'}
-        liability={editing}
-        open={formOpen}
-        onClose={() => setFormOpen(false)}
-        onSaved={() => {
-          setFormOpen(false)
-          setEditing(null)
-          showToast(t(editing ? 'Liability updated' : 'Liability added'))
-        }}
-      />
-      <ConfirmDialog
-        open={Boolean(deleting)}
-        title={t('Delete liability?')}
-        body={<p>{t('Delete {name}? This cannot be undone.', { name: deleting?.name ?? '' })}</p>}
-        confirmLabel={t('Delete')}
-        cancelLabel={t('Cancel')}
-        onConfirm={() => void confirmDelete()}
-        onClose={() => setDeleting(null)}
-        busy={deleteBusy}
-      />
-    </>
+    </Card>
   )
 }
