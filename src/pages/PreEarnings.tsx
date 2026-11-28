@@ -352,7 +352,7 @@ function PreEarningsChart({
                 compact: unit === 1_000_000,
                 currency: false,
               })}
-              {unit === 1_000_000 ? ' tr' : ''}
+              {unit === 1_000_000 ? tx(locale, ' tr', 'm') : ''}
             </text>
           </g>
         ))}
@@ -931,7 +931,7 @@ export function PreEarningsPage() {
                 value={inputs.cashRatePct}
                 min={0}
                 step={0.1}
-                suffix="%/năm"
+                suffix={tx(locale, '%/năm', '%/yr')}
                 onChange={(value) => set('cashRatePct', value)}
               />
               <NumberField
@@ -1337,7 +1337,7 @@ export function PreEarningsPage() {
                   {heat.rows.map((row, rowIndex) => (
                     <tr key={row.sellPct}>
                       <td className={rowIndex === heatSelectedRow ? 'rowsel' : undefined}>
-                        {row.sellPct}% ({row.sold.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} cp)
+                        {row.sellPct}% ({row.sold.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} {tx(locale, 'cp', 'shares')})
                       </td>
                       {row.values.map((value, colIndex) => (
                         <td
@@ -1442,7 +1442,7 @@ export function PreEarningsPage() {
                       <td><Delta value={row.dNo} locale={locale} /></td>
                       <td><Delta value={row.dCov} locale={locale} /></td>
                       <td><Delta value={row.vs} locale={locale} /></td>
-                      <td>{row.unfilled.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} cp</td>
+                      <td>{row.unfilled.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} {tx(locale, 'cp', 'shares')}</td>
                     </tr>
                   ))}
                 </tbody>
