@@ -31,12 +31,16 @@ test('switches to Vietnamese and remembers the choice', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Vietnamese' }).click()
   await expect(
-    page.getByRole('heading', { name: 'Tài sản ròng của bạn, ở một nơi yên tĩnh.' }),
+    page.getByRole('heading', {
+      name: 'Quản lý tài sản ròng của bạn, dữ liệu chỉ lưu trên thiết bị của bạn.',
+    }),
   ).toBeVisible()
 
   await page.reload()
   await expect(
-    page.getByRole('heading', { name: 'Tài sản ròng của bạn, ở một nơi yên tĩnh.' }),
+    page.getByRole('heading', {
+      name: 'Quản lý tài sản ròng của bạn, dữ liệu chỉ lưu trên thiết bị của bạn.',
+    }),
   ).toBeVisible()
   await expect(page.getByRole('button', { name: 'Thêm tài sản đầu tiên' })).toBeVisible()
 })
