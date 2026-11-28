@@ -3,18 +3,22 @@ import {
   ACTIVITY_META,
   activitySignedAmount,
   allocationOf,
+  balanceSheetOf,
   buildBridge,
   buildSnapshot,
   changeBetween,
   emptyGroups,
   flowsBetween,
   latestSnapshot,
+  latestSnapshotAtOrBefore,
   previousSnapshot,
   snapshotTotal,
+  snapshotFlowRange,
+  snapshotAssetsTotal,
   sortSnapshots,
   totalsOf,
 } from '../src/domain/netWorth'
-import type { Activity, Asset, Snapshot } from '../src/domain/types'
+import type { Activity, Asset, Liability, Snapshot } from '../src/domain/types'
 
 const asset = (overrides: Partial<Asset> = {}): Asset => ({
   id: crypto.randomUUID(),
@@ -33,6 +37,16 @@ const activity = (overrides: Partial<Activity> = {}): Activity => ({
   type: 'income',
   amount: 0,
   createdAt: '2026-01-15T00:00:00.000Z',
+  ...overrides,
+})
+
+const liability = (overrides: Partial<Liability> = {}): Liability => ({
+  id: crypto.randomUUID(),
+  name: 'Loan',
+  term: 'shortTerm',
+  amount: 0,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
   ...overrides,
 })
 
@@ -80,6 +94,20 @@ describe('allocationOf', () => {
     const savings = slices.find((slice) => slice.group === 'savings')
     expect(cash?.share).toBe(0.25)
     expect(savings?.share).toBe(0.75)
+  })
+
+  describe('balanceSheetOf', () => {
+    it('subtracts liabilities from active assets while keeping asset allocation separate', () => {
+      const balanceSheet = balanceSheetOf(
+        [asset({ value: 1_000 }), asset({ group: 'gold', value: 2_000, archived: true })],
+        [liability({ amount: 1_400 }), liability({ amount: 200, term: 'longTerm' })],
+      )
+      expect(balanceSheet).toEqual({
+        assets: { total: 1_000, groups: { ...emptyGroups(), cash: 1_000 } },
+        liabilities: 1_600,
+        netWorth: -600,
+      })
+    })
   })
 
   it('returns zero shares when the total is zero', () => {
@@ -205,6 +233,19 @@ describe('snapshots', () => {
     expect(built.origin).toBe('captured')
   })
 
+  it('stores liabilities separately and subtracts them from snapshot net worth', () => {
+    const built = buildSnapshot(
+      [asset({ group: 'cash', value: 1_000 })],
+      '2026-Q1',
+      'captured',
+      { liabilities: 300, id: 'with-debt' },
+    )
+    expect(built.total).toBe(700)
+    expect(built.liabilities).toBe(300)
+    expect(snapshotAssetsTotal(built)).toBe(1_000)
+    expect(snapshotTotal(built)).toBe(700)
+  })
+
   it('sums groups even if the stored total disagrees', () => {
     const stored = { ...snapshot('2026-Q1', 999), groups: { ...emptyGroups(), cash: 10, gold: 15 } }
     expect(snapshotTotal(stored)).toBe(25)
@@ -221,6 +262,36 @@ describe('snapshots', () => {
   it('finds the previous snapshot', () => {
     const list = [snapshot('2026-Q1', 1), snapshot('2026-Q3', 3)]
     expect(previousSnapshot(list, '2026-Q3')?.period).toBe('2026-Q1')
+  })
+
+  it('sorts dated snapshots with legacy quarter snapshots chronologically', () => {
+    const dated = snapshot('2026-02-15', 2)
+    const quarter = snapshot('2026-Q1', 3)
+    const later = snapshot('2026-04-01', 4)
+    expect(sortSnapshots([later, quarter, dated]).map((item) => item.period)).toEqual([
+      '2026-02-15',
+      '2026-Q1',
+      '2026-04-01',
+    ])
+    expect(previousSnapshot([quarter, dated], '2026-04-01')?.period).toBe('2026-Q1')
+  })
+
+  it('finds the latest snapshot on or before a date', () => {
+    const snapshots = [
+      snapshot('2026-Q1', 1),
+      snapshot('2026-04-20', 2),
+      snapshot('2026-Q2', 3),
+    ]
+    expect(latestSnapshotAtOrBefore(snapshots, '2026-04-30')?.period).toBe('2026-04-20')
+  })
+
+  it('starts dated snapshot flows after the previous snapshot date', () => {
+    expect(
+      snapshotFlowRange(
+        snapshot('2026-04-15', 2),
+        snapshot('2026-03-31', 1),
+      ),
+    ).toEqual({ start: '2026-04-01', end: '2026-04-15' })
   })
 
   it('returns undefined when there is no previous snapshot', () => {

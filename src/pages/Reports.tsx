@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AllocationChart, TrendChart } from '../components/charts'
+import { CaptureSnapshotDialog } from '../components/CaptureSnapshotDialog'
 import { Icon } from '../components/icons'
 import { Money } from '../components/Money'
 import { ExportPdfDialog } from '../components/ExportPdfDialog'
@@ -23,13 +24,17 @@ import {
   buildSnapshot,
   flowsBetween,
   previousSnapshot,
+  snapshotAssetsTotal,
+  snapshotFlowRange,
+  snapshotTotal,
+  sortSnapshots,
+  totalLiabilitiesOf,
 } from '../domain/netWorth'
 import {
   currentPeriod,
   formatDateTime,
-  periodEnd,
   periodLabel,
-  periodStart,
+  snapshotLabel,
 } from '../domain/periods'
 import type { Snapshot } from '../domain/types'
 import { useI18n } from '../i18n'
@@ -68,6 +73,7 @@ export function ReportsPage() {
   const snapshots = useLiveQuery(() => db.snapshots.toArray(), [], [])
   const activities = useLiveQuery(() => db.activities.toArray(), [], [])
   const assets = useLiveQuery(() => db.assets.toArray(), [], [])
+  const liabilities = useLiveQuery(() => db.liabilities.toArray(), [], [])
   const [selectedPeriod, setSelectedPeriod] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Snapshot | null>(null)
@@ -75,9 +81,10 @@ export function ReportsPage() {
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [replaceOpen, setReplaceOpen] = useState(false)
   const [capturing, setCapturing] = useState(false)
+  const [dateCaptureOpen, setDateCaptureOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
 
-  const sortedDesc = [...snapshots].sort((a, b) => b.period.localeCompare(a.period))
+  const sortedDesc = sortSnapshots(snapshots).reverse()
   const effectivePeriod =
     selectedPeriod && snapshots.some((snapshot) => snapshot.period === selectedPeriod)
       ? selectedPeriod
@@ -86,19 +93,20 @@ export function ReportsPage() {
     ? (snapshots.find((snapshot) => snapshot.period === effectivePeriod) ?? null)
     : null
   const previous = selected ? previousSnapshot(snapshots, selected.period) : undefined
-  const flows = selected
-    ? flowsBetween(activities, periodStart(selected.period), periodEnd(selected.period))
+  const flowRange = selected ? snapshotFlowRange(selected, previous) : null
+  const flows = flowRange
+    ? flowsBetween(activities, flowRange.start, flowRange.end)
     : null
   const bridge =
     selected && flows
-      ? buildBridge(previous?.total ?? null, selected.total, flows)
+      ? buildBridge(previous ? snapshotTotal(previous) : null, snapshotTotal(selected), flows)
       : null
   const allocation = selected
-    ? allocationOf({ total: selected.total, groups: selected.groups })
+    ? allocationOf({ total: snapshotAssetsTotal(selected), groups: selected.groups })
     : []
   const changeFraction =
-    bridge?.change != null && previous && previous.total !== 0
-      ? bridge.change / previous.total
+    bridge?.change != null && previous && snapshotTotal(previous) !== 0
+      ? bridge.change / snapshotTotal(previous)
       : null
 
   const current = currentPeriod()
@@ -107,7 +115,9 @@ export function ReportsPage() {
   const capture = async () => {
     setCapturing(true)
     try {
-      const snapshot = buildSnapshot(assets, current, 'captured')
+      const snapshot = buildSnapshot(assets, current, 'captured', {
+        liabilities: totalLiabilitiesOf(liabilities),
+      })
       await db.snapshots.put({
         ...snapshot,
         id: currentSnapshot?.id ?? snapshot.id,
@@ -153,7 +163,7 @@ export function ReportsPage() {
     <>
       <PageHeader
         title={t('Reports')}
-        subtitle={t('Quarterly snapshots, allocation and the net-worth bridge.')}
+        subtitle={t('Snapshots by date, allocation and the net-worth bridge.')}
         actions={
           <>
             <Button variant="soft" icon="plus" onClick={openAdd}>
@@ -161,6 +171,13 @@ export function ReportsPage() {
             </Button>
             <Button variant="soft" icon="download" onClick={() => setExportOpen(true)}>
               {t('Export PDF')}
+            </Button>
+            <Button
+              variant="soft"
+              icon="calendar"
+              onClick={() => setDateCaptureOpen(true)}
+            >
+              {t('Capture by date')}
             </Button>
             <Button icon={currentSnapshot ? 'refresh' : 'check'} onClick={requestCapture}>
               {t(currentSnapshot ? 'Update current quarter' : 'Capture current quarter')}
@@ -175,10 +192,17 @@ export function ReportsPage() {
             icon="chart"
             title={t('No snapshots yet')}
             body={t(
-              'A snapshot freezes your net worth at the end of a quarter. Capture this quarter, or add past periods from your spreadsheet.',
+              'Capture your current assets for a specific date, save this quarter, or add past periods from your spreadsheet.',
             )}
             action={
               <div className="empty-actions">
+                <Button
+                  variant="soft"
+                  icon="calendar"
+                  onClick={() => setDateCaptureOpen(true)}
+                >
+                  {t('Capture by date')}
+                </Button>
                 <Button icon="check" onClick={requestCapture}>
                   {t('Capture current quarter')}
                 </Button>
@@ -203,7 +227,7 @@ export function ReportsPage() {
                 }`.trim()}
                 onClick={() => setSelectedPeriod(snapshot.period)}
               >
-                {periodLabel(snapshot.period, locale)}
+                {snapshotLabel(snapshot.period, locale)}
               </button>
             ))}
           </div>
@@ -212,8 +236,8 @@ export function ReportsPage() {
             <>
               <section className="report-hero card">
                 <div className="report-total">
-                  <p className="eyebrow">{periodLabel(selected.period, locale)}</p>
-                  <Money value={selected.total} className="report-value" />
+                  <p className="eyebrow">{snapshotLabel(selected.period, locale)}</p>
+                  <Money value={snapshotTotal(selected)} className="report-value" />
                   <div className="report-meta">
                     <Badge tone={selected.origin === 'captured' ? 'accent' : 'gold'}>
                       {t(selected.origin === 'captured' ? 'Captured' : 'Manual')}
@@ -230,7 +254,7 @@ export function ReportsPage() {
                   <span className="muted small">
                     {previous
                       ? t('Change from {period}', {
-                          period: periodLabel(previous.period, locale),
+                          period: snapshotLabel(previous.period, locale),
                         })
                       : t('No previous period')}
                   </span>
@@ -277,7 +301,7 @@ export function ReportsPage() {
               <div className="two-col">
                 <Card
                   title={t('Net worth bridge')}
-                  subtitle={periodLabel(selected.period, locale)}
+                  subtitle={snapshotLabel(selected.period, locale)}
                 >
                   {previous ? null : (
                     <InlineNotice tone="info">
@@ -336,7 +360,11 @@ export function ReportsPage() {
                   title={t('Allocation')}
                   subtitle={t('Shares use this period own total')}
                 >
-                  <AllocationChart slices={allocation} total={selected.total} showZero />
+                  <AllocationChart
+                    slices={allocation}
+                    total={snapshotAssetsTotal(selected)}
+                    showZero
+                  />
                 </Card>
               </div>
             </>
@@ -351,7 +379,7 @@ export function ReportsPage() {
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>{t('Period')}</th>
+                    <th>{t('Date or period')}</th>
                     <th className="right">{t('Net worth')}</th>
                     <th className="right">{t('Change')}</th>
                     <th>{t('Origin')}</th>
@@ -362,7 +390,7 @@ export function ReportsPage() {
                 <tbody>
                   {sortedDesc.map((snapshot) => {
                     const prev = previousSnapshot(snapshots, snapshot.period)
-                    const delta = prev ? snapshot.total - prev.total : null
+                    const delta = prev ? snapshotTotal(snapshot) - snapshotTotal(prev) : null
                     return (
                       <tr key={snapshot.id}>
                         <td>
@@ -371,11 +399,11 @@ export function ReportsPage() {
                             className="linkish"
                             onClick={() => setSelectedPeriod(snapshot.period)}
                           >
-                            {periodLabel(snapshot.period, locale)}
+                            {snapshotLabel(snapshot.period, locale)}
                           </button>
                         </td>
                         <td className="right">
-                          <Money value={snapshot.total} />
+                          <Money value={snapshotTotal(snapshot)} />
                         </td>
                         <td className="right">
                           {delta === null ? (
@@ -438,7 +466,7 @@ export function ReportsPage() {
           onSaved={(period) => {
             setFormOpen(false)
             setSelectedPeriod(period)
-            showToast(t('Snapshot saved for {period}', { period: periodLabel(period, locale) }))
+            showToast(t('Snapshot saved for {period}', { period: snapshotLabel(period, locale) }))
           }}
         />
       )}
@@ -446,7 +474,7 @@ export function ReportsPage() {
       <ConfirmDialog
         open={deleting !== null}
         title={t('Delete snapshot?')}
-        body={<p>{t('This removes the period and its bridge from reports.')}</p>}
+        body={<p>{t('This removes the snapshot and its bridge from reports.')}</p>}
         confirmLabel={t('Delete')}
         cancelLabel={t('Cancel')}
         onConfirm={() => void confirmDelete()}
@@ -474,6 +502,17 @@ export function ReportsPage() {
       />
 
       <ExportPdfDialog open={exportOpen} onClose={() => setExportOpen(false)} />
+      <CaptureSnapshotDialog
+        assets={assets}
+        liabilities={liabilities}
+        snapshots={snapshots}
+        open={dateCaptureOpen}
+        onClose={() => setDateCaptureOpen(false)}
+        onCaptured={(date) => {
+          setDateCaptureOpen(false)
+          setSelectedPeriod(date)
+        }}
+      />
     </>
   )
 }

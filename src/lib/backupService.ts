@@ -78,6 +78,7 @@ export interface RestoreOptions {
 export interface RestoreResult {
   counts: {
     assets: number
+    liabilities: number
     activities: number
     snapshots: number
     quotes: number
@@ -129,6 +130,7 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
   return {
     counts: {
       assets: data.assets.length,
+      liabilities: data.liabilities.length,
       activities: data.activities.length,
       snapshots: data.snapshots.length,
       quotes: data.quotes.length,

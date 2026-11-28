@@ -4,8 +4,10 @@ import {
   currentPeriod,
   formatDate,
   formatDateTime,
+  isValidIsoDate,
   isValidPeriod,
   nextPeriod,
+  nextIsoDate,
   parseIsoDate,
   periodEnd,
   periodFromParts,
@@ -15,6 +17,8 @@ import {
   previousPeriod,
   recentPeriods,
   todayIso,
+  snapshotEndDate,
+  snapshotLabel,
 } from '../src/domain/periods'
 
 describe('periodOfDate', () => {
@@ -46,6 +50,29 @@ describe('periodOfDate', () => {
 describe('period construction', () => {
   it('builds a period from parts', () => {
     expect(periodFromParts(2026, 4)).toBe('2026-Q4')
+  })
+
+  describe('snapshot dates', () => {
+    it('validates exact ISO calendar dates', () => {
+      expect(isValidIsoDate('2026-11-28')).toBe(true)
+      expect(isValidIsoDate('2026-02-29')).toBe(false)
+      expect(isValidIsoDate('2024-02-29')).toBe(true)
+    })
+
+    it('maps legacy quarters to their ending dates', () => {
+      expect(snapshotEndDate('2026-Q1')).toBe('2026-03-31')
+      expect(snapshotEndDate('2026-11-28')).toBe('2026-11-28')
+    })
+
+    it('labels date snapshots as dates and keeps quarter labels', () => {
+      expect(snapshotLabel('2026-Q3', 'en')).toBe('Q3 2026')
+      expect(snapshotLabel('2026-11-28', 'en')).toContain('2026')
+    })
+
+    it('advances one calendar day', () => {
+      expect(nextIsoDate('2024-02-28')).toBe('2024-02-29')
+      expect(nextIsoDate('2026-12-31')).toBe('2027-01-01')
+    })
   })
 
   it('rejects an invalid quarter', () => {

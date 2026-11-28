@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   AssetLedgerDB,
@@ -15,7 +16,7 @@ import {
   saveBackupHandle,
   updateSettings,
 } from '../src/db/db'
-import type { Asset, BackupData, Quote } from '../src/domain/types'
+import type { Asset, BackupData, Liability, Quote } from '../src/domain/types'
 import { MockDirectory } from './helpers/mockFolder'
 
 const databases: AssetLedgerDB[] = []
@@ -32,6 +33,16 @@ const asset = (overrides: Partial<Asset> = {}): Asset => ({
   group: 'cash',
   value: 1_000,
   archived: false,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+  ...overrides,
+})
+
+const liability = (overrides: Partial<Liability> = {}): Liability => ({
+  id: crypto.randomUUID(),
+  name: 'Mortgage',
+  term: 'longTerm',
+  amount: 5_000,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
   ...overrides,
@@ -88,6 +99,30 @@ describe('settings', () => {
   })
 })
 
+describe('database migration', () => {
+  it('adds the liabilities store without discarding existing data', async () => {
+    const name = `test-${crypto.randomUUID()}`
+    const legacy = new Dexie(name)
+    legacy.version(1).stores({
+      assets: 'id, group, archived, updatedAt',
+      activities: 'id, date, type, assetId',
+      snapshots: 'id, period, origin, createdAt',
+      quotes: 'id, kind, symbol, fetchedAt',
+      settings: 'id',
+      handles: 'id',
+    })
+    await legacy.open()
+    await legacy.table('assets').put(asset({ id: 'existing' }))
+    legacy.close()
+
+    const upgraded = new AssetLedgerDB(name)
+    databases.push(upgraded)
+    await upgraded.open()
+    expect(await upgraded.assets.get('existing')).toBeTruthy()
+    expect(await upgraded.liabilities.count()).toBe(0)
+  })
+})
+
 describe('counts and emptiness', () => {
   it('counts every table', async () => {
     const database = makeDatabase()
@@ -99,9 +134,11 @@ describe('counts and emptiness', () => {
       amount: 10,
       createdAt: '2026-01-01T00:00:00.000Z',
     })
+    await database.liabilities.put(liability())
     await database.quotes.put(quote)
     expect(await dataCounts(database)).toEqual({
       assets: 2,
+      liabilities: 1,
       activities: 1,
       snapshots: 0,
       quotes: 1,
@@ -117,6 +154,12 @@ describe('counts and emptiness', () => {
   it('treats assets as data', async () => {
     const database = makeDatabase()
     await database.assets.put(asset())
+    expect(await isDatabaseEmpty(database)).toBe(false)
+  })
+
+  it('treats liabilities as data', async () => {
+    const database = makeDatabase()
+    await database.liabilities.put(liability())
     expect(await isDatabaseEmpty(database)).toBe(false)
   })
 
@@ -137,11 +180,13 @@ describe('backup data', () => {
   it('collects tables and preferences', async () => {
     const database = makeDatabase()
     await database.assets.put(asset({ name: 'Wallet' }))
+    await database.liabilities.put(liability())
     await database.quotes.put(quote)
     await updateSettings({ goldBasis: 'market' }, database)
 
     const collected = await collectBackupData(database)
     expect(collected.assets[0]?.name).toBe('Wallet')
+    expect(collected.liabilities).toHaveLength(1)
     expect(collected.quotes).toHaveLength(1)
     expect(collected.preferences.goldBasis).toBe('market')
     expect(collected.activities).toEqual([])
@@ -153,6 +198,7 @@ describe('backup data', () => {
 
     const incoming: BackupData = {
       assets: [asset({ name: 'New' })],
+      liabilities: [liability({ name: 'New mortgage' })],
       activities: [],
       snapshots: [],
       quotes: [],
@@ -162,17 +208,20 @@ describe('backup data', () => {
     const assets = await database.assets.toArray()
     expect(assets).toHaveLength(1)
     expect(assets[0]?.name).toBe('New')
+    expect((await database.liabilities.toArray())[0]?.name).toBe('New mortgage')
   })
 
   it('deletes data but keeps settings and handles', async () => {
     const database = makeDatabase()
     await database.assets.put(asset())
+    await database.liabilities.put(liability())
     await ensureSettings(database)
     const folder = new MockDirectory()
     await saveBackupHandle(folder.asHandle(), database)
 
     await deleteAllData(database)
     expect(await database.assets.count()).toBe(0)
+    expect(await database.liabilities.count()).toBe(0)
     expect(await database.settings.count()).toBe(1)
     expect(await database.handles.count()).toBe(1)
   })

@@ -17,14 +17,15 @@ export function ExportPdfDialog({ open, onClose }: { open: boolean; onClose: () 
   const exportPdf = async () => {
     setBusy(true)
     try {
-      const [assets, activities, snapshots, fonts, { renderReportPdf }] = await Promise.all([
+      const [assets, liabilities, activities, snapshots, fonts, { renderReportPdf }] = await Promise.all([
         db.assets.toArray(),
+        db.liabilities.toArray(),
         db.activities.toArray(),
         db.snapshots.toArray(),
         loadReportFonts(),
         import('../lib/pdfReport'),
       ])
-      const model = buildReportModel({ scope, assets, activities, snapshots })
+      const model = buildReportModel({ scope, assets, liabilities, activities, snapshots })
       const bytes = await renderReportPdf(model, { fonts, t, locale })
       downloadBlob(
         reportFileName(model),

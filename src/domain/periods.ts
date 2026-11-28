@@ -6,6 +6,20 @@ export function isValidPeriod(period: string): boolean {
   return PERIOD_RE.test(period)
 }
 
+export function isValidIsoDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!match) return false
+  const [, year, month, day] = match
+  const date = new Date(0)
+  date.setUTCHours(0, 0, 0, 0)
+  date.setUTCFullYear(Number(year), Number(month) - 1, Number(day))
+  return (
+    date.getUTCFullYear() === Number(year) &&
+    date.getUTCMonth() === Number(month) - 1 &&
+    date.getUTCDate() === Number(day)
+  )
+}
+
 export function periodFromParts(year: number, quarter: number): string {
   if (!Number.isInteger(year) || year < 1900 || year > 2200) {
     throw new Error(`Invalid year: ${year}`)
@@ -42,6 +56,20 @@ export function periodEnd(period: string): string {
   const month = quarter * 3
   const day = new Date(Date.UTC(year, month, 0)).getUTCDate()
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+export function snapshotEndDate(period: string): string {
+  return isValidPeriod(period) ? periodEnd(period) : period
+}
+
+export function snapshotLabel(period: string, locale: Locale): string {
+  return isValidPeriod(period) ? periodLabel(period, locale) : formatDate(period, locale)
+}
+
+export function nextIsoDate(isoDate: string): string {
+  const date = parseIsoDate(isoDate)
+  date.setDate(date.getDate() + 1)
+  return todayIso(date)
 }
 
 export function previousPeriod(period: string): string {

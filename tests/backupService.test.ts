@@ -35,6 +35,16 @@ const asset = (overrides: Partial<Asset> = {}): Asset => ({
 
 const incoming = (name = 'Restored cash'): BackupData => ({
   assets: [asset({ name, value: 42_000_000 })],
+  liabilities: [
+    {
+      id: 'mortgage',
+      name: 'Mortgage',
+      term: 'longTerm',
+      amount: 12_000_000,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    },
+  ],
   activities: [],
   snapshots: [],
   quotes: [],
@@ -75,6 +85,13 @@ describe('createBackup', () => {
     const [name, text] = vi.mocked(downloadText).mock.calls[0] ?? []
     expect(name).toBe(result.name)
     expect(parseEnvelope(String(text)).encrypted).toBe(false)
+  })
+
+  it('backs up a database containing only liabilities', async () => {
+    await db.liabilities.put(incoming().liabilities[0]!)
+    await expect(
+      createBackup({ key: null, encryption: null, folder: null, now }),
+    ).resolves.toMatchObject({ destination: 'download' })
   })
 
   it('writes into the chosen folder', async () => {
@@ -257,6 +274,7 @@ describe('round trip', () => {
   it('restores exactly what was backed up', async () => {
     const original = asset({ name: 'Wallet', value: 7_000_000 })
     await db.assets.put(original)
+    await db.liabilities.put(incoming().liabilities[0]!)
     await db.settings.put({
       id: 'app',
       goldBasis: 'buyBack',
@@ -269,7 +287,7 @@ describe('round trip', () => {
     const [, text] = vi.mocked(downloadText).mock.calls[0] ?? []
 
     await db.assets.clear()
-    await restoreBackup({
+    const result = await restoreBackup({
       text: String(text),
       folder: null,
       key: null,
@@ -281,6 +299,8 @@ describe('round trip', () => {
     expect(restored).toHaveLength(1)
     expect(restored[0]?.name).toBe('Wallet')
     expect(restored[0]?.value).toBe(7_000_000)
+    expect(await db.liabilities.toArray()).toHaveLength(1)
+    expect(result.counts.liabilities).toBe(1)
   })
 
   it('keeps snapshots intact', async () => {

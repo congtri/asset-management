@@ -11,15 +11,18 @@ import {
   ASSET_GROUPS,
   BACKUP_FORMAT,
   BACKUP_VERSION,
+  LIABILITY_TERMS,
   type Activity,
   type AnyBackupEnvelope,
   type Asset,
   type BackupData,
   type EncryptedBackupEnvelope,
   type EncryptionSettings,
+  type Liability,
   type Quote,
   type Snapshot,
 } from './types'
+import { isValidIsoDate, isValidPeriod } from './periods'
 
 export type BackupErrorCode =
   | 'not-a-backup'
@@ -154,13 +157,34 @@ function isActivity(value: unknown): value is Activity {
   )
 }
 
+function isLiability(value: unknown): value is Liability {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    LIABILITY_TERMS.includes(value.term as Liability['term']) &&
+    typeof value.amount === 'number' &&
+    Number.isFinite(value.amount) &&
+    value.amount >= 0 &&
+    (value.note === undefined || typeof value.note === 'string') &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+  )
+}
+
 function isSnapshot(value: unknown): value is Snapshot {
   if (!isRecord(value)) return false
   return (
     typeof value.id === 'string' &&
     typeof value.period === 'string' &&
+    (isValidPeriod(value.period) || isValidIsoDate(value.period)) &&
     typeof value.total === 'number' &&
-    isRecord(value.groups)
+    Number.isFinite(value.total) &&
+    isRecord(value.groups) &&
+    (value.liabilities === undefined ||
+      (typeof value.liabilities === 'number' &&
+        Number.isFinite(value.liabilities) &&
+        value.liabilities >= 0))
   )
 }
 
@@ -186,6 +210,8 @@ export function validateBackupData(value: unknown): BackupData {
   const preferences = isRecord(value.preferences) ? value.preferences : {}
   return {
     assets: strictArray(value.assets, isAsset),
+    liabilities:
+      value.liabilities === undefined ? [] : strictArray(value.liabilities, isLiability),
     activities: strictArray(value.activities, isActivity),
     snapshots: strictArray(value.snapshots, isSnapshot),
     quotes: strictArray(value.quotes, isQuote),
@@ -205,7 +231,7 @@ export function parseEnvelope(text: string): AnyBackupEnvelope {
   if (!isRecord(parsed) || parsed.format !== BACKUP_FORMAT) {
     throw new BackupError('not-a-backup')
   }
-  if (parsed.version !== BACKUP_VERSION) {
+  if (parsed.version !== 1 && parsed.version !== BACKUP_VERSION) {
     throw new BackupError('unsupported-version')
   }
   if (parsed.encrypted === false) {

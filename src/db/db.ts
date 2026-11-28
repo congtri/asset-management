@@ -3,6 +3,7 @@ import type {
   Activity,
   Asset,
   BackupData,
+  Liability,
   Quote,
   Settings,
   Snapshot,
@@ -14,6 +15,7 @@ export const BACKUP_FOLDER_ID = 'backup-folder' as const
 
 export class AssetLedgerDB extends Dexie {
   assets!: Table<Asset, string>
+  liabilities!: Table<Liability, string>
   activities!: Table<Activity, string>
   snapshots!: Table<Snapshot, string>
   quotes!: Table<Quote, string>
@@ -24,6 +26,15 @@ export class AssetLedgerDB extends Dexie {
     super(name)
     this.version(1).stores({
       assets: 'id, group, archived, updatedAt',
+      activities: 'id, date, type, assetId',
+      snapshots: 'id, period, origin, createdAt',
+      quotes: 'id, kind, symbol, fetchedAt',
+      settings: 'id',
+      handles: 'id',
+    })
+    this.version(2).stores({
+      assets: 'id, group, archived, updatedAt',
+      liabilities: 'id, term, updatedAt',
       activities: 'id, date, type, assetId',
       snapshots: 'id, period, origin, createdAt',
       quotes: 'id, kind, symbol, fetchedAt',
@@ -68,30 +79,38 @@ export async function updateSettings(
 
 export interface DataCounts {
   assets: number
+  liabilities: number
   activities: number
   snapshots: number
   quotes: number
 }
 
 export async function dataCounts(database: AssetLedgerDB = db): Promise<DataCounts> {
-  const [assets, activities, snapshots, quotes] = await Promise.all([
+  const [assets, liabilities, activities, snapshots, quotes] = await Promise.all([
     database.assets.count(),
+    database.liabilities.count(),
     database.activities.count(),
     database.snapshots.count(),
     database.quotes.count(),
   ])
-  return { assets, activities, snapshots, quotes }
+  return { assets, liabilities, activities, snapshots, quotes }
 }
 
 /** Quotes do not count as user data: a database with only cached prices is empty. */
 export async function isDatabaseEmpty(database: AssetLedgerDB = db): Promise<boolean> {
   const counts = await dataCounts(database)
-  return counts.assets === 0 && counts.activities === 0 && counts.snapshots === 0
+  return (
+    counts.assets === 0 &&
+    counts.liabilities === 0 &&
+    counts.activities === 0 &&
+    counts.snapshots === 0
+  )
 }
 
 export async function collectBackupData(database: AssetLedgerDB = db): Promise<BackupData> {
-  const [assets, activities, snapshots, quotes, settings] = await Promise.all([
+  const [assets, liabilities, activities, snapshots, quotes, settings] = await Promise.all([
     database.assets.toArray(),
+    database.liabilities.toArray(),
     database.activities.toArray(),
     database.snapshots.toArray(),
     database.quotes.toArray(),
@@ -99,6 +118,7 @@ export async function collectBackupData(database: AssetLedgerDB = db): Promise<B
   ])
   return {
     assets,
+    liabilities,
     activities,
     snapshots,
     quotes,
@@ -113,17 +133,20 @@ export async function replaceAllData(
   await database.transaction(
     'rw',
     database.assets,
+    database.liabilities,
     database.activities,
     database.snapshots,
     database.quotes,
     async () => {
       await Promise.all([
         database.assets.clear(),
+        database.liabilities.clear(),
         database.activities.clear(),
         database.snapshots.clear(),
         database.quotes.clear(),
       ])
       await database.assets.bulkPut(data.assets)
+      await database.liabilities.bulkPut(data.liabilities)
       await database.activities.bulkPut(data.activities)
       await database.snapshots.bulkPut(data.snapshots)
       await database.quotes.bulkPut(data.quotes)
@@ -135,12 +158,14 @@ export async function deleteAllData(database: AssetLedgerDB = db): Promise<void>
   await database.transaction(
     'rw',
     database.assets,
+    database.liabilities,
     database.activities,
     database.snapshots,
     database.quotes,
     async () => {
       await Promise.all([
         database.assets.clear(),
+        database.liabilities.clear(),
         database.activities.clear(),
         database.snapshots.clear(),
         database.quotes.clear(),

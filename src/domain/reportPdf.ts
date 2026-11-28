@@ -3,17 +3,32 @@ import {
   buildBridge,
   flowsBetween,
   previousSnapshot,
+  snapshotAssetsTotal,
+  snapshotFlowRange,
   snapshotTotal,
   sortSnapshots,
+  totalLiabilitiesOf,
   totalsOf,
   type AllocationSlice,
   type Bridge,
   type Flows,
 } from './netWorth'
 import { roundVnd } from './money'
-import { currentPeriod, periodEnd, periodStart } from './periods'
+import {
+  currentPeriod,
+  isValidPeriod,
+  periodStart,
+  todayIso,
+} from './periods'
 import { gainLossOf, type GainLoss } from './performance'
-import { ASSET_GROUPS, type Activity, type Asset, type AssetGroup, type Snapshot } from './types'
+import {
+  ASSET_GROUPS,
+  type Activity,
+  type Asset,
+  type AssetGroup,
+  type Liability,
+  type Snapshot,
+} from './types'
 
 export type ReportScope = 'full' | 'quarter'
 
@@ -43,6 +58,7 @@ export interface ReportModel {
   /** True when the totals come from a saved snapshot instead of live assets. */
   fromSnapshot: boolean
   netWorth: number
+  liabilities: number
   allocation: AllocationSlice[]
   holdings: HoldingLine[]
   /** Quarter scope only: the net-worth bridge for the period. */
@@ -91,31 +107,52 @@ function holdingsOf(assets: Asset[]): HoldingLine[] {
 export function buildReportModel(input: {
   scope: ReportScope
   assets: Asset[]
+  liabilities?: Liability[]
   activities: Activity[]
   snapshots: Snapshot[]
   now?: Date
 }): ReportModel {
   const now = input.now ?? new Date()
   const generatedAt = now.toISOString()
-  const live = totalsOf(input.assets)
+  const liveAssets = totalsOf(input.assets)
+  const liveLiabilities = totalLiabilitiesOf(input.liabilities ?? [])
+  const liveNetWorth = liveAssets.total - liveLiabilities
   const holdings = holdingsOf(input.assets)
 
   if (input.scope === 'quarter') {
     const period = currentPeriod(now)
-    const saved = input.snapshots.find((snapshot) => snapshot.period === period)
-    const totals = saved
-      ? { total: snapshotTotal(saved), groups: saved.groups }
-      : live
-    const previous = previousSnapshot(input.snapshots, period)
-    const flows = flowsBetween(input.activities, periodStart(period), periodEnd(period))
+    const today = todayIso(now)
+    const quarterStart = periodStart(period)
+    const saved =
+      input.snapshots.find((snapshot) => snapshot.period === period) ??
+      sortSnapshots(input.snapshots)
+        .filter(
+          (snapshot) =>
+            !isValidPeriod(snapshot.period) &&
+            snapshot.period >= quarterStart &&
+            snapshot.period <= today,
+        )
+        .at(-1)
+    const netWorth = saved ? snapshotTotal(saved) : liveNetWorth
+    const assetTotal = saved ? snapshotAssetsTotal(saved) : liveAssets.total
+    const liabilities = saved ? (saved.liabilities ?? 0) : liveLiabilities
+    const groups = saved ? saved.groups : liveAssets.groups
+    const previous = saved
+      ? previousSnapshot(input.snapshots, saved.period)
+      : previousSnapshot(input.snapshots, quarterStart)
+    const range = saved
+      ? snapshotFlowRange(saved, previous)
+      : { start: quarterStart, end: today }
+    const flows = flowsBetween(input.activities, range.start, range.end)
     return {
       scope: 'quarter',
       period,
       fromSnapshot: Boolean(saved),
-      netWorth: totals.total,
-      allocation: allocationOf(totals),
+      netWorth,
+      liabilities,
+      allocation: allocationOf({ total: assetTotal, groups }),
       holdings,
-      bridge: buildBridge(previous ? snapshotTotal(previous) : null, totals.total, flows),
+      bridge: buildBridge(previous ? snapshotTotal(previous) : null, netWorth, flows),
       flows,
       history: [],
       generatedAt,
@@ -138,8 +175,9 @@ export function buildReportModel(input: {
     scope: 'full',
     period: null,
     fromSnapshot: false,
-    netWorth: live.total,
-    allocation: allocationOf(live),
+    netWorth: liveNetWorth,
+    liabilities: liveLiabilities,
+    allocation: allocationOf(liveAssets),
     holdings,
     bridge: null,
     flows: flowsBetween(input.activities, ALL_TIME_START, ALL_TIME_END),

@@ -48,6 +48,7 @@ export function SettingsPage() {
   const { showToast } = useToast()
   const counts = useLiveQuery(() => dataCounts(), [], {
     assets: 0,
+    liabilities: 0,
     activities: 0,
     snapshots: 0,
     quotes: 0,
@@ -259,8 +260,9 @@ export function SettingsPage() {
       })
       setRestoreOpen(false)
       showToast(
-        t('Backup restored: {assets} assets, {activities} entries, {snapshots} snapshots.', {
+        t('Backup restored: {assets} assets, {liabilities} liabilities, {activities} entries, {snapshots} snapshots.', {
           assets: result.counts.assets,
+          liabilities: result.counts.liabilities,
           activities: result.counts.activities,
           snapshots: result.counts.snapshots,
         }),
@@ -619,6 +621,10 @@ export function SettingsPage() {
             <div>
               <span>{t('Assets')}</span>
               <strong className="num">{counts.assets}</strong>
+            </div>
+            <div>
+              <span>{t('Liabilities')}</span>
+              <strong className="num">{counts.liabilities}</strong>
             </div>
             <div>
               <span>{t('Activity entries')}</span>

@@ -37,6 +37,30 @@ export const vi: Record<string, string> = {
   Actions: 'Thao tác',
   'Net worth': 'Tài sản ròng',
   'Total net worth': 'Tổng tài sản ròng',
+  'Total assets': 'Tổng tài sản',
+  Liabilities: 'Nợ phải trả',
+  'Total liabilities': 'Tổng nợ phải trả',
+  'Balance sheet': 'Bảng cân đối tài sản',
+  'Cash and savings': 'Tiền mặt và tiết kiệm',
+  Investments: 'Đầu tư',
+  'Property and other': 'Bất động sản và tài sản khác',
+  'No liabilities recorded.': 'Chưa có khoản nợ nào.',
+  'Short-term debt': 'Nợ ngắn hạn',
+  'Long-term debt': 'Nợ dài hạn',
+  'Add liability': 'Thêm khoản nợ',
+  'Edit liability': 'Sửa khoản nợ',
+  'Save liability': 'Lưu khoản nợ',
+  'Amount owed': 'Số dư nợ',
+  Term: 'Kỳ hạn',
+  'Delete liability?': 'Xóa khoản nợ?',
+  'Delete {name}? This cannot be undone.': 'Bạn có chắc muốn xóa {name}? Thao tác này không thể hoàn tác.',
+  'Delete {name}': 'Xóa {name}',
+  'Liability added': 'Đã thêm khoản nợ',
+  'Liability updated': 'Đã cập nhật khoản nợ',
+  'Liability deleted': 'Đã xóa khoản nợ',
+  'Could not save liability. Try again.': 'Không thể lưu khoản nợ. Vui lòng thử lại.',
+  'Could not delete liability. Try again.': 'Không thể xóa khoản nợ. Vui lòng thử lại.',
+  'Enter a valid liability amount.': 'Nhập số dư nợ hợp lệ.',
   Change: 'Thay đổi',
   Never: 'Chưa bao giờ',
   Archived: 'Đã lưu trữ',
@@ -99,7 +123,7 @@ export const vi: Record<string, string> = {
     'Quản lý tiền mặt, tiết kiệm, cổ phiếu, vàng và bất động sản ở một nơi. Mọi dữ liệu chỉ lưu trên thiết bị này.',
   'Add asset': 'Thêm tài sản',
   Allocation: 'Phân bổ',
-  'Share of net worth by group': 'Tỷ trọng tài sản ròng theo nhóm',
+  'Share of total assets by group': 'Tỷ trọng tổng tài sản theo nhóm',
   'Manage assets': 'Quản lý tài sản',
   'By group': 'Theo nhóm',
   'Current values': 'Giá trị hiện tại',
@@ -119,6 +143,18 @@ export const vi: Record<string, string> = {
   Replace: 'Thay thế',
   'Snapshot captured for {period}': 'Đã ghi nhận số liệu kỳ {period}',
   'Capture snapshot': 'Chốt số liệu kỳ này',
+  'Capture by date': 'Ghi nhận theo ngày',
+  'Snapshot date': 'Ngày ghi nhận',
+  'Current asset and liability values will be saved for this date.':
+    'Ứng dụng sẽ lưu giá trị tài sản và nợ hiện tại theo ngày đã chọn.',
+  'Choose a valid date up to today.': 'Chọn ngày hợp lệ, không vượt quá hôm nay.',
+  'Snapshot saved for {date}': 'Đã lưu số liệu ngày {date}.',
+  'A snapshot for {date} already exists. Replace it with the current live values?':
+    'Đã có số liệu cho ngày {date}. Bạn có muốn thay bằng giá trị hiện tại không?',
+  'Could not save snapshot. Try again.': 'Không thể lưu số liệu. Vui lòng thử lại.',
+  'Snapshot for {date} is up to date.': 'Số liệu ngày {date} đã được lưu.',
+  'Capture a dated snapshot to track changes over time.':
+    'Ghi nhận số liệu theo ngày để theo dõi biến động tài sản.',
   'Update snapshot': 'Cập nhật số liệu đã chốt',
 
   // Assets
@@ -253,12 +289,17 @@ export const vi: Record<string, string> = {
   // Reports
   'Quarterly snapshots, allocation and the net-worth bridge.':
     'Số liệu chốt theo quý, phân bổ tài sản và các yếu tố làm thay đổi tài sản ròng.',
+  'Snapshots by date, allocation and the net-worth bridge.':
+    'Số liệu theo ngày, phân bổ tài sản và các yếu tố làm thay đổi tài sản ròng.',
+  'Date or period': 'Ngày hoặc kỳ',
   'Add past period': 'Thêm số liệu kỳ trước',
   'Capture current quarter': 'Chốt số liệu quý này',
   'Update current quarter': 'Cập nhật số liệu quý này',
   'No snapshots yet': 'Chưa có số liệu nào được chốt',
   'A snapshot freezes your net worth at the end of a quarter. Capture this quarter, or add past periods from your spreadsheet.':
     'Số liệu chốt ghi lại giá trị tài sản ròng vào cuối mỗi quý. Hãy chốt số liệu quý này hoặc nhập số liệu các kỳ trước từ bảng tính.',
+  'Capture your current assets for a specific date, save this quarter, or add past periods from your spreadsheet.':
+    'Lưu giá trị tài sản và nợ hiện tại theo ngày, chốt số liệu theo quý hoặc nhập số liệu các kỳ trước.',
   Manual: 'Nhập thủ công',
   'From live data': 'Từ dữ liệu hiện tại',
   'Typed in': 'Nhập thủ công',
@@ -279,6 +320,8 @@ export const vi: Record<string, string> = {
   'Delete snapshot?': 'Xóa số liệu đã chốt?',
   'This removes the period and its bridge from reports.':
     'Số liệu kỳ này và phần phân tích biến động sẽ bị xóa khỏi báo cáo.',
+  'This removes the snapshot and its bridge from reports.':
+    'Số liệu này và phần phân tích biến động tương ứng sẽ bị xóa khỏi báo cáo.',
   'Snapshot deleted': 'Đã xóa số liệu đã chốt',
   'Edit snapshot': 'Sửa số liệu đã chốt',
   'Delete snapshot': 'Xóa số liệu đã chốt',
@@ -385,8 +428,8 @@ export const vi: Record<string, string> = {
   'Deleted {count} unencrypted backups.': 'Đã xóa {count} bản sao lưu chưa mã hóa.',
   'No old backups to prune.': 'Không có bản sao lưu cũ để dọn.',
   'Deleted {count} old backups': 'Đã xóa {count} bản sao lưu cũ',
-  'Backup restored: {assets} assets, {activities} entries, {snapshots} snapshots.':
-    'Đã khôi phục {assets} tài sản, {activities} hoạt động và {snapshots} kỳ số liệu.',
+  'Backup restored: {assets} assets, {liabilities} liabilities, {activities} entries, {snapshots} snapshots.':
+    'Đã khôi phục {assets} tài sản, {liabilities} khoản nợ, {activities} hoạt động và {snapshots} kỳ số liệu.',
   'Use at least 8 characters.': 'Dùng ít nhất 8 ký tự.',
   'Passwords do not match.': 'Mật khẩu không khớp.',
   'Wrong password.': 'Sai mật khẩu.',

@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router-dom'
 import { AllocationChart } from '../components/charts'
+import { BalanceSheet } from '../components/BalanceSheet'
+import { CaptureSnapshotDialog } from '../components/CaptureSnapshotDialog'
 import { Money } from '../components/Money'
-import { useToast } from '../components/toast'
 import {
   Badge,
   Button,
   Card,
-  ConfirmDialog,
   EmptyState,
   LinkButton,
   PageHeader,
@@ -17,13 +17,13 @@ import { db } from '../db/db'
 import { formatMoney, formatPercent } from '../domain/money'
 import {
   ACTIVITY_META,
+  balanceSheetOf,
   allocationOf,
-  buildSnapshot,
   changeBetween,
   flowsBetween,
-  latestSnapshot,
+  latestSnapshotAtOrBefore,
   previousSnapshot,
-  totalsOf,
+  snapshotTotal,
 } from '../domain/netWorth'
 import {
   currentPeriod,
@@ -32,6 +32,7 @@ import {
   periodEnd,
   periodLabel,
   periodStart,
+  snapshotLabel,
   todayIso,
 } from '../domain/periods'
 import { ASSET_GROUPS, GROUP_META } from '../domain/types'
@@ -41,22 +42,25 @@ import { useApp } from '../store/app'
 export function OverviewPage() {
   const { t, locale } = useI18n()
   const { settings } = useApp()
-  const { showToast } = useToast()
   const assets = useLiveQuery(() => db.assets.toArray(), [], [])
+  const liabilities = useLiveQuery(() => db.liabilities.toArray(), [], [])
   const activities = useLiveQuery(() => db.activities.toArray(), [], [])
   const snapshots = useLiveQuery(() => db.snapshots.toArray(), [], [])
-  const [replaceOpen, setReplaceOpen] = useState(false)
-  const [capturing, setCapturing] = useState(false)
+  const [dateCaptureOpen, setDateCaptureOpen] = useState(false)
 
-  const totals = totalsOf(assets)
+  const balanceSheet = balanceSheetOf(assets, liabilities)
+  const totals = balanceSheet.assets
   const allocation = allocationOf(totals)
   const activeAssets = assets.filter((asset) => !asset.archived)
   const period = currentPeriod()
-  const currentSnapshot = snapshots.find((snapshot) => snapshot.period === period)
+  const today = todayIso()
+  const currentSnapshot = snapshots.find((snapshot) => snapshot.period === today)
   const baseline = currentSnapshot
-    ? previousSnapshot(snapshots, period)
-    : latestSnapshot(snapshots)
-  const change = baseline ? changeBetween(baseline.total, totals.total) : null
+    ? previousSnapshot(snapshots, today)
+    : latestSnapshotAtOrBefore(snapshots, today)
+  const change = baseline
+    ? changeBetween(snapshotTotal(baseline), balanceSheet.netWorth)
+    : null
 
   const quarterStart = periodStart(period)
   const quarterEnd = periodEnd(period)
@@ -73,30 +77,6 @@ export function OverviewPage() {
     )
     .slice(0, 5)
 
-  const capture = async () => {
-    setCapturing(true)
-    try {
-      const snapshot = buildSnapshot(assets, period, 'captured')
-      await db.snapshots.put({
-        ...snapshot,
-        id: currentSnapshot?.id ?? snapshot.id,
-        createdAt: currentSnapshot?.createdAt ?? snapshot.createdAt,
-      })
-      setReplaceOpen(false)
-      showToast(t('Snapshot captured for {period}', { period: periodLabel(period, locale) }))
-    } finally {
-      setCapturing(false)
-    }
-  }
-
-  const requestCapture = () => {
-    if (currentSnapshot) {
-      setReplaceOpen(true)
-    } else {
-      void capture()
-    }
-  }
-
   return (
     <>
       <PageHeader
@@ -107,8 +87,11 @@ export function OverviewPage() {
             <LinkButton to="/assets" variant="soft" icon="plus">
               {t('Add asset')}
             </LinkButton>
-            <Button icon={currentSnapshot ? 'refresh' : 'check'} onClick={requestCapture}>
-              {t(currentSnapshot ? 'Update snapshot' : 'Capture snapshot')}
+            <Button
+              icon={currentSnapshot ? 'refresh' : 'check'}
+              onClick={() => setDateCaptureOpen(true)}
+            >
+              {t(currentSnapshot ? 'Update snapshot' : 'Capture by date')}
             </Button>
           </>
         }
@@ -118,7 +101,7 @@ export function OverviewPage() {
         <div className="hero-top">
           <div className="hero-value-wrap">
             <p className="eyebrow">{t('Net worth')}</p>
-            <Money value={totals.total} className="hero-value" />
+            <Money value={balanceSheet.netWorth} className="hero-value" />
             {change ? (
               <div className={`delta ${change.amount >= 0 ? 'is-up' : 'is-down'}`}>
                 <span className="delta-amount">
@@ -131,7 +114,7 @@ export function OverviewPage() {
                   )}
                 </span>
                 <span className="delta-label">
-                  {t('since {period}', { period: periodLabel(baseline!.period, locale) })}
+                  {t('since {period}', { period: snapshotLabel(baseline!.period, locale) })}
                 </span>
               </div>
             ) : (
@@ -139,19 +122,19 @@ export function OverviewPage() {
             )}
           </div>
           <div className="hero-side">
-            <span className="hero-period">{periodLabel(period, locale)}</span>
+            <span className="hero-period">{formatDate(today, locale)}</span>
             {currentSnapshot ? (
               <>
                 <Badge tone="accent">{t('Captured')}</Badge>
                 <p className="muted small">
-                  {t('Snapshot for this quarter is up to date.')}
+                  {t('Snapshot for {date} is up to date.', { date: formatDate(today, locale) })}
                 </p>
               </>
             ) : (
               <>
                 <Badge tone="gold">{t('Not captured')}</Badge>
                 <p className="muted small">
-                  {t('Freeze this quarter to compare later.')}
+                  {t('Capture a dated snapshot to track changes over time.')}
                 </p>
               </>
             )}
@@ -177,6 +160,14 @@ export function OverviewPage() {
         </div>
       </section>
 
+      <BalanceSheet
+        assets={activeAssets}
+        liabilities={liabilities}
+        totalAssets={totals.total}
+        totalLiabilities={balanceSheet.liabilities}
+        netWorth={balanceSheet.netWorth}
+      />
+
       {activeAssets.length === 0 ? (
         <Card>
           <EmptyState
@@ -197,7 +188,7 @@ export function OverviewPage() {
           <div className="two-col">
             <Card
               title={t('Allocation')}
-              subtitle={t('Share of net worth by group')}
+              subtitle={t('Share of total assets by group')}
               actions={
                 <Link className="text-link" to="/assets">
                   {t('Manage assets')}
@@ -326,23 +317,13 @@ export function OverviewPage() {
         </Card>
       ) : null}
 
-      <ConfirmDialog
-        open={replaceOpen}
-        title={t('Replace snapshot?')}
-        body={
-          <p>
-            {t(
-              'A snapshot for {period} already exists. Replace it with the current live values?',
-              { period: periodLabel(period, locale) },
-            )}
-          </p>
-        }
-        confirmLabel={t('Replace')}
-        cancelLabel={t('Cancel')}
-        onConfirm={() => void capture()}
-        onClose={() => setReplaceOpen(false)}
-        busy={capturing}
-        danger={false}
+      <CaptureSnapshotDialog
+        assets={assets}
+        liabilities={liabilities}
+        snapshots={snapshots}
+        open={dateCaptureOpen}
+        onClose={() => setDateCaptureOpen(false)}
+        onCaptured={() => setDateCaptureOpen(false)}
       />
     </>
   )

@@ -69,6 +69,20 @@ export const ACTIVITY_TYPES = [
 
 export type ActivityType = (typeof ACTIVITY_TYPES)[number]
 
+export const LIABILITY_TERMS = ['shortTerm', 'longTerm'] as const
+
+export type LiabilityTerm = (typeof LIABILITY_TERMS)[number]
+
+export interface Liability {
+  id: string
+  name: string
+  term: LiabilityTerm
+  amount: number
+  note?: string
+  createdAt: string
+  updatedAt: string
+}
+
 export interface Activity {
   id: string
   /** Local date, YYYY-MM-DD. */
@@ -85,9 +99,11 @@ export type SnapshotOrigin = 'captured' | 'manual'
 
 export interface Snapshot {
   id: string
-  /** Quarter key, YYYY-Q1 … YYYY-Q4. */
+  /** Quarter key for legacy/manual snapshots, or an exact YYYY-MM-DD date. */
   period: string
   groups: Record<AssetGroup, number>
+  /** Total outstanding liabilities at this snapshot; absent on legacy snapshots. */
+  liabilities?: number
   total: number
   origin: SnapshotOrigin
   note?: string
@@ -128,6 +144,7 @@ export interface BackupPreferences {
 
 export interface BackupData {
   assets: Asset[]
+  liabilities: Liability[]
   activities: Activity[]
   snapshots: Snapshot[]
   quotes: Quote[]
@@ -135,11 +152,12 @@ export interface BackupData {
 }
 
 export const BACKUP_FORMAT = 'asset-ledger-backup'
-export const BACKUP_VERSION = 1
+export const BACKUP_VERSION = 2
+export type BackupVersion = 1 | typeof BACKUP_VERSION
 
 export interface BackupEnvelope {
   format: typeof BACKUP_FORMAT
-  version: typeof BACKUP_VERSION
+  version: BackupVersion
   exportedAt: string
   encrypted: false
   data: BackupData
@@ -147,7 +165,7 @@ export interface BackupEnvelope {
 
 export interface EncryptedBackupEnvelope {
   format: typeof BACKUP_FORMAT
-  version: typeof BACKUP_VERSION
+  version: BackupVersion
   exportedAt: string
   encrypted: true
   kdf: {

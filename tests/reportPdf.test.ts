@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { renderReportPdf, type ReportFonts } from '../src/lib/pdfReport'
 import { buildReportModel, reportFileName } from '../src/domain/reportPdf'
 import { translate } from '../src/i18n/translate'
-import type { Activity, Asset, Snapshot } from '../src/domain/types'
+import type { Activity, Asset, Liability, Snapshot } from '../src/domain/types'
 
 const now = new Date('2026-11-28T03:00:00.000Z')
 
@@ -71,6 +71,15 @@ const activities: Activity[] = [
   { id: 'i4', date: '2026-08-01', type: 'income', amount: 99_000_000, createdAt: '2026-08-01T00:00:00.000Z' },
 ]
 
+const mortgage: Liability = {
+  id: 'mortgage',
+  name: 'Mortgage',
+  term: 'longTerm',
+  amount: 20_000_000,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+}
+
 describe('buildReportModel', () => {
   it('uses the saved snapshot for the current quarter and bridges from the previous one', () => {
     const model = buildReportModel({ scope: 'quarter', assets, activities, snapshots, now })
@@ -92,9 +101,70 @@ describe('buildReportModel', () => {
     expect(model.bridge?.change).toBeNull()
   })
 
+  it('uses the latest dated snapshot for a quarter report', () => {
+    const datedSnapshot: Snapshot = {
+      id: 's-date',
+      period: '2026-11-15',
+      groups: {
+        cash: 140_000_000,
+        savings: 0,
+        stocks: 0,
+        gold: 260_000_000,
+        realEstate: 0,
+        other: 0,
+      },
+      liabilities: 20_000_000,
+      total: 380_000_000,
+      origin: 'captured',
+      createdAt: '2026-11-15T12:00:00.000Z',
+    }
+    const model = buildReportModel({
+      scope: 'quarter',
+      assets,
+      liabilities: [mortgage],
+      activities,
+      snapshots: [snapshots[0], datedSnapshot],
+      now,
+    })
+    expect(model.fromSnapshot).toBe(true)
+    expect(model.netWorth).toBe(380_000_000)
+    expect(model.liabilities).toBe(20_000_000)
+    expect(model.allocation.find((slice) => slice.group === 'gold')?.share).toBe(0.65)
+    expect(model.bridge?.change).toBe(60_000_000)
+  })
+
+  it('subtracts saved liabilities while keeping allocation based on total assets', () => {
+    const indebtedSnapshots = [
+      snapshots[0],
+      { ...snapshots[1], total: 392_000_000, liabilities: 20_000_000 },
+    ]
+    const model = buildReportModel({
+      scope: 'quarter',
+      assets,
+      liabilities: [mortgage],
+      activities,
+      snapshots: indebtedSnapshots,
+      now,
+    })
+    expect(model.netWorth).toBe(392_000_000)
+    expect(model.liabilities).toBe(20_000_000)
+    expect(model.allocation.find((slice) => slice.group === 'gold')?.share).toBe(
+      262_000_000 / 412_000_000,
+    )
+    expect(model.bridge?.change).toBe(72_000_000)
+  })
+
   it('computes full-report totals from active assets and all-time activity', () => {
-    const model = buildReportModel({ scope: 'full', assets, activities, snapshots, now })
-    expect(model.netWorth).toBe(412_000_000)
+    const model = buildReportModel({
+      scope: 'full',
+      assets,
+      liabilities: [mortgage],
+      activities,
+      snapshots,
+      now,
+    })
+    expect(model.netWorth).toBe(392_000_000)
+    expect(model.liabilities).toBe(20_000_000)
     expect(model.bridge).toBeNull()
     expect(model.flows.income).toBe(129_000_000)
     expect(model.flows.passiveIncome).toBe(2_000_000)

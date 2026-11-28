@@ -4,9 +4,16 @@ import {
   type ActivityType,
   type Asset,
   type AssetGroup,
+  type Liability,
   type Snapshot,
   type SnapshotOrigin,
 } from './types'
+import {
+  isValidPeriod,
+  nextIsoDate,
+  periodStart,
+  snapshotEndDate,
+} from './periods'
 
 export const ACTIVITY_META: Record<ActivityType, { label: string; sign: 1 | -1 | 0 }> = {
   income: { label: 'Income', sign: 1 },
@@ -29,6 +36,12 @@ export interface Totals {
   groups: Record<AssetGroup, number>
 }
 
+export interface BalanceSheet {
+  assets: Totals
+  liabilities: number
+  netWorth: number
+}
+
 export function totalsOf(assets: Asset[]): Totals {
   const groups = emptyGroups()
   for (const asset of assets) {
@@ -37,6 +50,20 @@ export function totalsOf(assets: Asset[]): Totals {
   }
   const total = ASSET_GROUPS.reduce((sum, group) => sum + groups[group], 0)
   return { total, groups }
+}
+
+export function totalLiabilitiesOf(liabilities: Liability[]): number {
+  return liabilities.reduce((sum, liability) => sum + Math.round(liability.amount), 0)
+}
+
+export function balanceSheetOf(assets: Asset[], liabilities: Liability[]): BalanceSheet {
+  const assetTotals = totalsOf(assets)
+  const liabilityTotal = totalLiabilitiesOf(liabilities)
+  return {
+    assets: assetTotals,
+    liabilities: liabilityTotal,
+    netWorth: assetTotals.total - liabilityTotal,
+  }
 }
 
 export interface AllocationSlice {
@@ -125,14 +152,15 @@ export function buildSnapshot(
   assets: Asset[],
   period: string,
   origin: SnapshotOrigin,
-  options: { note?: string; now?: Date; id?: string } = {},
+  options: { note?: string; now?: Date; id?: string; liabilities?: number } = {},
 ): Snapshot {
   const { total, groups } = totalsOf(assets)
   return {
     id: options.id ?? crypto.randomUUID(),
     period,
     groups,
-    total,
+    ...(options.liabilities !== undefined ? { liabilities: options.liabilities } : {}),
+    total: total - (options.liabilities ?? 0),
     origin,
     ...(options.note ? { note: options.note } : {}),
     createdAt: (options.now ?? new Date()).toISOString(),
@@ -140,24 +168,59 @@ export function buildSnapshot(
 }
 
 export function snapshotTotal(snapshot: Snapshot): number {
+  return snapshotAssetsTotal(snapshot) - (snapshot.liabilities ?? 0)
+}
+
+export function snapshotAssetsTotal(snapshot: Snapshot): number {
   return ASSET_GROUPS.reduce((sum, group) => sum + (snapshot.groups[group] ?? 0), 0)
 }
 
 export function sortSnapshots(snapshots: Snapshot[]): Snapshot[] {
-  return [...snapshots].sort((a, b) => a.period.localeCompare(b.period))
+  return [...snapshots].sort(
+    (a, b) =>
+      snapshotEndDate(a.period).localeCompare(snapshotEndDate(b.period)) ||
+      a.period.localeCompare(b.period) ||
+      a.createdAt.localeCompare(b.createdAt),
+  )
 }
 
 export function previousSnapshot(
   snapshots: Snapshot[],
   period: string,
 ): Snapshot | undefined {
-  return sortSnapshots(snapshots)
-    .filter((snapshot) => snapshot.period < period)
-    .at(-1)
+  const sorted = sortSnapshots(snapshots)
+  const index = sorted.findIndex((snapshot) => snapshot.period === period)
+  if (index >= 0) return sorted[index - 1]
+  const targetDate = snapshotEndDate(period)
+  return sorted.filter((snapshot) => snapshotEndDate(snapshot.period) < targetDate).at(-1)
 }
 
 export function latestSnapshot(snapshots: Snapshot[]): Snapshot | undefined {
   return sortSnapshots(snapshots).at(-1)
+}
+
+export function latestSnapshotAtOrBefore(
+  snapshots: Snapshot[],
+  isoDate: string,
+): Snapshot | undefined {
+  return sortSnapshots(snapshots)
+    .filter((snapshot) => snapshotEndDate(snapshot.period) <= isoDate)
+    .at(-1)
+}
+
+export function snapshotFlowRange(
+  snapshot: Snapshot,
+  previous?: Snapshot,
+): { start: string; end: string } {
+  const end = snapshotEndDate(snapshot.period)
+  return {
+    start: previous
+      ? nextIsoDate(snapshotEndDate(previous.period))
+      : isValidPeriod(snapshot.period)
+        ? periodStart(snapshot.period)
+        : snapshot.period,
+    end,
+  }
 }
 
 export function changeBetween(

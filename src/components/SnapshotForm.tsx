@@ -46,6 +46,9 @@ export function SnapshotForm({
     ) as Record<AssetGroup, string>,
   )
   const [note, setNote] = useState(snapshot?.note ?? '')
+  const [liabilityAmount, setLiabilityAmount] = useState(
+    snapshot?.liabilities ? String(snapshot.liabilities) : '',
+  )
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -62,10 +65,12 @@ export function SnapshotForm({
     (item) => item.period === period && item.id !== snapshot?.id,
   )
 
-  const preview = ASSET_GROUPS.reduce((sum, group) => {
+  const assetTotal = ASSET_GROUPS.reduce((sum, group) => {
     const parsed = parseMoneyInput(groups[group])
     return sum + (parsed ?? 0)
   }, 0)
+  const parsedLiabilities = liabilityAmount.trim() ? parseMoneyInput(liabilityAmount) : 0
+  const preview = assetTotal - (parsedLiabilities ?? 0)
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -88,9 +93,15 @@ export function SnapshotForm({
       values[group] = parsed
     }
 
-    const total = ASSET_GROUPS.reduce((sum, group) => sum + values[group], 0)
-    if (total <= 0) {
+    const totalAssets = ASSET_GROUPS.reduce((sum, group) => sum + values[group], 0)
+    if (totalAssets <= 0) {
       setError(t('Enter at least one group total.'))
+      return
+    }
+
+    const liabilities = liabilityAmount.trim() ? parseMoneyInput(liabilityAmount) : 0
+    if (liabilities === null || liabilities < 0) {
+      setError(t('Enter a valid liability amount.'))
       return
     }
 
@@ -100,7 +111,8 @@ export function SnapshotForm({
         id: snapshot?.id ?? crypto.randomUUID(),
         period,
         groups: values,
-        total,
+        liabilities,
+        total: totalAssets - liabilities,
         origin: 'manual',
         createdAt: snapshot?.createdAt ?? new Date().toISOString(),
         ...(note.trim() ? { note: note.trim() } : {}),
@@ -191,6 +203,17 @@ export function SnapshotForm({
             </Field>
           ))}
         </div>
+
+        <Field label={t('Total liabilities')} htmlFor="snapshot-liabilities" hint={t('Optional')}>
+          <input
+            id="snapshot-liabilities"
+            className="input num"
+            inputMode="decimal"
+            value={liabilityAmount}
+            onChange={(event) => setLiabilityAmount(event.target.value)}
+            placeholder="0"
+          />
+        </Field>
 
         <div className="snapshot-total">
           <span>{t('Total net worth')}</span>

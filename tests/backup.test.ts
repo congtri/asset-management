@@ -51,6 +51,16 @@ const data: BackupData = {
       updatedAt: '2026-01-01T00:00:00.000Z',
     },
   ],
+  liabilities: [
+    {
+      id: 'l1',
+      name: 'Mortgage',
+      term: 'longTerm',
+      amount: 10_000_000,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+  ],
   activities: [
     {
       id: 't1',
@@ -183,7 +193,24 @@ describe('envelopes', () => {
     expect(parsed.exportedAt).toBe(at.toISOString())
     if (!parsed.encrypted) {
       expect(parsed.data.assets).toHaveLength(1)
+      expect(parsed.data.liabilities).toHaveLength(1)
       expect(parsed.data.preferences.goldBasis).toBe('buyBack')
+    }
+  })
+
+  it('accepts version 1 backups without liabilities', () => {
+    const legacyData = JSON.parse(JSON.stringify(data)) as Record<string, unknown>
+    delete legacyData.liabilities
+    const legacy = {
+      ...buildEnvelope(data, at),
+      version: 1,
+      data: legacyData,
+    }
+
+    const parsed = parseEnvelope(JSON.stringify(legacy))
+    expect(parsed.encrypted).toBe(false)
+    if (!parsed.encrypted) {
+      expect(parsed.data.liabilities).toEqual([])
     }
   })
 
@@ -239,6 +266,19 @@ describe('envelopes', () => {
     expect(
       validateBackupData({ ...data, preferences: { goldBasis: 'market' } }).preferences.goldBasis,
     ).toBe('market')
+  })
+
+  it('accepts exact-date snapshots and rejects invalid calendar dates', () => {
+    const datedSnapshot = { ...data.snapshots[0], period: '2026-11-28' }
+    expect(
+      validateBackupData({ ...data, snapshots: [datedSnapshot] }).snapshots[0]?.period,
+    ).toBe('2026-11-28')
+    expect(() =>
+      validateBackupData({
+        ...data,
+        snapshots: [{ ...datedSnapshot, period: '2026-02-29' }],
+      }),
+    ).toThrowError(BackupError)
   })
 })
 

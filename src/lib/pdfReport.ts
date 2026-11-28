@@ -1,7 +1,7 @@
 import fontkit from '@pdf-lib/fontkit'
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import { formatMoney, formatNumber, formatPercent } from '../domain/money'
-import { formatDateTime, periodLabel } from '../domain/periods'
+import { formatDateTime, periodLabel, snapshotLabel } from '../domain/periods'
 import type { AllocationSlice, Bridge, Flows } from '../domain/netWorth'
 import type { HistoryLine, HoldingLine, ReportModel } from '../domain/reportPdf'
 import { GROUP_META, type Locale } from '../domain/types'
@@ -279,6 +279,7 @@ export async function renderReportPdf(
   }
 
   renderHoldings(model.holdings)
+  if (model.liabilities > 0) renderLiabilities(model.liabilities)
 
   if (model.scope === 'full') renderHistory(model.history)
 
@@ -443,6 +444,19 @@ export async function renderReportPdf(
     }
   }
 
+  function renderLiabilities(total: number) {
+    section(t('Liabilities'))
+    ensure(18)
+    drawText(page, face('regular'), t('Total liabilities'), { x: MARGIN, y, size: 10 })
+    drawText(page, face('bold'), money(total), {
+      x: CONTENT_RIGHT,
+      y,
+      size: 10,
+      align: 'right',
+    })
+    y -= 18
+  }
+
   function renderHistory(history: HistoryLine[]) {
     section(t('Snapshot history'))
     if (history.length === 0) {
@@ -468,7 +482,11 @@ export async function renderReportPdf(
     header()
     for (const line of history) {
       ensure(18, header)
-      drawText(page, face('regular'), periodLabel(line.period, locale), { x: MARGIN, y, size: 10 })
+      drawText(page, face('regular'), snapshotLabel(line.period, locale), {
+        x: MARGIN,
+        y,
+        size: 10,
+      })
       drawText(page, face('regular'), money(line.total), { x: 300, y, size: 10, align: 'right' })
       drawText(page, face('regular'), t(line.origin === 'captured' ? 'Captured' : 'Manual'), {
         x: 340,

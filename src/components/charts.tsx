@@ -1,7 +1,8 @@
 import { useId } from 'react'
 import { formatMoney } from '../domain/money'
+import { snapshotTotal, sortSnapshots } from '../domain/netWorth'
 import type { AllocationSlice } from '../domain/netWorth'
-import { periodLabel } from '../domain/periods'
+import { snapshotLabel } from '../domain/periods'
 import { GROUP_META, type Snapshot } from '../domain/types'
 import { useI18n } from '../i18n'
 
@@ -63,7 +64,7 @@ export function AllocationDonut({
         })}
       </svg>
       <div className="donut-center" aria-hidden="true">
-        <span>{t('Total net worth')}</span>
+        <span>{t('Total assets')}</span>
         <strong className="num">{formatMoney(total, locale, { compact: true })}</strong>
       </div>
     </div>
@@ -121,7 +122,7 @@ export function AllocationLegend({
 export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
   const { locale, t } = useI18n()
   const gradientId = useId().replace(/[^a-zA-Z0-9]/g, '')
-  const sorted = [...snapshots].sort((a, b) => a.period.localeCompare(b.period))
+  const sorted = sortSnapshots(snapshots)
   if (sorted.length === 0) return null
 
   const width = 640
@@ -131,7 +132,7 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
   const padBottom = 36
   const innerW = width - padX * 2
   const innerH = height - padTop - padBottom
-  const values = sorted.map((snapshot) => snapshot.total)
+  const values = sorted.map(snapshotTotal)
   let min = Math.min(...values)
   let max = Math.max(...values)
   if (min === max) {
@@ -151,7 +152,7 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
 
   const points = sorted.map((snapshot, index) => ({
     x: xAt(index),
-    y: yAt(snapshot.total),
+    y: yAt(snapshotTotal(snapshot)),
     snapshot,
   }))
   const line = points
@@ -220,7 +221,7 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
             className={index === points.length - 1 ? 'chart-dot chart-dot-last' : 'chart-dot'}
           >
             <title>
-              {periodLabel(point.snapshot.period, locale)} · {formatMoney(point.snapshot.total, locale)}
+              {snapshotLabel(point.snapshot.period, locale)} · {formatMoney(snapshotTotal(point.snapshot), locale)}
             </title>
           </circle>
         ))}
@@ -235,7 +236,7 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
               textAnchor={index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}
               className="chart-label"
             >
-              {periodLabel(point.snapshot.period, locale)}
+              {snapshotLabel(point.snapshot.period, locale)}
             </text>
           )
         })}
