@@ -81,6 +81,45 @@ test('opens the pre-earnings simulator from Tools', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Break-even' })).toBeVisible()
 })
 
+test('saves plans, records outcomes, and restores a simulator backup', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+
+  await page.getByLabel('Plan name').fill('Fallback plan')
+  await page.getByRole('button', { name: 'Save current plan' }).click()
+  await expect(page.getByRole('cell', { name: 'Fallback plan' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Add holding' }).click()
+  const holdingRow = page.locator('#pre-earnings-portfolio table').first().locator('tbody tr').first()
+  await holdingRow.getByLabel('Ticker').fill('XYZ')
+  await holdingRow.getByLabel('shares').fill('100')
+  await holdingRow.getByLabel('cost').fill('10000')
+  await holdingRow.getByLabel('price').fill('12000')
+  await expect(page.locator('#pre-earnings-portfolio').getByRole('cell', { name: 'XYZ' }).last()).toBeVisible()
+
+  await page.getByLabel('Actual post-earnings price').fill('16000')
+  await page.locator('#pre-earnings-journal').getByLabel('Ticker').fill('ABC')
+  await page.getByRole('button', { name: 'Log current outcome' }).click()
+  await expect(page.getByRole('cell', { name: 'ABC' })).toBeVisible()
+
+  const [backup] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Back up JSON' }).click(),
+  ])
+  const backupPath = await backup.path()
+  expect(backupPath).not.toBeNull()
+
+  await page.locator('#pre-earnings-plans').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByRole('cell', { name: 'Fallback plan' })).toHaveCount(0)
+  await page.locator('input[type="file"]').setInputFiles(backupPath!)
+  await expect(page.getByText('Backup restored successfully.')).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Fallback plan' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'ABC' })).toBeVisible()
+  await expect(page.locator('#pre-earnings-portfolio').getByRole('cell', { name: 'XYZ' }).last()).toBeVisible()
+})
+
 test('exports a PDF report for the full history', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Explore overview' }).click()

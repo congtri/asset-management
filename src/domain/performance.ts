@@ -47,3 +47,21 @@ export function gainLossOf(
     percent: delta / cost,
   }
 }
+
+/**
+ * The value you would actually receive if you sold the asset now. Gold uses
+ * the shop buy-in price; everything else returns undefined so callers keep
+ * using the asset's recorded value.
+ */
+export function realisableValue(
+  asset: Pick<Asset, 'priceKind' | 'quantity' | 'shopBuyPrice'>,
+): number | undefined {
+  if (
+    asset.priceKind === 'gold' &&
+    asset.shopBuyPrice !== undefined &&
+    asset.quantity !== undefined
+  ) {
+    return roundVnd(asset.quantity * asset.shopBuyPrice)
+  }
+  return undefined
+}

@@ -2988,6 +2988,70 @@ select.input {
   outline-offset: -2px;
 }
 
+.tool-extra-nav,
+.tool-extra-toolbar,
+.tool-extra-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tool-extra-nav {
+  padding: 2px 0;
+}
+
+.tool-extra-nav a {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 10px;
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 11.5px;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tool-extra-nav a:hover {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.tool-extra-section {
+  scroll-margin-top: 16px;
+}
+
+.tool-extra-toolbar {
+  margin-bottom: 10px;
+}
+
+.tool-extra-toolbar .tool-note {
+  margin: 0;
+}
+
+.tool-extra-actions {
+  justify-content: flex-end;
+}
+
+.tool-extra-input {
+  width: 104px;
+  min-width: 76px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.tool-extra-toolbar > .tool-extra-input[type='text'] {
+  width: min(250px, 100%);
+}
+
+.tool-extra-note {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left !important;
+}
+
 .tool-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

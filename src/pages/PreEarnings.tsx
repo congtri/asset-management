@@ -23,6 +23,7 @@ import {
 } from '../domain/preEarnings'
 import type { Locale } from '../domain/types'
 import { downloadBlob } from '../lib/download'
+import { PreEarningsExtras } from '../components/PreEarningsExtras'
 
 const STORAGE_KEY = 'asset-ledger.preEarnings.v1'
 const SCENARIO_NAMES = {
@@ -1603,6 +1604,14 @@ export function PreEarningsPage() {
               </table>
             </div>
           </Card>
+          <PreEarningsExtras
+            inputs={inputs}
+            config={config}
+            model={model}
+            scenarioSet={scenarioSet}
+            setInputs={setInputs}
+            locale={locale}
+          />
         </div>
       </div>
     </>
