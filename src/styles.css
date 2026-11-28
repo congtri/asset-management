@@ -1444,6 +1444,12 @@ a {
   gap: 7px;
 }
 
+.form-grid .field-label {
+  min-height: 2.6em;
+  align-items: flex-end;
+  line-height: 1.3;
+}
+
 .field-hint {
   color: var(--muted);
   font-size: 11.5px;
@@ -2344,6 +2350,10 @@ select.input {
   .form-grid-3,
   .snapshot-groups {
     grid-template-columns: 1fr;
+  }
+
+  .form-grid .field-label {
+    min-height: 0;
   }
 
   .filters {
