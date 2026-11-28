@@ -1,0 +1,114 @@
+import type { Locale } from './types'
+
+const PERIOD_RE = /^(\d{4})-Q([1-4])$/
+
+export function isValidPeriod(period: string): boolean {
+  return PERIOD_RE.test(period)
+}
+
+export function periodFromParts(year: number, quarter: number): string {
+  if (!Number.isInteger(year) || year < 1900 || year > 2200) {
+    throw new Error(`Invalid year: ${year}`)
+  }
+  if (!Number.isInteger(quarter) || quarter < 1 || quarter > 4) {
+    throw new Error(`Invalid quarter: ${quarter}`)
+  }
+  return `${year}-Q${quarter}`
+}
+
+function parts(period: string): { year: number; quarter: number } {
+  const match = PERIOD_RE.exec(period)
+  if (!match) throw new Error(`Invalid period: ${period}`)
+  return { year: Number(match[1]), quarter: Number(match[2]) }
+}
+
+export function periodOfDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate)
+  if (!match) throw new Error(`Invalid date: ${isoDate}`)
+  const year = Number(match[1])
+  const month = Number(match[2])
+  if (month < 1 || month > 12) throw new Error(`Invalid date: ${isoDate}`)
+  return periodFromParts(year, Math.floor((month - 1) / 3) + 1)
+}
+
+export function periodStart(period: string): string {
+  const { year, quarter } = parts(period)
+  const month = String((quarter - 1) * 3 + 1).padStart(2, '0')
+  return `${year}-${month}-01`
+}
+
+export function periodEnd(period: string): string {
+  const { year, quarter } = parts(period)
+  const month = quarter * 3
+  const day = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+export function previousPeriod(period: string): string {
+  const { year, quarter } = parts(period)
+  return quarter === 1 ? periodFromParts(year - 1, 4) : periodFromParts(year, quarter - 1)
+}
+
+export function nextPeriod(period: string): string {
+  const { year, quarter } = parts(period)
+  return quarter === 4 ? periodFromParts(year + 1, 1) : periodFromParts(year, quarter + 1)
+}
+
+export function comparePeriods(a: string, b: string): number {
+  return a.localeCompare(b)
+}
+
+export function periodLabel(period: string, locale: Locale): string {
+  const { year, quarter } = parts(period)
+  return locale === 'vi' ? `Quý ${quarter}/${year}` : `Q${quarter} ${year}`
+}
+
+export function currentPeriod(now: Date = new Date()): string {
+  return periodFromParts(now.getFullYear(), Math.floor(now.getMonth() / 3) + 1)
+}
+
+export function todayIso(now: Date = new Date()): string {
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+/** Parses YYYY-MM-DD into a local date without timezone drift. */
+export function parseIsoDate(isoDate: string): Date {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate)
+  if (!match) throw new Error(`Invalid date: ${isoDate}`)
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+}
+
+export function formatDate(isoDate: string, locale: Locale): string {
+  const date = parseIsoDate(isoDate)
+  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(date)
+}
+
+export function formatDateTime(iso: string, locale: Locale): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
+
+/** Lists the last `count` quarters, newest first, ending at `end`. */
+export function recentPeriods(end: string, count: number): string[] {
+  const out: string[] = []
+  let cursor = end
+  for (let i = 0; i < count; i++) {
+    out.push(cursor)
+    cursor = previousPeriod(cursor)
+  }
+  return out
+}

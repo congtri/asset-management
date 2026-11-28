@@ -1,0 +1,96 @@
+import type { ReactNode } from 'react'
+import { NavLink } from 'react-router-dom'
+import { useI18n } from '../i18n'
+import { useApp } from '../store/app'
+import { Icon, type IconName } from './icons'
+
+interface NavItem {
+  to: string
+  label: string
+  icon: IconName
+  end?: boolean
+}
+
+const NAV: NavItem[] = [
+  { to: '/', label: 'Overview', icon: 'home', end: true },
+  { to: '/assets', label: 'Assets', icon: 'wallet' },
+  { to: '/activity', label: 'Activity', icon: 'pulse' },
+  { to: '/reports', label: 'Reports', icon: 'chart' },
+  { to: '/settings', label: 'Settings', icon: 'sliders' },
+]
+
+function Brand() {
+  return (
+    <div className="brand">
+      <span className="brand-mark" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="brand-name">Asset Ledger</span>
+    </div>
+  )
+}
+
+export function Layout({ children }: { children: ReactNode }) {
+  const { t } = useI18n()
+  const { settings } = useApp()
+  const encrypted = Boolean(settings?.encryption)
+
+  return (
+    <div className="shell">
+      <a className="skip-link" href="#main">
+        {t('Skip to content')}
+      </a>
+      <aside className="sidebar">
+        <Brand />
+        <nav className="nav" aria-label={t('Main navigation')}>
+          {NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+            >
+              <Icon name={item.icon} size={19} />
+              <span>{t(item.label)}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <div className="sidebar-foot">
+          <div className={`security-chip ${encrypted ? 'is-on' : ''}`}>
+            <Icon name={encrypted ? 'lock' : 'shield'} size={15} />
+            <span>{t(encrypted ? 'Encrypted' : 'Local only')}</span>
+          </div>
+          <span className="version">v1.0.0</span>
+        </div>
+      </aside>
+
+      <header className="mobile-top">
+        <Brand />
+        <span className={`security-chip ${encrypted ? 'is-on' : ''}`}>
+          <Icon name={encrypted ? 'lock' : 'shield'} size={15} />
+          <span>{t(encrypted ? 'Encrypted' : 'Local only')}</span>
+        </span>
+      </header>
+
+      <main className="main" id="main">
+        <div className="page">{children}</div>
+      </main>
+
+      <nav className="tabbar" aria-label={t('Main navigation')}>
+        {NAV.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            className={({ isActive }) => `tab ${isActive ? 'is-active' : ''}`}
+          >
+            <Icon name={item.icon} size={21} />
+            <span>{t(item.label)}</span>
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  )
+}

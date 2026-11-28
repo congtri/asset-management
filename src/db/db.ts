@@ -1,0 +1,168 @@
+import Dexie, { type Table } from 'dexie'
+import type {
+  Activity,
+  Asset,
+  BackupData,
+  Quote,
+  Settings,
+  Snapshot,
+  StoredHandle,
+} from '../domain/types'
+
+export const SETTINGS_ID = 'app' as const
+export const BACKUP_FOLDER_ID = 'backup-folder' as const
+
+export class AssetLedgerDB extends Dexie {
+  assets!: Table<Asset, string>
+  activities!: Table<Activity, string>
+  snapshots!: Table<Snapshot, string>
+  quotes!: Table<Quote, string>
+  settings!: Table<Settings, string>
+  handles!: Table<StoredHandle, string>
+
+  constructor(name = 'asset-ledger') {
+    super(name)
+    this.version(1).stores({
+      assets: 'id, group, archived, updatedAt',
+      activities: 'id, date, type, assetId',
+      snapshots: 'id, period, origin, createdAt',
+      quotes: 'id, kind, symbol, fetchedAt',
+      settings: 'id',
+      handles: 'id',
+    })
+  }
+}
+
+export const db = new AssetLedgerDB()
+
+export async function ensureSettings(database: AssetLedgerDB = db): Promise<Settings> {
+  const existing = await database.settings.get(SETTINGS_ID)
+  if (existing) return existing
+  const now = new Date().toISOString()
+  const settings: Settings = {
+    id: SETTINGS_ID,
+    goldBasis: 'buyBack',
+    onboardingComplete: false,
+    encryption: null,
+    createdAt: now,
+    updatedAt: now,
+  }
+  await database.settings.put(settings)
+  return settings
+}
+
+export async function updateSettings(
+  patch: Partial<Omit<Settings, 'id' | 'createdAt'>>,
+  database: AssetLedgerDB = db,
+): Promise<Settings> {
+  const current = await ensureSettings(database)
+  const next: Settings = {
+    ...current,
+    ...patch,
+    id: SETTINGS_ID,
+    updatedAt: new Date().toISOString(),
+  }
+  await database.settings.put(next)
+  return next
+}
+
+export interface DataCounts {
+  assets: number
+  activities: number
+  snapshots: number
+  quotes: number
+}
+
+export async function dataCounts(database: AssetLedgerDB = db): Promise<DataCounts> {
+  const [assets, activities, snapshots, quotes] = await Promise.all([
+    database.assets.count(),
+    database.activities.count(),
+    database.snapshots.count(),
+    database.quotes.count(),
+  ])
+  return { assets, activities, snapshots, quotes }
+}
+
+/** Quotes do not count as user data: a database with only cached prices is empty. */
+export async function isDatabaseEmpty(database: AssetLedgerDB = db): Promise<boolean> {
+  const counts = await dataCounts(database)
+  return counts.assets === 0 && counts.activities === 0 && counts.snapshots === 0
+}
+
+export async function collectBackupData(database: AssetLedgerDB = db): Promise<BackupData> {
+  const [assets, activities, snapshots, quotes, settings] = await Promise.all([
+    database.assets.toArray(),
+    database.activities.toArray(),
+    database.snapshots.toArray(),
+    database.quotes.toArray(),
+    ensureSettings(database),
+  ])
+  return {
+    assets,
+    activities,
+    snapshots,
+    quotes,
+    preferences: { goldBasis: settings.goldBasis },
+  }
+}
+
+export async function replaceAllData(
+  data: BackupData,
+  database: AssetLedgerDB = db,
+): Promise<void> {
+  await database.transaction(
+    'rw',
+    database.assets,
+    database.activities,
+    database.snapshots,
+    database.quotes,
+    async () => {
+      await Promise.all([
+        database.assets.clear(),
+        database.activities.clear(),
+        database.snapshots.clear(),
+        database.quotes.clear(),
+      ])
+      await database.assets.bulkPut(data.assets)
+      await database.activities.bulkPut(data.activities)
+      await database.snapshots.bulkPut(data.snapshots)
+      await database.quotes.bulkPut(data.quotes)
+    },
+  )
+}
+
+export async function deleteAllData(database: AssetLedgerDB = db): Promise<void> {
+  await database.transaction(
+    'rw',
+    database.assets,
+    database.activities,
+    database.snapshots,
+    database.quotes,
+    async () => {
+      await Promise.all([
+        database.assets.clear(),
+        database.activities.clear(),
+        database.snapshots.clear(),
+        database.quotes.clear(),
+      ])
+    },
+  )
+}
+
+export async function saveBackupHandle(
+  handle: FileSystemDirectoryHandle,
+  database: AssetLedgerDB = db,
+): Promise<void> {
+  await database.handles.put({ id: BACKUP_FOLDER_ID, handle })
+}
+
+export async function loadBackupHandle(
+  database: AssetLedgerDB = db,
+): Promise<FileSystemDirectoryHandle | null> {
+  const stored = await database.handles.get(BACKUP_FOLDER_ID)
+  return stored?.handle ?? null
+}
+
+export async function clearBackupHandle(database: AssetLedgerDB = db): Promise<void> {
+  await database.handles.delete(BACKUP_FOLDER_ID)
+}

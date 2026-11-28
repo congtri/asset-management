@@ -1,2 +1,279 @@
-# asset-management
-Asset management repository
+# Asset Ledger
+
+An offline-first personal net-worth tracker for Vietnam. Track cash, savings, stocks, gold and
+property in VND, record the flows that explain each quarter, and keep encrypted backups you own.
+
+No account, no server, no analytics. Everything lives in the browser's IndexedDB and in backup
+files you choose.
+
+![Asset Ledger](public/pwa-512x512.png)
+
+## Features
+
+- **One clear net worth.** Active assets grouped into cash, savings, stocks, gold, real estate and
+  other. Archived assets are excluded.
+- **Asset mix at a glance.** A circle (donut) chart shows how net worth is distributed across
+  groups, with values and shares in the legend.
+- **Assets with or without prices.** Enter a plain VND value, or track quantity, the buy price you
+  paid and the current price for stocks and gold, with gain/loss per holding. Gold prices come live
+  from the Vietnamese market feed vang.today; stocks use a demo provider.
+- **Activity that explains change.** Income, expenses, interest paid, dividends, interest received
+  and principal repaid. Principal repaid is memo-only and never changes net worth.
+- **Quarterly reports.** Capture the current quarter from live data, or type past group totals by
+  hand (no spreadsheet import). Each snapshot keeps its own group allocation.
+- **PDF reports.** Download the current quarter or the full history as a PDF with the allocation
+  chart, net-worth bridge or snapshot history, activity totals and every holding with buy price,
+  current price and gain/loss. The file is generated on this device in English or Vietnamese.
+- **Net-worth bridge.** Splits the change into savings, dividends/interest and a valuation/other
+  residual, so market moves do not look like savings.
+- **Backups you control.** Download a JSON file or write directly into a chosen folder. Pinned
+  copies are never pruned, the newest 30 regular copies are kept, and restoring over existing data
+  writes a `pre-restore` safety copy first.
+- **Optional encryption.** AES-GCM 256 with a PBKDF2-SHA256 key (310,000 iterations). The password
+  is never stored. Encrypted backups use the app's salt and an in-memory key.
+- **English and Vietnamese.** The choice is stored on the device and defaults to the browser
+  language.
+- **Installable PWA.** Works offline after the first load. Light and dark themes, responsive
+  desktop sidebar and mobile tab bar.
+
+## Quick start
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+```
+
+Production build and local preview:
+
+```bash
+npm run build      # typecheck + production bundle + service worker
+npm run preview
+```
+
+The app uses `HashRouter`, so the built `dist/` folder can be hosted from any static path without
+server rewrite rules.
+
+### Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start Vite in development |
+| `npm run build` | Typecheck and build the production PWA |
+| `npm run preview` | Serve the production build |
+| `npm run typecheck` | `tsc --noEmit` (strict) |
+| `npm test` | Run the Vitest unit suite |
+| `npm run test:watch` | Run Vitest in watch mode |
+| `npm run e2e` | Playwright smoke tests (desktop + mobile viewports) |
+| `npm run dev:netlify` | Run Vite and Netlify Functions together |
+| `npm run deploy:netlify` | Build and deploy to Netlify production |
+| `npm run icons` | Regenerate PNG icons and the favicon from the script |
+
+### Playwright
+
+```bash
+npx playwright install chromium
+npm run e2e
+```
+
+The test config builds the app and serves it on `127.0.0.1:4173`. It runs the same smoke flow in a
+desktop Chrome viewport and a Pixel 5 mobile viewport.
+
+## Deploy on Netlify
+
+The repository includes `netlify.toml` and a Netlify Function:
+
+- Build command: `npm run build`
+- Publish directory: `dist`
+- Node: 22
+- Function: `netlify/functions/stock-price.mjs`
+- Public endpoint: `/api/stock?symbol=ASP` (redirected to the function)
+
+Netlify reads these settings automatically. You need a free Netlify account; no credit card.
+The function only forwards stock symbols to DNSE — asset values and backups stay in the browser.
+
+DNSE's chart endpoint is the same public endpoint used by their website, not a formal SLA. It
+returns the latest daily close (updated during the trading session). If it changes or blocks the
+request, refresh falls back to demo prices instead of breaking the app.
+
+The function never caches errors, retries DNSE once, and the client retries once more. When a
+symbol still falls back, the toast names it, for example: `Demo prices used for PVT`.
+
+### Option A: connect a Git repository
+
+Push the project to GitHub/GitLab/Bitbucket, then **Add new site → Import an existing project** in
+Netlify. Netlify uses `netlify.toml`, builds the PWA and deploys the function.
+
+### Option B: deploy from the command line
+
+```bash
+npx netlify-cli login
+npx netlify-cli init       # create/link the Netlify site
+npm run build
+npx netlify-cli deploy --prod --dir=dist
+```
+
+`netlify init` links the local folder to a site. The CLI uploads `dist/` and the function in
+`netlify/functions/`.
+
+### Local development with functions
+
+`npm run dev` and `npm run preview` do not run Netlify Functions. Stock refresh then falls back to
+demo prices. To run the app and function together locally:
+
+```bash
+npx netlify-cli dev
+```
+
+This may ask you to link the site first. Gold prices still work directly with `npm run dev`,
+because `vang.today` allows CORS.
+
+### iPhone
+
+After Netlify deploys, open the HTTPS URL in Safari, then **Share → Add to Home Screen**. The
+`netlify.toml` headers and the `apple-mobile-web-app-*` meta tags make it launch standalone. No
+Apple Developer account or App Store is involved.
+
+## How the numbers work
+
+Money is stored as whole VND integers. All display rounding goes through `roundVnd`.
+
+### Net-worth bridge
+
+For a snapshot period with a previous snapshot:
+
+```
+change               = current total − previous total
+savings              = income − expenses − interest paid
+dividends & interest = dividends + interest received
+valuation & other    = change − savings − dividends & interest
+```
+
+`principal repaid` is shown as a memo item. Repaying loan principal moves debt and cash by the same
+amount, so it does not change net worth.
+
+The first recorded period has no previous total, so `change` and the residual are shown as `—`
+rather than invented.
+
+### Allocation shares
+
+Shares are computed against **the selected period's own total**, not against the current live net
+worth. This keeps historical allocations internally consistent even when today's assets have moved.
+
+### Snapshots
+
+- `captured` snapshots are built from active assets at capture time.
+- `manual` snapshots accept a total per group for a past quarter (Reports → **Add past period**).
+- Capturing a quarter that already has a snapshot asks before replacing it.
+
+## Backups
+
+Backup filenames:
+
+```
+asset-backup-YYYY-MM-DDTHHmmss.json
+asset-backup-YYYY-MM-DDTHHmmss-<tag>.json
+asset-backup-YYYY-MM-DDTHHmmss.enc.json
+asset-backup-YYYY-MM-DDTHHmmss-<tag>.enc.json
+```
+
+Rules:
+
+- A backup is never written from an empty database (cached quotes alone do not count as data).
+- Pinned backups contain `-snapshot-` or `-pre-restore` and are never pruned.
+- The newest 30 regular backups are kept in a folder; older regular copies are pruned after a new
+  backup is written.
+- Restoring into a non-empty database writes a pinned `-pre-restore` copy first.
+- Restoring an encrypted backup adopts that backup's encryption (salt, iterations and verifier).
+  After the reload, unlock with the backup password.
+- Restoring a plain backup keeps the current encryption setting.
+- **Delete unencrypted backups** removes every `*.json` backup in the folder that is not
+  `*.enc.json`, including pinned copies. Use it after enabling encryption if old plain copies must
+  not remain.
+
+### Encryption details
+
+- Key derivation: PBKDF2, SHA-256, 310,000 iterations, random 16-byte salt.
+- Cipher: AES-GCM 256 with a random 12-byte IV per message.
+- The derived `CryptoKey` is kept in memory only. Reloading the app locks it again.
+- A small encrypted verifier lets the unlock screen reject a wrong password without touching data.
+- There is no recovery path for a lost password.
+
+### Folder backups
+
+Direct folder writes use the File System Access API (`showDirectoryPicker`), available in
+Chromium-based browsers. In other browsers the app downloads backup files instead. A stored folder
+handle may need permission again after a browser restart; Settings offers **Reconnect**.
+
+## Prices
+
+Gold prices are fetched from [`vang.today`](https://www.vang.today/api/prices), which publishes
+Vietnamese shop prices in VND per tael (lượng). Refreshing prices:
+
+- Lets you pick the gold type you hold, with Vietnamese labels: SJC gold bar, SJC ring, DOJI ring,
+  DOJI Hanoi/HCM, PNJ, Bảo Tín, VN Gold and Viettin.
+- Converts the per-tael price to the asset's unit (`chỉ`, `phân`, `gram`, `kg`, `oz`).
+- Shows both market prices: **shop buy-in** (what you receive when you sell) and **shop sell-out**
+  (what the shop charges). Gold value and gain/loss use the shop buy-in price.
+- Falls back to deterministic demo prices if the feed is unreachable, so the app keeps working
+  offline.
+
+For gold, record the **total amount paid** (for example 124,930,000 for 8 chỉ) rather than a
+per-unit price. The app derives the cost per chỉ and compares it with the current shop buy-in price,
+so a purchase above the current buy-in shows a loss.
+
+Stock prices come from DNSE's chart API through the Netlify function at `/api/stock`. The function
+normalises DNSE's thousands-of-VND quotes to whole VND, adds CORS/cache headers, and keeps the
+browser away from DNSE directly. If the function or DNSE is unavailable, refreshing falls back to
+the built-in deterministic demo provider, so the app still works offline.
+
+Refreshing prices updates `quantity × unit price` for active stock and gold assets that have a
+symbol.
+
+## Data and privacy
+
+- Data is stored locally in IndexedDB (`asset-ledger`).
+- Language preference is stored in `localStorage`.
+- The backup folder handle is stored in IndexedDB and only used for file operations.
+- The only network request is the gold price refresh to `vang.today`; there is no analytics or
+  tracking. Stock prices are generated locally. PDF reports are created in the browser and never
+  leave the device.
+- Clearing browser site data deletes the local database. Keep backups somewhere else.
+- The app is a personal record keeper, not financial advice.
+
+## Project structure
+
+```
+src/
+  components/     UI primitives, layout, forms, charts, icons, toasts
+  db/             Dexie schema and data helpers
+  domain/         Pure logic: money, periods, net worth, prices, crypto, backups
+  i18n/           English keys, Vietnamese dictionary, provider
+  lib/            Backup orchestration, folder access, downloads, error mapping
+  pages/          Overview, Assets, Activity, Reports, Settings, Welcome, Unlock
+  store/          App settings, encryption key and unlock state
+  styles.css      Design tokens, light/dark themes, responsive layout
+tests/            Vitest unit and integration tests
+e2e/              Playwright smoke tests
+netlify/          Netlify Function proxy for DNSE stock prices
+scripts/          PWA icon generator
+public/           Generated icons and favicon
+```
+
+### Tech stack
+
+React 19, TypeScript (strict), Vite, Dexie 4, vite-plugin-pwa, Vitest, Playwright, and
+`@fontsource` for IBM Plex Sans (tabular figures) and Be Vietnam Pro (text).
+
+## Browser support
+
+- Modern evergreen browsers with IndexedDB and Web Crypto.
+- Folder backups: Chromium-based desktop browsers.
+- Install from the browser menu for a standalone window; the service worker caches the app shell
+  and fonts for offline use.
+
+## Known limits
+
+- Single-device local storage; there is no sync between devices. Move data with backup/restore.
+- No Excel/CSV import. Past quarters are entered as per-group totals in Reports.
+- Demo prices are not real quotes.
+- Restoring or deleting data requires a page reload to re-lock encryption cleanly.

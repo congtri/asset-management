@@ -1,0 +1,308 @@
+import { describe, expect, it } from 'vitest'
+import {
+  BackupError,
+  backupFileName,
+  backupStamp,
+  backupStampOf,
+  buildEnvelope,
+  decryptBackup,
+  encryptBackup,
+  encryptBackupWithKey,
+  isBackupFileName,
+  isEncryptedBackupName,
+  isPinnedBackup,
+  parseEnvelope,
+  selectPrunable,
+  serializeEnvelope,
+  slugifyTag,
+  validateBackupData,
+} from '../src/domain/backup'
+import { deriveKey, randomSalt } from '../src/domain/crypto'
+import { emptyGroups } from '../src/domain/netWorth'
+import {
+  BACKUP_FORMAT,
+  BACKUP_VERSION,
+  type BackupData,
+  type Quote,
+} from '../src/domain/types'
+
+const ITERATIONS = 10_000
+
+const quote: Quote = {
+  id: 'gold:SJC',
+  kind: 'gold',
+  symbol: 'SJC',
+  market: 90_000_000,
+  buyBack: 88_380_000,
+  currency: 'VND',
+  source: 'dummy',
+  fetchedAt: '2026-01-01T00:00:00.000Z',
+}
+
+const data: BackupData = {
+  assets: [
+    {
+      id: 'a1',
+      name: 'Salary account',
+      group: 'cash',
+      value: 50_000_000,
+      archived: false,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+  ],
+  activities: [
+    {
+      id: 't1',
+      date: '2026-01-15',
+      type: 'income',
+      amount: 20_000_000,
+      createdAt: '2026-01-15T00:00:00.000Z',
+    },
+  ],
+  snapshots: [
+    {
+      id: 's1',
+      period: '2026-Q1',
+      groups: { ...emptyGroups(), cash: 50_000_000 },
+      total: 50_000_000,
+      origin: 'manual',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    },
+  ],
+  quotes: [quote],
+  preferences: { goldBasis: 'buyBack' },
+}
+
+const at = new Date('2026-03-31T08:09:10.000Z')
+const errorCode = async (promise: Promise<unknown>): Promise<string> => {
+  try {
+    await promise
+  } catch (error) {
+    if (error instanceof BackupError) return error.code
+    throw error
+  }
+  throw new Error('expected a BackupError')
+}
+
+describe('backup file names', () => {
+  it('stamps local date and time without separators in the time', () => {
+    expect(backupStamp(at)).toMatch(/^2026-03-31T\d{6}$/)
+  })
+
+  it('builds a plain name', () => {
+    expect(backupFileName(at)).toMatch(/^asset-backup-2026-03-31T\d{6}\.json$/)
+  })
+
+  it('adds a slugified tag', () => {
+    expect(backupFileName(at, { tag: 'Before the trip!' })).toMatch(
+      /^asset-backup-2026-03-31T\d{6}-before-the-trip\.json$/,
+    )
+  })
+
+  it('marks encrypted backups', () => {
+    expect(backupFileName(at, { encrypted: true })).toMatch(
+      /^asset-backup-2026-03-31T\d{6}\.enc\.json$/,
+    )
+  })
+
+  it('marks encrypted pinned backups', () => {
+    expect(backupFileName(at, { tag: 'snapshot-manual', encrypted: true })).toMatch(
+      /^asset-backup-2026-03-31T\d{6}-snapshot-manual\.enc\.json$/,
+    )
+  })
+
+  it('accepts generated names', () => {
+    expect(isBackupFileName(backupFileName(at, { tag: 'x' }))).toBe(true)
+    expect(isBackupFileName('notes.json')).toBe(false)
+    expect(isBackupFileName('asset-backup-2026-03-31.json')).toBe(false)
+    expect(isBackupFileName('asset-backup-2026-03-31T080910.zip')).toBe(false)
+  })
+
+  it('extracts the stamp', () => {
+    expect(backupStampOf(backupFileName(at))).toBe(backupStamp(at))
+    expect(backupStampOf('nope.json')).toBeNull()
+  })
+
+  it('detects pinned backups', () => {
+    expect(isPinnedBackup('asset-backup-2026-03-31T080910-snapshot-manual.json')).toBe(true)
+    expect(isPinnedBackup('asset-backup-2026-03-31T080910-pre-restore.json')).toBe(true)
+    expect(isPinnedBackup('asset-backup-2026-03-31T080910.json')).toBe(false)
+  })
+
+  it('detects encrypted names', () => {
+    expect(isEncryptedBackupName('x.enc.json')).toBe(true)
+    expect(isEncryptedBackupName('x.json')).toBe(false)
+  })
+
+  it('slugifies tags', () => {
+    expect(slugifyTag('  My Tag  ')).toBe('my-tag')
+    expect(slugifyTag('a/b_c')).toBe('a-b-c')
+    expect(slugifyTag('***')).toBe('')
+    expect(slugifyTag('x'.repeat(60))).toHaveLength(40)
+  })
+})
+
+describe('pruning', () => {
+  const regular = Array.from({ length: 35 }, (_, index) => {
+    const hour = String(index).padStart(2, '0')
+    return `asset-backup-2026-01-01T${hour}0000.json`
+  })
+
+  it('keeps the newest regular backups', () => {
+    const prunable = selectPrunable(regular, 30)
+    expect(prunable).toHaveLength(5)
+    expect(prunable).toContain('asset-backup-2026-01-01T000000.json')
+    expect(prunable).not.toContain('asset-backup-2026-01-01T340000.json')
+  })
+
+  it('never prunes pinned backups', () => {
+    const pinned = [
+      'asset-backup-2025-01-01T000000-snapshot-old.json',
+      'asset-backup-2025-01-02T000000-pre-restore.json',
+    ]
+    const prunable = selectPrunable([...regular, ...pinned], 30)
+    expect(prunable).toHaveLength(5)
+    expect(prunable.some((name) => isPinnedBackup(name))).toBe(false)
+  })
+
+  it('ignores files that are not backups', () => {
+    expect(selectPrunable([...regular, 'notes.txt', 'photo.png'], 30)).toHaveLength(5)
+  })
+
+  it('keeps everything when below the limit', () => {
+    expect(selectPrunable(regular.slice(0, 10), 30)).toEqual([])
+  })
+})
+
+describe('envelopes', () => {
+  it('serializes and parses an unencrypted backup', () => {
+    const text = serializeEnvelope(buildEnvelope(data, at))
+    const parsed = parseEnvelope(text)
+    expect(parsed.encrypted).toBe(false)
+    expect(parsed.exportedAt).toBe(at.toISOString())
+    if (!parsed.encrypted) {
+      expect(parsed.data.assets).toHaveLength(1)
+      expect(parsed.data.preferences.goldBasis).toBe('buyBack')
+    }
+  })
+
+  it('rejects malformed json', async () => {
+    expect(await errorCode(Promise.resolve().then(() => parseEnvelope('{')))).toBe('not-a-backup')
+  })
+
+  it('rejects a foreign format', async () => {
+    expect(
+      await errorCode(
+        Promise.resolve().then(() =>
+          parseEnvelope(JSON.stringify({ format: 'other', version: BACKUP_VERSION })),
+        ),
+      ),
+    ).toBe('not-a-backup')
+  })
+
+  it('rejects an unsupported version', async () => {
+    expect(
+      await errorCode(
+        Promise.resolve().then(() =>
+          parseEnvelope(
+            JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION + 1, encrypted: false }),
+          ),
+        ),
+      ),
+    ).toBe('unsupported-version')
+  })
+
+  it('rejects invalid asset data', async () => {
+    const broken = {
+      ...buildEnvelope(data, at),
+      data: { ...data, assets: [{ ...data.assets[0], group: 'crypto' }] },
+    }
+    expect(
+      await errorCode(Promise.resolve().then(() => parseEnvelope(JSON.stringify(broken)))),
+    ).toBe('invalid-data')
+  })
+
+  it('rejects missing arrays', async () => {
+    const broken = { ...buildEnvelope(data, at), data: { assets: [] } }
+    expect(
+      await errorCode(Promise.resolve().then(() => parseEnvelope(JSON.stringify(broken)))),
+    ).toBe('invalid-data')
+  })
+
+  it('normalizes unknown gold basis to buy-back', () => {
+    const normalized = validateBackupData({ ...data, preferences: { goldBasis: 'weird' } })
+    expect(normalized.preferences.goldBasis).toBe('buyBack')
+  })
+
+  it('accepts market gold basis', () => {
+    expect(
+      validateBackupData({ ...data, preferences: { goldBasis: 'market' } }).preferences.goldBasis,
+    ).toBe('market')
+  })
+})
+
+describe('encrypted backups', () => {
+  it('round-trips with a password', async () => {
+    const text = await encryptBackup(data, 'hunter2hunter2', at, ITERATIONS)
+    const parsed = parseEnvelope(text)
+    expect(parsed.encrypted).toBe(true)
+    if (parsed.encrypted) {
+      expect(parsed.kdf.iterations).toBe(ITERATIONS)
+      expect(parsed.kdf.salt.length).toBeGreaterThan(0)
+      expect(parsed.cipher.iv.length).toBeGreaterThan(0)
+      expect(parsed.data).not.toContain('Salary account')
+    }
+
+    const decrypted = await decryptBackup(text, 'hunter2hunter2')
+    expect(decrypted.data.assets[0]?.name).toBe('Salary account')
+    expect(decrypted.key).not.toBeNull()
+    expect(decrypted.encryption?.iterations).toBe(ITERATIONS)
+    expect(decrypted.encryption?.verifier).toContain('.')
+  })
+
+  it('rejects a wrong password', async () => {
+    const text = await encryptBackup(data, 'right-password', at, ITERATIONS)
+    expect(await errorCode(decryptBackup(text, 'wrong-password'))).toBe('wrong-password')
+  })
+
+  it('encrypts with an existing key and salt', async () => {
+    const salt = randomSalt()
+    const key = await deriveKey('password', salt, ITERATIONS)
+    const text = await encryptBackupWithKey(data, key, { salt, iterations: ITERATIONS }, at)
+    const parsed = parseEnvelope(text)
+    expect(parsed.encrypted).toBe(true)
+    if (parsed.encrypted) expect(parsed.kdf.salt).toBe(salt)
+    await expect(decryptBackup(text, 'password')).resolves.toBeTruthy()
+  })
+
+  it('rejects an encrypted envelope without kdf data', async () => {
+    const text = JSON.stringify({
+      format: BACKUP_FORMAT,
+      version: BACKUP_VERSION,
+      encrypted: true,
+      data: 'ciphertext',
+    })
+    expect(await errorCode(Promise.resolve().then(() => parseEnvelope(text)))).toBe('invalid-data')
+  })
+
+  it('rejects an encrypted envelope with weak iterations', async () => {
+    const text = JSON.stringify({
+      format: BACKUP_FORMAT,
+      version: BACKUP_VERSION,
+      encrypted: true,
+      kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: 5, salt: 'c2FsdA==' },
+      cipher: { name: 'AES-GCM', iv: 'aXY=' },
+      data: 'ciphertext',
+    })
+    expect(await errorCode(Promise.resolve().then(() => parseEnvelope(text)))).toBe('invalid-data')
+  })
+
+  it('returns unencrypted data unchanged', async () => {
+    const text = serializeEnvelope(buildEnvelope(data, at))
+    const decrypted = await decryptBackup(text, 'ignored')
+    expect(decrypted.key).toBeNull()
+    expect(decrypted.encryption).toBeNull()
+    expect(decrypted.data.assets).toHaveLength(1)
+  })
+})

@@ -1,0 +1,479 @@
+import { useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { AllocationChart, TrendChart } from '../components/charts'
+import { Icon } from '../components/icons'
+import { Money } from '../components/Money'
+import { ExportPdfDialog } from '../components/ExportPdfDialog'
+import { SnapshotForm } from '../components/SnapshotForm'
+import { useToast } from '../components/toast'
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  InlineNotice,
+  PageHeader,
+} from '../components/ui'
+import { db } from '../db/db'
+import { formatMoney, formatPercent } from '../domain/money'
+import {
+  allocationOf,
+  buildBridge,
+  buildSnapshot,
+  flowsBetween,
+  previousSnapshot,
+} from '../domain/netWorth'
+import {
+  currentPeriod,
+  formatDateTime,
+  periodEnd,
+  periodLabel,
+  periodStart,
+} from '../domain/periods'
+import type { Snapshot } from '../domain/types'
+import { useI18n } from '../i18n'
+
+function BridgeRow({
+  label,
+  value,
+  locale,
+  tone,
+  strong = false,
+  memo = false,
+}: {
+  label: string
+  value: number | null
+  locale: 'en' | 'vi'
+  tone?: 'pos' | 'neg'
+  strong?: boolean
+  memo?: boolean
+}) {
+  return (
+    <div className={`bridge-row ${strong ? 'is-strong' : ''}`.trim()}>
+      <span className="bridge-label">
+        {label}
+        {memo && <Badge tone="info">Memo</Badge>}
+      </span>
+      <span className={`num ${tone ?? ''}`.trim()}>
+        {value === null ? '—' : formatMoney(value, locale, { signed: true })}
+      </span>
+    </div>
+  )
+}
+
+export function ReportsPage() {
+  const { t, locale } = useI18n()
+  const { showToast } = useToast()
+  const snapshots = useLiveQuery(() => db.snapshots.toArray(), [], [])
+  const activities = useLiveQuery(() => db.activities.toArray(), [], [])
+  const assets = useLiveQuery(() => db.assets.toArray(), [], [])
+  const [selectedPeriod, setSelectedPeriod] = useState<string | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Snapshot | null>(null)
+  const [deleting, setDeleting] = useState<Snapshot | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [replaceOpen, setReplaceOpen] = useState(false)
+  const [capturing, setCapturing] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+
+  const sortedDesc = [...snapshots].sort((a, b) => b.period.localeCompare(a.period))
+  const effectivePeriod =
+    selectedPeriod && snapshots.some((snapshot) => snapshot.period === selectedPeriod)
+      ? selectedPeriod
+      : (sortedDesc[0]?.period ?? null)
+  const selected = effectivePeriod
+    ? (snapshots.find((snapshot) => snapshot.period === effectivePeriod) ?? null)
+    : null
+  const previous = selected ? previousSnapshot(snapshots, selected.period) : undefined
+  const flows = selected
+    ? flowsBetween(activities, periodStart(selected.period), periodEnd(selected.period))
+    : null
+  const bridge =
+    selected && flows
+      ? buildBridge(previous?.total ?? null, selected.total, flows)
+      : null
+  const allocation = selected
+    ? allocationOf({ total: selected.total, groups: selected.groups })
+    : []
+  const changeFraction =
+    bridge?.change != null && previous && previous.total !== 0
+      ? bridge.change / previous.total
+      : null
+
+  const current = currentPeriod()
+  const currentSnapshot = snapshots.find((snapshot) => snapshot.period === current)
+
+  const capture = async () => {
+    setCapturing(true)
+    try {
+      const snapshot = buildSnapshot(assets, current, 'captured')
+      await db.snapshots.put({
+        ...snapshot,
+        id: currentSnapshot?.id ?? snapshot.id,
+        createdAt: currentSnapshot?.createdAt ?? snapshot.createdAt,
+      })
+      setSelectedPeriod(current)
+      setReplaceOpen(false)
+      showToast(t('Snapshot captured for {period}', { period: periodLabel(current, locale) }))
+    } finally {
+      setCapturing(false)
+    }
+  }
+
+  const requestCapture = () => {
+    if (currentSnapshot) setReplaceOpen(true)
+    else void capture()
+  }
+
+  const openAdd = () => {
+    setEditing(null)
+    setFormOpen(true)
+  }
+
+  const openEdit = (snapshot: Snapshot) => {
+    setEditing(snapshot)
+    setFormOpen(true)
+  }
+
+  const confirmDelete = async () => {
+    if (!deleting) return
+    setDeleteBusy(true)
+    try {
+      await db.snapshots.delete(deleting.id)
+      if (selectedPeriod === deleting.period) setSelectedPeriod(null)
+      setDeleting(null)
+      showToast(t('Snapshot deleted'))
+    } finally {
+      setDeleteBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={t('Reports')}
+        subtitle={t('Quarterly snapshots, allocation and the net-worth bridge.')}
+        actions={
+          <>
+            <Button variant="soft" icon="plus" onClick={openAdd}>
+              {t('Add past period')}
+            </Button>
+            <Button variant="soft" icon="download" onClick={() => setExportOpen(true)}>
+              {t('Export PDF')}
+            </Button>
+            <Button icon={currentSnapshot ? 'refresh' : 'check'} onClick={requestCapture}>
+              {t(currentSnapshot ? 'Update current quarter' : 'Capture current quarter')}
+            </Button>
+          </>
+        }
+      />
+
+      {snapshots.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon="chart"
+            title={t('No snapshots yet')}
+            body={t(
+              'A snapshot freezes your net worth at the end of a quarter. Capture this quarter, or add past periods from your spreadsheet.',
+            )}
+            action={
+              <div className="empty-actions">
+                <Button icon="check" onClick={requestCapture}>
+                  {t('Capture current quarter')}
+                </Button>
+                <Button variant="soft" icon="plus" onClick={openAdd}>
+                  {t('Add past period')}
+                </Button>
+              </div>
+            }
+          />
+        </Card>
+      ) : (
+        <>
+          <div className="period-tabs" role="tablist" aria-label={t('Period')}>
+            {sortedDesc.map((snapshot) => (
+              <button
+                key={snapshot.id}
+                type="button"
+                role="tab"
+                aria-selected={snapshot.period === selected?.period}
+                className={`period-tab ${
+                  snapshot.period === selected?.period ? 'is-active' : ''
+                }`.trim()}
+                onClick={() => setSelectedPeriod(snapshot.period)}
+              >
+                {periodLabel(snapshot.period, locale)}
+              </button>
+            ))}
+          </div>
+
+          {selected && bridge && flows && (
+            <>
+              <section className="report-hero card">
+                <div className="report-total">
+                  <p className="eyebrow">{periodLabel(selected.period, locale)}</p>
+                  <Money value={selected.total} className="report-value" />
+                  <div className="report-meta">
+                    <Badge tone={selected.origin === 'captured' ? 'accent' : 'gold'}>
+                      {t(selected.origin === 'captured' ? 'Captured' : 'Manual')}
+                    </Badge>
+                    <span className="muted small">
+                      {t(selected.origin === 'captured' ? 'From live data' : 'Typed in')}
+                      {' · '}
+                      {formatDateTime(selected.createdAt, locale)}
+                    </span>
+                  </div>
+                  {selected.note && <p className="report-note">{selected.note}</p>}
+                </div>
+                <div className="report-change">
+                  <span className="muted small">
+                    {previous
+                      ? t('Change from {period}', {
+                          period: periodLabel(previous.period, locale),
+                        })
+                      : t('No previous period')}
+                  </span>
+                  {bridge.change !== null ? (
+                    <div className={`delta ${bridge.change >= 0 ? 'is-up' : 'is-down'}`}>
+                      <span className="delta-amount">
+                        {bridge.change >= 0 ? '+' : '−'}
+                        <Money value={Math.abs(bridge.change)} />
+                        {changeFraction !== null && (
+                          <span className="delta-percent">
+                            ({formatPercent(Math.abs(changeFraction), locale)})
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="muted">{t('First recorded period')}</span>
+                  )}
+                </div>
+                <div className="row-actions report-actions">
+                  {selected.origin === 'manual' && (
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => openEdit(selected)}
+                      aria-label={t('Edit snapshot')}
+                      title={t('Edit')}
+                    >
+                      <Icon name="edit" size={18} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => setDeleting(selected)}
+                    aria-label={t('Delete snapshot')}
+                    title={t('Delete')}
+                  >
+                    <Icon name="trash" size={18} />
+                  </button>
+                </div>
+              </section>
+
+              <div className="two-col">
+                <Card
+                  title={t('Net worth bridge')}
+                  subtitle={periodLabel(selected.period, locale)}
+                >
+                  {previous ? null : (
+                    <InlineNotice tone="info">
+                      {t('First recorded period — there is no previous total to compare yet.')}
+                    </InlineNotice>
+                  )}
+                  <div className="bridge">
+                    <BridgeRow label={t('Income')} value={flows.income} locale={locale} tone="pos" />
+                    <BridgeRow
+                      label={t('Expenses')}
+                      value={-flows.expenses}
+                      locale={locale}
+                      tone="neg"
+                    />
+                    <BridgeRow
+                      label={t('Interest paid')}
+                      value={-flows.interestPaid}
+                      locale={locale}
+                      tone="neg"
+                    />
+                    <BridgeRow label={t('Savings')} value={bridge.savings} locale={locale} strong />
+                    <BridgeRow
+                      label={t('Dividends and interest')}
+                      value={flows.passiveIncome}
+                      locale={locale}
+                      tone="pos"
+                    />
+                    <BridgeRow
+                      label={t('Valuation and other')}
+                      value={bridge.valuationAndOther}
+                      locale={locale}
+                      strong
+                    />
+                    <div className="bridge-divider" />
+                    <BridgeRow
+                      label={t('Change in net worth')}
+                      value={bridge.change}
+                      locale={locale}
+                      strong
+                    />
+                    <BridgeRow
+                      label={t('Principal repaid')}
+                      value={flows.principalRepaid}
+                      locale={locale}
+                      memo
+                    />
+                  </div>
+                  <p className="bridge-note">
+                    {t(
+                      'Savings = income − expenses − interest paid. Valuation and other is the residual. Principal repaid is a memo because it does not change net worth.',
+                    )}
+                  </p>
+                </Card>
+
+                <Card
+                  title={t('Allocation')}
+                  subtitle={t('Shares use this period own total')}
+                >
+                  <AllocationChart slices={allocation} total={selected.total} showZero />
+                </Card>
+              </div>
+            </>
+          )}
+
+          <Card title={t('Trend')} subtitle={t('Net worth across snapshots')}>
+            <TrendChart snapshots={snapshots} />
+          </Card>
+
+          <Card title={t('All snapshots')} padded={false}>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>{t('Period')}</th>
+                    <th className="right">{t('Net worth')}</th>
+                    <th className="right">{t('Change')}</th>
+                    <th>{t('Origin')}</th>
+                    <th>{t('Note')}</th>
+                    <th aria-label={t('Actions')} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedDesc.map((snapshot) => {
+                    const prev = previousSnapshot(snapshots, snapshot.period)
+                    const delta = prev ? snapshot.total - prev.total : null
+                    return (
+                      <tr key={snapshot.id}>
+                        <td>
+                          <button
+                            type="button"
+                            className="linkish"
+                            onClick={() => setSelectedPeriod(snapshot.period)}
+                          >
+                            {periodLabel(snapshot.period, locale)}
+                          </button>
+                        </td>
+                        <td className="right">
+                          <Money value={snapshot.total} />
+                        </td>
+                        <td className="right">
+                          {delta === null ? (
+                            <span className="muted">—</span>
+                          ) : (
+                            <Money
+                              value={delta}
+                              signed
+                              className={delta >= 0 ? 'pos' : 'neg'}
+                            />
+                          )}
+                        </td>
+                        <td>
+                          <Badge tone={snapshot.origin === 'captured' ? 'accent' : 'gold'}>
+                            {t(snapshot.origin === 'captured' ? 'Captured' : 'Manual')}
+                          </Badge>
+                        </td>
+                        <td className="note-cell">{snapshot.note ?? ''}</td>
+                        <td>
+                          <div className="row-actions">
+                            {snapshot.origin === 'manual' && (
+                              <button
+                                type="button"
+                                className="icon-btn"
+                                onClick={() => openEdit(snapshot)}
+                                aria-label={t('Edit snapshot')}
+                                title={t('Edit')}
+                              >
+                                <Icon name="edit" size={17} />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              onClick={() => setDeleting(snapshot)}
+                              aria-label={t('Delete snapshot')}
+                              title={t('Delete')}
+                            >
+                              <Icon name="trash" size={17} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>
+      )}
+
+      {formOpen && (
+        <SnapshotForm
+          key={editing?.id ?? 'new'}
+          snapshot={editing}
+          snapshots={snapshots}
+          open={formOpen}
+          onClose={() => setFormOpen(false)}
+          onSaved={(period) => {
+            setFormOpen(false)
+            setSelectedPeriod(period)
+            showToast(t('Snapshot saved for {period}', { period: periodLabel(period, locale) }))
+          }}
+        />
+      )}
+
+      <ConfirmDialog
+        open={deleting !== null}
+        title={t('Delete snapshot?')}
+        body={<p>{t('This removes the period and its bridge from reports.')}</p>}
+        confirmLabel={t('Delete')}
+        cancelLabel={t('Cancel')}
+        onConfirm={() => void confirmDelete()}
+        onClose={() => setDeleting(null)}
+        busy={deleteBusy}
+      />
+
+      <ConfirmDialog
+        open={replaceOpen}
+        title={t('Replace snapshot?')}
+        body={
+          <p>
+            {t(
+              'A snapshot for {period} already exists. Replace it with the current live values?',
+              { period: periodLabel(current, locale) },
+            )}
+          </p>
+        }
+        confirmLabel={t('Replace')}
+        cancelLabel={t('Cancel')}
+        onConfirm={() => void capture()}
+        onClose={() => setReplaceOpen(false)}
+        busy={capturing}
+        danger={false}
+      />
+
+      <ExportPdfDialog open={exportOpen} onClose={() => setExportOpen(false)} />
+    </>
+  )
+}

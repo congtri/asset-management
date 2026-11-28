@@ -1,0 +1,171 @@
+export type Locale = 'en' | 'vi'
+
+export const ASSET_GROUPS = [
+  'cash',
+  'savings',
+  'stocks',
+  'gold',
+  'realEstate',
+  'other',
+] as const
+
+export type AssetGroup = (typeof ASSET_GROUPS)[number]
+
+export interface GroupMeta {
+  id: AssetGroup
+  label: string
+  short: string
+  color: string
+}
+
+export const GROUP_META: Record<AssetGroup, GroupMeta> = {
+  cash: { id: 'cash', label: 'Cash', short: 'Cash', color: '#1f8a65' },
+  savings: { id: 'savings', label: 'Savings', short: 'Savings', color: '#3f6fd1' },
+  stocks: { id: 'stocks', label: 'Stocks', short: 'Stocks', color: '#a06a1f' },
+  gold: { id: 'gold', label: 'Gold', short: 'Gold', color: '#c9a227' },
+  realEstate: { id: 'realEstate', label: 'Real estate', short: 'Property', color: '#8a5cc7' },
+  other: { id: 'other', label: 'Other', short: 'Other', color: '#7a8a80' },
+}
+
+export type PriceKind = 'stock' | 'gold'
+
+export interface Asset {
+  id: string
+  name: string
+  group: AssetGroup
+  /** Current value in whole VND. */
+  value: number
+  quantity?: number
+  unit?: string
+  unitPrice?: number
+  /** Price paid per unit in whole VND, used as the cost basis. */
+  buyPrice?: number
+  /**
+   * Exact total paid for the holding in whole VND. Takes precedence over
+   * `buyPrice × quantity`, so entering a total such as 124,930,000 for 8 chỉ
+   * is not mistaken for a per-unit price.
+   */
+  buyTotal?: number
+  /** Gold shop buy-in price per asset unit: what you receive when you sell. */
+  shopBuyPrice?: number
+  /** Gold shop sell-out price per asset unit: what the shop charges. */
+  shopSellPrice?: number
+  priceKind?: PriceKind
+  symbol?: string
+  note?: string
+  archived: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export const ACTIVITY_TYPES = [
+  'income',
+  'expense',
+  'interestPaid',
+  'dividend',
+  'interestReceived',
+  'principalRepaid',
+] as const
+
+export type ActivityType = (typeof ACTIVITY_TYPES)[number]
+
+export interface Activity {
+  id: string
+  /** Local date, YYYY-MM-DD. */
+  date: string
+  type: ActivityType
+  /** Positive amount in whole VND. */
+  amount: number
+  assetId?: string
+  note?: string
+  createdAt: string
+}
+
+export type SnapshotOrigin = 'captured' | 'manual'
+
+export interface Snapshot {
+  id: string
+  /** Quarter key, YYYY-Q1 … YYYY-Q4. */
+  period: string
+  groups: Record<AssetGroup, number>
+  total: number
+  origin: SnapshotOrigin
+  note?: string
+  createdAt: string
+}
+
+export interface Quote {
+  id: string
+  kind: PriceKind
+  symbol: string
+  market: number
+  buyBack: number
+  currency: 'VND'
+  fetchedAt: string
+  source: 'dummy' | 'vang.today' | 'dnse'
+}
+
+export interface EncryptionSettings {
+  salt: string
+  iterations: number
+  verifier: string
+}
+
+export interface Settings {
+  id: 'app'
+  goldBasis: 'buyBack' | 'market'
+  onboardingComplete: boolean
+  encryption: EncryptionSettings | null
+  lastBackupAt?: string
+  lastRestoreAt?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface BackupPreferences {
+  goldBasis: Settings['goldBasis']
+}
+
+export interface BackupData {
+  assets: Asset[]
+  activities: Activity[]
+  snapshots: Snapshot[]
+  quotes: Quote[]
+  preferences: BackupPreferences
+}
+
+export const BACKUP_FORMAT = 'asset-ledger-backup'
+export const BACKUP_VERSION = 1
+
+export interface BackupEnvelope {
+  format: typeof BACKUP_FORMAT
+  version: typeof BACKUP_VERSION
+  exportedAt: string
+  encrypted: false
+  data: BackupData
+}
+
+export interface EncryptedBackupEnvelope {
+  format: typeof BACKUP_FORMAT
+  version: typeof BACKUP_VERSION
+  exportedAt: string
+  encrypted: true
+  kdf: {
+    name: 'PBKDF2'
+    hash: 'SHA-256'
+    iterations: number
+    salt: string
+  }
+  cipher: {
+    name: 'AES-GCM'
+    iv: string
+  }
+  data: string
+}
+
+export type AnyBackupEnvelope = BackupEnvelope | EncryptedBackupEnvelope
+
+export interface StoredHandle {
+  id: string
+  handle: FileSystemDirectoryHandle
+}

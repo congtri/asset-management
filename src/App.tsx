@@ -1,0 +1,75 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { Layout } from './components/Layout'
+import { ToastProvider } from './components/toast'
+import { useI18n } from './i18n'
+import { ActivityPage } from './pages/Activity'
+import { AssetsPage } from './pages/Assets'
+import { OverviewPage } from './pages/Overview'
+import { ReportsPage } from './pages/Reports'
+import { SettingsPage } from './pages/Settings'
+import { UnlockScreen } from './pages/Unlock'
+import { WelcomePage } from './pages/Welcome'
+import { AppProvider, useApp } from './store/app'
+
+function Splash() {
+  return (
+    <div className="splash">
+      <span className="brand-mark brand-mark-lg" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="splash-name">Asset Ledger</span>
+      <span className="spinner" aria-hidden="true" />
+    </div>
+  )
+}
+
+function AppGate() {
+  const { t } = useI18n()
+  const { ready, settings, locked } = useApp()
+
+  if (!ready) return <Splash />
+
+  if (!settings) {
+    return (
+      <div className="unlock">
+        <div className="unlock-card">
+          <span className="unlock-icon">
+            <span aria-hidden="true">!</span>
+          </span>
+          <h1>{t('Could not open local storage')}</h1>
+          <p className="muted">
+            {t('Check that this browser allows IndexedDB, then reload the app.')}
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  if (locked) return <UnlockScreen />
+  if (!settings.onboardingComplete) return <WelcomePage />
+
+  return (
+    <Layout>
+      <Routes>
+        <Route path="/" element={<OverviewPage />} />
+        <Route path="/assets" element={<AssetsPage />} />
+        <Route path="/activity" element={<ActivityPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Layout>
+  )
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <ToastProvider>
+        <AppGate />
+      </ToastProvider>
+    </AppProvider>
+  )
+}
