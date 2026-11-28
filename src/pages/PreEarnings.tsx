@@ -110,7 +110,7 @@ function NumberField({
 }) {
   return (
     <Field label={label} htmlFor={id} hint={hint}>
-      <div className="tool-number">
+      <div className={`tool-number ${suffix ? 'has-suffix' : ''}`.trim()}>
         <input
           id={id}
           className="input num"
