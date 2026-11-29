@@ -53,6 +53,7 @@ export function SettingsPage() {
     activities: 0,
     snapshots: 0,
     quotes: 0,
+    tradeFills: 0,
   })
 
   const [folder, setFolder] = useState<FileSystemDirectoryHandle | null>(null)
@@ -261,11 +262,12 @@ export function SettingsPage() {
       })
       setRestoreOpen(false)
       showToast(
-        t('Backup restored: {assets} assets, {liabilities} liabilities, {activities} entries, {snapshots} snapshots.', {
+        t('Backup restored: {assets} assets, {liabilities} liabilities, {activities} entries, {snapshots} snapshots, {tradeFills} stock trades.', {
           assets: result.counts.assets,
           liabilities: result.counts.liabilities,
           activities: result.counts.activities,
           snapshots: result.counts.snapshots,
+          tradeFills: result.counts.tradeFills,
         }),
       )
       window.setTimeout(() => window.location.reload(), 1200)
@@ -679,6 +681,10 @@ export function SettingsPage() {
             <div>
               <span>{t('Cached quotes')}</span>
               <strong className="num">{counts.quotes}</strong>
+            </div>
+            <div>
+              <span>{t('Stock trade fills')}</span>
+              <strong className="num">{counts.tradeFills}</strong>
             </div>
           </div>
           <div className="settings-divider" />

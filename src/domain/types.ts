@@ -52,10 +52,34 @@ export interface Asset {
   shopSellPrice?: number
   priceKind?: PriceKind
   symbol?: string
+  sector?: string
   note?: string
   archived: boolean
   createdAt: string
   updatedAt: string
+}
+
+export type TradeSide = 'buy' | 'sell'
+
+export interface StockTradeFill {
+  id: string
+  assetId: string
+  symbol: string
+  date: string
+  side: TradeSide
+  quantity: number
+  price: number
+  grossAmount: number
+  fees: number
+  taxes: number
+  plannedPrice?: number
+  sector?: string
+  note?: string
+  positionQuantityAfter: number
+  positionCostAfter: number
+  costBasisRemoved?: number
+  realizedPnl?: number
+  createdAt: string
 }
 
 export const ACTIVITY_TYPES = [
@@ -152,12 +176,13 @@ export interface BackupData {
   activities: Activity[]
   snapshots: Snapshot[]
   quotes: Quote[]
+  tradeFills: StockTradeFill[]
   preferences: BackupPreferences
 }
 
 export const BACKUP_FORMAT = 'asset-ledger-backup'
-export const BACKUP_VERSION = 2
-export type BackupVersion = 1 | typeof BACKUP_VERSION
+export const BACKUP_VERSION = 3
+export type BackupVersion = 1 | 2 | typeof BACKUP_VERSION
 
 export interface BackupEnvelope {
   format: typeof BACKUP_FORMAT

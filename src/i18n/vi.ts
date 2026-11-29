@@ -441,8 +441,8 @@ export const vi: Record<string, string> = {
   'Deleted {count} unencrypted backups.': 'Đã xóa {count} bản sao lưu chưa mã hóa.',
   'No old backups to prune.': 'Không có bản sao lưu cũ để dọn.',
   'Deleted {count} old backups': 'Đã xóa {count} bản sao lưu cũ',
-  'Backup restored: {assets} assets, {liabilities} liabilities, {activities} entries, {snapshots} snapshots.':
-    'Đã khôi phục {assets} tài sản, {liabilities} khoản nợ, {activities} hoạt động và {snapshots} kỳ số liệu.',
+  'Backup restored: {assets} assets, {liabilities} liabilities, {activities} entries, {snapshots} snapshots, {tradeFills} stock trades.':
+    'Đã khôi phục {assets} tài sản, {liabilities} khoản nợ, {activities} hoạt động, {snapshots} kỳ số liệu và {tradeFills} lần khớp lệnh.',
   'Use at least 8 characters.': 'Dùng ít nhất 8 ký tự.',
   'Passwords do not match.': 'Mật khẩu không khớp.',
   'Wrong password.': 'Sai mật khẩu.',
@@ -538,4 +538,95 @@ export const vi: Record<string, string> = {
   'Open tool': 'Mở công cụ',
   'The toolkit runs entirely in your browser. Nothing is uploaded and the inputs are saved on this device.':
     'Bộ công cụ chạy hoàn toàn trong trình duyệt. Không tải dữ liệu lên và các thông số được lưu trên thiết bị này.',
+  'Stock trade journal': 'Nhật ký giao dịch cổ phiếu',
+  'Record stock fills and keep tracked share quantities in sync.':
+    'Ghi từng lần khớp lệnh và tự đồng bộ số lượng cổ phiếu đang theo dõi.',
+  'Log stock fills, compare execution with your plan, and track realized P&L.':
+    'Ghi giao dịch cổ phiếu, so sánh với kế hoạch và theo dõi lãi/lỗ đã thực hiện.',
+  'Portfolio concentration and stress test': 'Phân tích tập trung và kiểm tra sức chịu đựng danh mục',
+  'Analyze stock concentration by ticker and sector, and simulate price changes.':
+    'Phân tích tỷ trọng cổ phiếu theo mã, ngành và mô phỏng biến động giá.',
+  'Review stock exposure by ticker and sector, then model a price move.':
+    'Xem tỷ trọng cổ phiếu theo mã, ngành và mô phỏng biến động giá.',
+  'Record a fill': 'Ghi lần khớp lệnh',
+  'Costs are included in weighted-average cost basis.':
+    'Phí và thuế được tính vào giá vốn bình quân gia quyền.',
+  'This updates stock holdings only, not cash balances. Existing holdings are treated as the starting position; do not re-enter trades already included in their quantity and cost basis.':
+    'Công cụ chỉ cập nhật lượng cổ phiếu, không cập nhật số dư tiền mặt. Số cổ phiếu hiện có được xem là số dư ban đầu; không nhập lại giao dịch đã được tính trong số lượng và giá vốn hiện tại.',
+  'Trade side': 'Loại giao dịch',
+  Sell: 'Bán',
+  'Quantity (shares)': 'Số lượng (cổ phiếu)',
+  'Execution price': 'Giá khớp',
+  'Planned price': 'Giá dự kiến',
+  Fees: 'Phí giao dịch',
+  Taxes: 'Thuế',
+  Sector: 'Ngành',
+  'Used for sector concentration analysis.': 'Dùng để phân tích tỷ trọng theo ngành.',
+  'e.g. Banking, Technology': 'VD: Ngân hàng, Công nghệ',
+  'Thesis / notes': 'Luận điểm / ghi chú',
+  'Save trade fill': 'Lưu lần khớp lệnh',
+  'Trade fill saved and stock holding updated.':
+    'Đã lưu lần khớp lệnh và cập nhật số lượng cổ phiếu.',
+  'Recorded fills': 'Số lần khớp lệnh',
+  'Realized P&L': 'Lãi/lỗ đã thực hiện',
+  'Average absolute variance vs plan': 'Chênh lệch tuyệt đối trung bình so với kế hoạch',
+  'Trade history': 'Lịch sử giao dịch',
+  'Realized P&L uses weighted-average cost and includes sell fees and taxes.':
+    'Lãi/lỗ đã thực hiện dùng giá vốn bình quân gia quyền và đã trừ phí, thuế khi bán.',
+  'No stock trade fills recorded yet.': 'Chưa có lần khớp lệnh cổ phiếu nào.',
+  Side: 'Giao dịch',
+  'Enter a valid stock symbol.': 'Nhập mã cổ phiếu hợp lệ.',
+  'Check the quantity, price, fees, and taxes.': 'Kiểm tra số lượng, giá, phí và thuế.',
+  'Enter a valid trade date.': 'Nhập ngày giao dịch hợp lệ.',
+  'Trade fills must be entered in date order for each symbol.':
+    'Cần nhập giao dịch theo thứ tự ngày cho từng mã cổ phiếu.',
+  'This trade fill no longer exists.': 'Lần khớp lệnh này không còn tồn tại.',
+  'Only the latest fill for a symbol can be deleted.':
+    'Chỉ có thể xóa lần khớp lệnh mới nhất của mỗi mã.',
+  'The holding changed after this fill, so it cannot be safely undone.':
+    'Tài sản đã thay đổi sau lần khớp này nên không thể hoàn tác an toàn.',
+  'No active holding exists for this symbol. Record a buy first.':
+    'Không có cổ phiếu đang nắm giữ với mã này. Hãy ghi giao dịch mua trước.',
+  'More than one active holding uses this symbol. Merge them before trading.':
+    'Có nhiều tài sản đang hoạt động cùng mã này. Hãy gộp chúng trước khi giao dịch.',
+  'This holding has no tracked share quantity.': 'Tài sản này chưa theo dõi số lượng cổ phiếu.',
+  'Add a buy price or total cost to this holding before recording a fill.':
+    'Hãy nhập giá mua hoặc tổng giá vốn cho tài sản trước khi ghi giao dịch.',
+  'The sell quantity exceeds the tracked holding.':
+    'Số lượng bán vượt quá số cổ phiếu đang theo dõi.',
+  'Enter a whole number of shares greater than zero.':
+    'Nhập số nguyên cổ phiếu lớn hơn 0.',
+  'Could not save this trade fill.': 'Không thể lưu lần khớp lệnh này.',
+  'Delete trade fill': 'Xóa lần khớp lệnh',
+  'Undo latest trade fill?': 'Hoàn tác lần khớp lệnh mới nhất?',
+  'This removes the journal entry and reverses its quantity and cost-basis change. Only the latest fill can be undone.':
+    'Thao tác này xóa ghi chép và hoàn nguyên số lượng cùng giá vốn. Chỉ có thể hoàn tác lần khớp mới nhất.',
+  'Undo fill': 'Hoàn tác',
+  'Latest trade fill deleted and holding restored.':
+    'Đã xóa lần khớp lệnh và khôi phục số lượng cổ phiếu.',
+  'Could not undo this trade fill.': 'Không thể hoàn tác lần khớp lệnh này.',
+  'Stock value': 'Giá trị cổ phiếu',
+  'Stock share of net worth': 'Tỷ trọng cổ phiếu trên tài sản ròng',
+  'Scenario impact': 'Tác động kịch bản',
+  'Net worth after scenario': 'Tài sản ròng sau kịch bản',
+  'Stock price stress test': 'Kiểm tra biến động giá cổ phiếu',
+  'Only stock values change; other assets and liabilities stay the same.':
+    'Chỉ giá trị cổ phiếu thay đổi; tài sản khác và nợ giữ nguyên.',
+  'Stock price change': 'Mức biến động giá cổ phiếu',
+  'Enter a percentage from -100% to +100%.': 'Nhập tỷ lệ từ -100% đến +100%.',
+  'Common stress scenarios': 'Kịch bản biến động thường dùng',
+  'Enter a percentage between -100 and +100.': 'Nhập tỷ lệ từ -100 đến +100.',
+  'This is a scenario calculation, not a forecast or investment recommendation. It uses current asset values and does not model correlations or liquidity.':
+    'Đây là phép tính kịch bản, không phải dự báo hay khuyến nghị đầu tư. Công cụ dùng giá trị hiện tại và không mô hình hóa tương quan hoặc thanh khoản.',
+  'Exposure by ticker': 'Tỷ trọng theo mã cổ phiếu',
+  'Exposure by sector': 'Tỷ trọng theo ngành',
+  Ticker: 'Mã cổ phiếu',
+  'Share of stocks': 'Tỷ trọng trong danh mục cổ phiếu',
+  'Share of net worth': 'Tỷ trọng trên tài sản ròng',
+  'No stock exposure to show.': 'Chưa có tỷ trọng cổ phiếu để hiển thị.',
+  'High concentration': 'Tỷ trọng cao',
+  'Rows at 40% or more of stock value are highlighted.':
+    'Các dòng chiếm từ 40% giá trị danh mục cổ phiếu trở lên được đánh dấu.',
+  Unclassified: 'Chưa phân loại',
+  'Stock trade fills': 'Lần khớp lệnh cổ phiếu',
 }

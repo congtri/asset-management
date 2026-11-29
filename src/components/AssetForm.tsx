@@ -71,6 +71,7 @@ export function AssetForm({
   )
   const [value, setValue] = useState(asset ? String(asset.value) : '')
   const [symbol, setSymbol] = useState(asset?.symbol ?? '')
+  const [sector, setSector] = useState(asset?.sector ?? '')
   const [note, setNote] = useState(asset?.note ?? '')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -107,12 +108,19 @@ export function AssetForm({
     ? goldPricePerUnit(latestGoldQuote, 'market', unit)
     : null
 
+  const preservedAssetCost =
+    asset?.buyTotal !== undefined &&
+    parsedQuantity === asset.quantity &&
+    (asset.buyPrice === undefined ? !buyPrice.trim() : asset.buyPrice === parsedBuyPrice)
+      ? asset.buyTotal
+      : null
   const trackedCost =
     group === 'gold'
       ? parsedBuyTotal
-      : parsedQuantity !== null && parsedBuyPrice !== null
-        ? roundVnd(parsedQuantity * parsedBuyPrice)
-        : null
+      : preservedAssetCost ??
+        (parsedQuantity !== null && parsedBuyPrice !== null
+          ? roundVnd(parsedQuantity * parsedBuyPrice)
+          : null)
   // Gold gain/loss uses the shop buy-in price: the amount actually received.
   const trackedCurrent =
     group === 'gold' && parsedQuantity !== null && quoteBuyPerUnit !== null
@@ -278,12 +286,22 @@ export function AssetForm({
           buyTotalValue = parsedBuyTotal
           buyPriceValue = roundVnd(parsedBuyTotal / parsedQuantity)
         }
-      } else if (buyPrice.trim()) {
-        if (parsedBuyPrice === null || parsedBuyPrice <= 0) {
-          setError(t('Enter a buy price greater than zero.'))
-          return
+      } else {
+        if (buyPrice.trim()) {
+          if (parsedBuyPrice === null || parsedBuyPrice <= 0) {
+            setError(t('Enter a buy price greater than zero.'))
+            return
+          }
+          buyPriceValue = parsedBuyPrice
+          buyTotalValue =
+            asset?.buyTotal !== undefined &&
+            asset.quantity === parsedQuantity &&
+            asset.buyPrice === parsedBuyPrice
+              ? asset.buyTotal
+              : roundVnd(parsedBuyPrice * parsedQuantity)
+        } else if (asset?.buyTotal !== undefined && asset.quantity === parsedQuantity) {
+          buyTotalValue = asset.buyTotal
         }
-        buyPriceValue = parsedBuyPrice
       }
       finalValue = roundVnd(parsedQuantity * parsedUnitPrice)
       quantityValue = parsedQuantity
@@ -320,6 +338,7 @@ export function AssetForm({
         createdAt: asset?.createdAt ?? now,
         updatedAt: now,
         ...(note.trim() ? { note: note.trim() } : {}),
+        ...(group === 'stocks' && sector.trim() ? { sector: sector.trim() } : {}),
         ...(track
           ? {
               quantity: quantityValue,
@@ -618,6 +637,23 @@ export function AssetForm({
                 </Field>
                 {calculatedValueField}
               </div>
+              {group === 'stocks' ? (
+                <div className="form-grid form-grid-2">
+                  <Field
+                    label={t('Sector')}
+                    htmlFor="asset-sector"
+                    hint={t('Used for sector concentration analysis.')}
+                  >
+                    <input
+                      id="asset-sector"
+                      className="input"
+                      value={sector}
+                      onChange={(event) => setSector(event.target.value)}
+                      placeholder={t('e.g. Banking, Technology')}
+                    />
+                  </Field>
+                </div>
+              ) : null}
             </>
           )
         ) : (
@@ -636,6 +672,24 @@ export function AssetForm({
             />
           </Field>
         )}
+
+        {!track && group === 'stocks' ? (
+          <div className="form-grid form-grid-2">
+            <Field
+              label={t('Sector')}
+              htmlFor="asset-sector"
+              hint={t('Used for sector concentration analysis.')}
+            >
+              <input
+                id="asset-sector"
+                className="input"
+                value={sector}
+                onChange={(event) => setSector(event.target.value)}
+                placeholder={t('e.g. Banking, Technology')}
+              />
+            </Field>
+          </div>
+        ) : null}
 
         {error && <p className="form-error">{error}</p>}
       </form>

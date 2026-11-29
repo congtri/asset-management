@@ -81,6 +81,7 @@ const data: BackupData = {
     },
   ],
   quotes: [quote],
+  tradeFills: [],
   preferences: { goldBasis: 'buyBack', themeMode: 'system' },
 }
 
@@ -201,6 +202,7 @@ describe('envelopes', () => {
   it('accepts version 1 backups without liabilities', () => {
     const legacyData = JSON.parse(JSON.stringify(data)) as Record<string, unknown>
     delete legacyData.liabilities
+    delete legacyData.tradeFills
     const legacy = {
       ...buildEnvelope(data, at),
       version: 1,
@@ -211,7 +213,18 @@ describe('envelopes', () => {
     expect(parsed.encrypted).toBe(false)
     if (!parsed.encrypted) {
       expect(parsed.data.liabilities).toEqual([])
+      expect(parsed.data.tradeFills).toEqual([])
     }
+  })
+
+  it('accepts version 2 backups without trade fills', () => {
+    const legacyData = JSON.parse(JSON.stringify(data)) as Record<string, unknown>
+    delete legacyData.tradeFills
+    const parsed = parseEnvelope(
+      JSON.stringify({ ...buildEnvelope(data, at), version: 2, data: legacyData }),
+    )
+    expect(parsed.encrypted).toBe(false)
+    if (!parsed.encrypted) expect(parsed.data.tradeFills).toEqual([])
   })
 
   it('rejects malformed json', async () => {

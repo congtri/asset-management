@@ -7,6 +7,7 @@ import type {
   Quote,
   Settings,
   Snapshot,
+  StockTradeFill,
   StoredHandle,
 } from '../domain/types'
 
@@ -19,6 +20,7 @@ export class AssetLedgerDB extends Dexie {
   activities!: Table<Activity, string>
   snapshots!: Table<Snapshot, string>
   quotes!: Table<Quote, string>
+  tradeFills!: Table<StockTradeFill, string>
   settings!: Table<Settings, string>
   handles!: Table<StoredHandle, string>
 
@@ -38,6 +40,16 @@ export class AssetLedgerDB extends Dexie {
       activities: 'id, date, type, assetId',
       snapshots: 'id, period, origin, createdAt',
       quotes: 'id, kind, symbol, fetchedAt',
+      settings: 'id',
+      handles: 'id',
+    })
+    this.version(3).stores({
+      assets: 'id, group, archived, updatedAt, symbol',
+      liabilities: 'id, term, updatedAt',
+      activities: 'id, date, type, assetId',
+      snapshots: 'id, period, origin, createdAt',
+      quotes: 'id, kind, symbol, fetchedAt',
+      tradeFills: 'id, assetId, symbol, date, side, createdAt',
       settings: 'id',
       handles: 'id',
     })
@@ -95,45 +107,51 @@ export interface DataCounts {
   activities: number
   snapshots: number
   quotes: number
+  tradeFills: number
 }
 
 export async function dataCounts(database: AssetLedgerDB = db): Promise<DataCounts> {
-  const [assets, liabilities, activities, snapshots, quotes] = await Promise.all([
+  const [assets, liabilities, activities, snapshots, quotes, tradeFills] = await Promise.all([
     database.assets.count(),
     database.liabilities.count(),
     database.activities.count(),
     database.snapshots.count(),
     database.quotes.count(),
+    database.tradeFills.count(),
   ])
-  return { assets, liabilities, activities, snapshots, quotes }
+  return { assets, liabilities, activities, snapshots, quotes, tradeFills }
 }
 
-/** Quotes do not count as user data: a database with only cached prices is empty. */
+/** Quotes do not count as user data; trade fills do. */
 export async function isDatabaseEmpty(database: AssetLedgerDB = db): Promise<boolean> {
   const counts = await dataCounts(database)
   return (
     counts.assets === 0 &&
     counts.liabilities === 0 &&
     counts.activities === 0 &&
-    counts.snapshots === 0
+    counts.snapshots === 0 &&
+    counts.tradeFills === 0
   )
 }
 
 export async function collectBackupData(database: AssetLedgerDB = db): Promise<BackupData> {
-  const [assets, liabilities, activities, snapshots, quotes, settings] = await Promise.all([
-    database.assets.toArray(),
-    database.liabilities.toArray(),
-    database.activities.toArray(),
-    database.snapshots.toArray(),
-    database.quotes.toArray(),
-    ensureSettings(database),
-  ])
+  const [assets, liabilities, activities, snapshots, quotes, tradeFills, settings] =
+    await Promise.all([
+      database.assets.toArray(),
+      database.liabilities.toArray(),
+      database.activities.toArray(),
+      database.snapshots.toArray(),
+      database.quotes.toArray(),
+      database.tradeFills.toArray(),
+      ensureSettings(database),
+    ])
   return {
     assets,
     liabilities,
     activities,
     snapshots,
     quotes,
+    tradeFills,
     preferences: { goldBasis: settings.goldBasis, themeMode: settings.themeMode },
   }
 }
@@ -144,11 +162,14 @@ export async function replaceAllData(
 ): Promise<void> {
   await database.transaction(
     'rw',
-    database.assets,
-    database.liabilities,
-    database.activities,
-    database.snapshots,
-    database.quotes,
+    [
+      database.assets,
+      database.liabilities,
+      database.activities,
+      database.snapshots,
+      database.quotes,
+      database.tradeFills,
+    ],
     async () => {
       await Promise.all([
         database.assets.clear(),
@@ -156,12 +177,14 @@ export async function replaceAllData(
         database.activities.clear(),
         database.snapshots.clear(),
         database.quotes.clear(),
+        database.tradeFills.clear(),
       ])
       await database.assets.bulkPut(data.assets)
       await database.liabilities.bulkPut(data.liabilities)
       await database.activities.bulkPut(data.activities)
       await database.snapshots.bulkPut(data.snapshots)
       await database.quotes.bulkPut(data.quotes)
+      await database.tradeFills.bulkPut(data.tradeFills)
     },
   )
 }
@@ -169,11 +192,14 @@ export async function replaceAllData(
 export async function deleteAllData(database: AssetLedgerDB = db): Promise<void> {
   await database.transaction(
     'rw',
-    database.assets,
-    database.liabilities,
-    database.activities,
-    database.snapshots,
-    database.quotes,
+    [
+      database.assets,
+      database.liabilities,
+      database.activities,
+      database.snapshots,
+      database.quotes,
+      database.tradeFills,
+    ],
     async () => {
       await Promise.all([
         database.assets.clear(),
@@ -181,6 +207,7 @@ export async function deleteAllData(database: AssetLedgerDB = db): Promise<void>
         database.activities.clear(),
         database.snapshots.clear(),
         database.quotes.clear(),
+        database.tradeFills.clear(),
       ])
     },
   )

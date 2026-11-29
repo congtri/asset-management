@@ -255,14 +255,23 @@ handle may need permission again after a browser restart; Settings offers **Reco
 
 ## Investment toolkit
 
-The **Tools** page contains a pre-earnings position simulator ported from the standalone HTML tool.
-It covers the current position, trim plan, post-earnings outcomes, costs, break-even, sensitivity
-and chart, scenario expected value, heatmap, floor/ceiling locks with T+, and the comparison and
-reconciliation tables. Inputs are stored in `localStorage` under `asset-ledger.preEarnings.v1` and
-never leave the device.
+The **Tools** page contains a pre-earnings position simulator, a stock trade journal, and a
+portfolio concentration and stress-test view. The simulator covers the current position, trim plan,
+post-earnings outcomes, costs, break-even, sensitivity and chart, scenario expected value, heatmap,
+floor/ceiling locks with T+, and the comparison and reconciliation tables. Its inputs are stored in
+`localStorage` under `asset-ledger.preEarnings.v1`.
 
-The calculator is a planning aid, not investment advice. The saved-plan, multi-ticker portfolio and
-journal sections of the original HTML tool are not part of this first port.
+The trade journal records each buy or sell fill and updates the matching tracked stock holding. Buy
+fees and taxes are included in weighted-average cost basis; sell fees and taxes are deducted when
+calculating realized P&L. It does not update cash balances. Existing holdings are the starting
+position, so do not re-enter trades already reflected in their quantity and cost basis. A ticker must
+have no more than one active tracked holding to synchronize fills safely. Stock sectors are entered
+manually and drive the concentration view. Portfolio stress scenarios change stock values only and
+leave other assets and liabilities unchanged. The latest fill for a ticker can be undone when the
+tracked quantity and cost basis have not changed since that fill.
+
+These tools are planning aids, not investment advice. Trade fills are included in version 3 backups;
+older version 1 and 2 backups restore with an empty trade journal.
 
 ## Prices
 

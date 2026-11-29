@@ -9,6 +9,8 @@ import { ReportsPage } from './pages/Reports'
 import { SettingsPage } from './pages/Settings'
 import { ToolsPage } from './pages/Tools'
 import { PreEarningsPage } from './pages/PreEarnings'
+import { TradeJournalPage } from './pages/TradeJournal'
+import { PortfolioRiskPage } from './pages/PortfolioRisk'
 import { UnlockScreen } from './pages/Unlock'
 import { WelcomePage } from './pages/Welcome'
 import { AppProvider, useApp } from './store/app'
@@ -61,6 +63,8 @@ function AppGate() {
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/tools" element={<ToolsPage />} />
         <Route path="/tools/pre-earnings" element={<PreEarningsPage />} />
+        <Route path="/tools/trade-journal" element={<TradeJournalPage />} />
+        <Route path="/tools/portfolio-risk" element={<PortfolioRiskPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

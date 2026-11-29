@@ -28,6 +28,26 @@ export function ToolsPage() {
           </span>
           <span className="tool-card-open">{t('Open tool')}</span>
         </Link>
+        <Link className="tool-card" to="/tools/trade-journal">
+          <span className="tool-card-icon">
+            <Icon name="pulse" size={22} />
+          </span>
+          <span className="tool-card-body">
+            <strong>{t('Stock trade journal')}</strong>
+            <span>{t('Log stock fills, compare execution with your plan, and track realized P&L.')}</span>
+          </span>
+          <span className="tool-card-open">{t('Open tool')}</span>
+        </Link>
+        <Link className="tool-card" to="/tools/portfolio-risk">
+          <span className="tool-card-icon">
+            <Icon name="chart" size={22} />
+          </span>
+          <span className="tool-card-body">
+            <strong>{t('Portfolio concentration and stress test')}</strong>
+            <span>{t('Analyze stock concentration by ticker and sector, and simulate price changes.')}</span>
+          </span>
+          <span className="tool-card-open">{t('Open tool')}</span>
+        </Link>
       </div>
 
       <Card>

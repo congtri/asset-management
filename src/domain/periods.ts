@@ -118,6 +118,15 @@ export function formatDate(isoDate: string, locale: Locale): string {
   }).format(date)
 }
 
+export function formatShortDate(isoDate: string, locale: Locale): string {
+  const date = parseIsoDate(isoDate)
+  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date)
+}
+
 export function formatDateTime(iso: string, locale: Locale): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso

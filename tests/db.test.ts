@@ -16,7 +16,7 @@ import {
   saveBackupHandle,
   updateSettings,
 } from '../src/db/db'
-import type { Asset, BackupData, Liability, Quote } from '../src/domain/types'
+import type { Asset, BackupData, Liability, Quote, StockTradeFill } from '../src/domain/types'
 import { MockDirectory } from './helpers/mockFolder'
 
 const databases: AssetLedgerDB[] = []
@@ -57,6 +57,22 @@ const quote: Quote = {
   currency: 'VND',
   source: 'dummy',
   fetchedAt: '2026-01-01T00:00:00.000Z',
+}
+
+const fill: StockTradeFill = {
+  id: 'fill-1',
+  assetId: 'stock-1',
+  symbol: 'FPT',
+  date: '2026-01-02',
+  side: 'buy',
+  quantity: 10,
+  price: 100_000,
+  grossAmount: 1_000_000,
+  fees: 0,
+  taxes: 0,
+  positionQuantityAfter: 10,
+  positionCostAfter: 1_000_000,
+  createdAt: '2026-01-02T00:00:00.000Z',
 }
 
 afterEach(async () => {
@@ -135,6 +151,30 @@ describe('database migration', () => {
     expect(await upgraded.assets.get('existing')).toBeTruthy()
     expect(await upgraded.liabilities.count()).toBe(0)
   })
+
+  it('adds the trade journal store and symbol index to existing databases', async () => {
+    const name = `test-${crypto.randomUUID()}`
+    const legacy = new Dexie(name)
+    legacy.version(2).stores({
+      assets: 'id, group, archived, updatedAt',
+      liabilities: 'id, term, updatedAt',
+      activities: 'id, date, type, assetId',
+      snapshots: 'id, period, origin, createdAt',
+      quotes: 'id, kind, symbol, fetchedAt',
+      settings: 'id',
+      handles: 'id',
+    })
+    await legacy.open()
+    await legacy.table('assets').put(asset({ id: 'existing', symbol: 'FPT' }))
+    legacy.close()
+
+    const upgraded = new AssetLedgerDB(name)
+    databases.push(upgraded)
+    await upgraded.open()
+    expect(await upgraded.assets.get('existing')).toBeTruthy()
+    expect(await upgraded.tradeFills.count()).toBe(0)
+    expect(await upgraded.assets.where('symbol').equals('FPT').count()).toBe(1)
+  })
 })
 
 describe('counts and emptiness', () => {
@@ -156,6 +196,7 @@ describe('counts and emptiness', () => {
       activities: 1,
       snapshots: 0,
       quotes: 1,
+      tradeFills: 0,
     })
   })
 
@@ -188,6 +229,12 @@ describe('counts and emptiness', () => {
     })
     expect(await isDatabaseEmpty(database)).toBe(false)
   })
+
+  it('treats trade fills as data', async () => {
+    const database = makeDatabase()
+    await database.tradeFills.put(fill)
+    expect(await isDatabaseEmpty(database)).toBe(false)
+  })
 })
 
 describe('backup data', () => {
@@ -196,12 +243,14 @@ describe('backup data', () => {
     await database.assets.put(asset({ name: 'Wallet' }))
     await database.liabilities.put(liability())
     await database.quotes.put(quote)
+    await database.tradeFills.put(fill)
     await updateSettings({ goldBasis: 'market', themeMode: 'light' }, database)
 
     const collected = await collectBackupData(database)
     expect(collected.assets[0]?.name).toBe('Wallet')
     expect(collected.liabilities).toHaveLength(1)
     expect(collected.quotes).toHaveLength(1)
+    expect(collected.tradeFills).toEqual([fill])
     expect(collected.preferences.goldBasis).toBe('market')
     expect(collected.preferences.themeMode).toBe('light')
     expect(collected.activities).toEqual([])
@@ -217,6 +266,7 @@ describe('backup data', () => {
       activities: [],
       snapshots: [],
       quotes: [],
+      tradeFills: [fill],
       preferences: { goldBasis: 'buyBack', themeMode: 'system' },
     }
     await replaceAllData(incoming, database)
@@ -224,12 +274,14 @@ describe('backup data', () => {
     expect(assets).toHaveLength(1)
     expect(assets[0]?.name).toBe('New')
     expect((await database.liabilities.toArray())[0]?.name).toBe('New mortgage')
+    expect((await database.tradeFills.toArray())[0]?.id).toBe(fill.id)
   })
 
   it('deletes data but keeps settings and handles', async () => {
     const database = makeDatabase()
     await database.assets.put(asset())
     await database.liabilities.put(liability())
+    await database.tradeFills.put(fill)
     await ensureSettings(database)
     const folder = new MockDirectory()
     await saveBackupHandle(folder.asHandle(), database)
@@ -237,6 +289,7 @@ describe('backup data', () => {
     await deleteAllData(database)
     expect(await database.assets.count()).toBe(0)
     expect(await database.liabilities.count()).toBe(0)
+    expect(await database.tradeFills.count()).toBe(0)
     expect(await database.settings.count()).toBe(1)
     expect(await database.handles.count()).toBe(1)
   })

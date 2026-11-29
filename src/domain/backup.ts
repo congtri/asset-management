@@ -21,6 +21,7 @@ import {
   type Liability,
   type Quote,
   type Snapshot,
+  type StockTradeFill,
 } from './types'
 import { isValidIsoDate, isValidPeriod } from './periods'
 
@@ -139,10 +140,58 @@ function isAsset(value: unknown): value is Asset {
     Number.isFinite(value.value) &&
     ASSET_GROUPS.includes(value.group as Asset['group']) &&
     (value.archived === undefined || typeof value.archived === 'boolean') &&
+    (value.symbol === undefined || typeof value.symbol === 'string') &&
+    (value.sector === undefined || typeof value.sector === 'string') &&
+    (value.note === undefined || typeof value.note === 'string') &&
     optionalFiniteNumber(value.buyPrice) &&
     optionalFiniteNumber(value.buyTotal) &&
     optionalFiniteNumber(value.shopBuyPrice) &&
     optionalFiniteNumber(value.shopSellPrice)
+  )
+}
+
+function isTradeFill(value: unknown): value is StockTradeFill {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.id === 'string' &&
+    typeof value.assetId === 'string' &&
+    typeof value.symbol === 'string' &&
+    typeof value.date === 'string' &&
+    isValidIsoDate(value.date) &&
+    (value.side === 'buy' || value.side === 'sell') &&
+    typeof value.quantity === 'number' &&
+    Number.isSafeInteger(value.quantity) &&
+    value.quantity > 0 &&
+    typeof value.price === 'number' &&
+    Number.isSafeInteger(value.price) &&
+    value.price > 0 &&
+    typeof value.grossAmount === 'number' &&
+    Number.isSafeInteger(value.grossAmount) &&
+    typeof value.fees === 'number' &&
+    Number.isSafeInteger(value.fees) &&
+    value.fees >= 0 &&
+    typeof value.taxes === 'number' &&
+    Number.isSafeInteger(value.taxes) &&
+    value.taxes >= 0 &&
+    (value.plannedPrice === undefined ||
+      (typeof value.plannedPrice === 'number' &&
+        Number.isSafeInteger(value.plannedPrice) &&
+        value.plannedPrice > 0)) &&
+    (value.costBasisRemoved === undefined ||
+      (typeof value.costBasisRemoved === 'number' &&
+        Number.isSafeInteger(value.costBasisRemoved) &&
+        value.costBasisRemoved >= 0)) &&
+    (value.realizedPnl === undefined ||
+      (typeof value.realizedPnl === 'number' && Number.isSafeInteger(value.realizedPnl))) &&
+    (value.sector === undefined || typeof value.sector === 'string') &&
+    (value.note === undefined || typeof value.note === 'string') &&
+    typeof value.positionQuantityAfter === 'number' &&
+    Number.isFinite(value.positionQuantityAfter) &&
+    value.positionQuantityAfter >= 0 &&
+    typeof value.positionCostAfter === 'number' &&
+    Number.isSafeInteger(value.positionCostAfter) &&
+    value.positionCostAfter >= 0 &&
+    typeof value.createdAt === 'string'
   )
 }
 
@@ -215,6 +264,8 @@ export function validateBackupData(value: unknown): BackupData {
     activities: strictArray(value.activities, isActivity),
     snapshots: strictArray(value.snapshots, isSnapshot),
     quotes: strictArray(value.quotes, isQuote),
+    tradeFills:
+      value.tradeFills === undefined ? [] : strictArray(value.tradeFills, isTradeFill),
     preferences: {
       goldBasis: preferences.goldBasis === 'market' ? 'market' : 'buyBack',
       themeMode:
@@ -235,7 +286,7 @@ export function parseEnvelope(text: string): AnyBackupEnvelope {
   if (!isRecord(parsed) || parsed.format !== BACKUP_FORMAT) {
     throw new BackupError('not-a-backup')
   }
-  if (parsed.version !== 1 && parsed.version !== BACKUP_VERSION) {
+  if (parsed.version !== 1 && parsed.version !== 2 && parsed.version !== BACKUP_VERSION) {
     throw new BackupError('unsupported-version')
   }
   if (parsed.encrypted === false) {

@@ -4,6 +4,7 @@ import {
   currentPeriod,
   formatDate,
   formatDateTime,
+  formatShortDate,
   isValidIsoDate,
   isValidPeriod,
   nextPeriod,
@@ -152,6 +153,10 @@ describe('labels and dates', () => {
 
   it('formats a readable date', () => {
     expect(formatDate('2026-03-01', 'en')).toContain('2026')
+  })
+
+  it('formats a compact numeric date', () => {
+    expect(formatShortDate('2026-11-29', 'vi')).toBe('29/11/2026')
   })
 
   it('formats a readable date and time', () => {

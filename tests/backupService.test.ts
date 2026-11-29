@@ -48,6 +48,7 @@ const incoming = (name = 'Restored cash'): BackupData => ({
   activities: [],
   snapshots: [],
   quotes: [],
+  tradeFills: [],
   preferences: { goldBasis: 'market', themeMode: 'dark' },
 })
 
@@ -167,6 +168,47 @@ describe('restoreBackup', () => {
     expect(result.counts.assets).toBe(1)
     expect((await db.assets.toArray())[0]?.name).toBe('Restored cash')
     expect(downloadText).not.toHaveBeenCalled()
+  })
+
+  it('restores stock trade fills with their linked holdings', async () => {
+    const stock: Asset = {
+      ...asset({ name: 'FPT', group: 'stocks', value: 1_000 }),
+      quantity: 1,
+      unit: 'share',
+      unitPrice: 1_000,
+      buyPrice: 1_000,
+      buyTotal: 1_000,
+      priceKind: 'stock',
+      symbol: 'FPT',
+      sector: 'Technology',
+    }
+    const data: BackupData = {
+      ...incoming(),
+      assets: [stock],
+      tradeFills: [
+        {
+          id: 'fill-1',
+          assetId: stock.id,
+          symbol: 'FPT',
+          date: '2026-03-30',
+          side: 'buy',
+          quantity: 1,
+          price: 1_000,
+          grossAmount: 1_000,
+          fees: 0,
+          taxes: 0,
+          positionQuantityAfter: 1,
+          positionCostAfter: 1_000,
+          createdAt: now.toISOString(),
+        },
+      ],
+    }
+    const text = serializeEnvelope(buildEnvelope(data, now))
+    const result = await restoreBackup({ text, folder: null, key: null, encryption: null, now })
+
+    expect(result.counts.tradeFills).toBe(1)
+    expect((await db.tradeFills.toArray())[0]?.assetId).toBe(stock.id)
+    expect((await db.assets.get(stock.id))?.sector).toBe('Technology')
   })
 
   it('writes a pre-restore safety backup first', async () => {
