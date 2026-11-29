@@ -21,10 +21,10 @@ export interface GroupMeta {
 export const GROUP_META: Record<AssetGroup, GroupMeta> = {
   cash: { id: 'cash', label: 'Cash', short: 'Cash', color: '#1f8a65' },
   savings: { id: 'savings', label: 'Savings', short: 'Savings', color: '#3f6fd1' },
-  stocks: { id: 'stocks', label: 'Stocks', short: 'Stocks', color: '#a06a1f' },
+  stocks: { id: 'stocks', label: 'Stocks', short: 'Stocks', color: '#6f42c1' },
   gold: { id: 'gold', label: 'Gold', short: 'Gold', color: '#c9a227' },
-  realEstate: { id: 'realEstate', label: 'Real estate', short: 'Property', color: '#8a5cc7' },
-  other: { id: 'other', label: 'Other', short: 'Other', color: '#7a8a80' },
+  realEstate: { id: 'realEstate', label: 'Real estate', short: 'Property', color: '#e07a36' },
+  other: { id: 'other', label: 'Other', short: 'Other', color: '#58606d' },
 }
 
 export type PriceKind = 'stock' | 'gold'

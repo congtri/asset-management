@@ -126,6 +126,7 @@ export const vi: Record<string, string> = {
     'Quản lý tiền mặt, tiết kiệm, cổ phiếu, vàng và bất động sản ở một nơi. Mọi dữ liệu chỉ lưu trên thiết bị này.',
   'Add asset': 'Thêm tài sản',
   Allocation: 'Phân bổ',
+  'Asset composition across snapshots': 'Cơ cấu tài sản qua các kỳ',
   'Share of total assets by group': 'Tỷ trọng tổng tài sản theo nhóm',
   'Manage assets': 'Quản lý tài sản',
   'By group': 'Theo nhóm',
@@ -320,6 +321,8 @@ export const vi: Record<string, string> = {
   Trend: 'Xu hướng',
   'Net worth across snapshots': 'Tài sản ròng qua các kỳ đã chốt',
   'All snapshots': 'Tất cả số liệu đã chốt',
+  'Show snapshots': 'Hiện số liệu',
+  'Hide snapshots': 'Ẩn số liệu',
   'Delete snapshot?': 'Xóa số liệu đã chốt?',
   'This removes the period and its bridge from reports.':
     'Số liệu kỳ này và phần phân tích biến động sẽ bị xóa khỏi báo cáo.',
@@ -486,8 +489,13 @@ export const vi: Record<string, string> = {
   // Charts
   'Asset distribution': 'Phân bổ tài sản',
   'Net worth trend': 'Xu hướng tài sản ròng',
+  'From date': 'Từ ngày',
+  'To date': 'Đến ngày',
+  'No snapshots found in this date range.': 'Không có số liệu trong khoảng ngày này.',
   'Hover over or select a point to see its summary.':
     'Rê chuột hoặc chọn một điểm để xem tóm tắt.',
+  'Hover over or select a colored segment to see its details.':
+    'Rê chuột hoặc chọn một phần màu để xem chi tiết.',
 
   // PDF export
   'Export PDF': 'Xuất PDF',

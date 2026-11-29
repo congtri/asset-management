@@ -75,6 +75,7 @@ export function ReportsPage() {
   const activities = useLiveQuery(() => db.activities.toArray(), [], [])
   const assets = useLiveQuery(() => db.assets.toArray(), [], [])
   const liabilities = useLiveQuery(() => db.liabilities.toArray(), [], [])
+  const [snapshotsExpanded, setSnapshotsExpanded] = useState(false)
   const [selectedPeriod, setSelectedPeriod] = useState<string | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Snapshot | null>(null)
@@ -371,87 +372,108 @@ export function ReportsPage() {
             </>
           )}
 
-          <Card title={t('Trend')} subtitle={t('Net worth across snapshots')}>
+          <Card title={t('Trend')} subtitle={t('Asset composition across snapshots')}>
             <TrendChart snapshots={snapshots} />
           </Card>
 
-          <Card title={t('All snapshots')} padded={false} className="report-snapshots">
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>{t('Date or period')}</th>
-                    <th className="right">{t('Net worth')}</th>
-                    <th className="right">{t('Change')}</th>
-                    <th>{t('Origin')}</th>
-                    <th>{t('Note')}</th>
-                    <th aria-label={t('Actions')} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {sortedDesc.map((snapshot) => {
-                    const prev = previousSnapshot(snapshots, snapshot.period)
-                    const delta = prev ? snapshotTotal(snapshot) - snapshotTotal(prev) : null
-                    return (
-                      <tr key={snapshot.id}>
-                        <td>
-                          <button
-                            type="button"
-                            className="linkish"
-                            onClick={() => setSelectedPeriod(snapshot.period)}
-                          >
-                            {snapshotLabel(snapshot.period, locale)}
-                          </button>
-                        </td>
-                        <td className="right">
-                          <Money value={snapshotTotal(snapshot)} />
-                        </td>
-                        <td className="right">
-                          {delta === null ? (
-                            <span className="muted">—</span>
-                          ) : (
-                            <Money
-                              value={delta}
-                              signed
-                              className={delta >= 0 ? 'pos' : 'neg'}
-                            />
-                          )}
-                        </td>
-                        <td>
-                          <Badge tone={snapshot.origin === 'captured' ? 'accent' : 'gold'}>
-                            {t(snapshot.origin === 'captured' ? 'Captured' : 'Manual')}
-                          </Badge>
-                        </td>
-                        <td className="note-cell">{snapshot.note ?? ''}</td>
-                        <td>
-                          <div className="row-actions">
-                            {snapshot.origin === 'manual' && (
+          <Card
+            title={t('All snapshots')}
+            padded={false}
+            className={`report-snapshots ${snapshotsExpanded ? '' : 'is-collapsed'}`}
+            actions={
+              <Button
+                variant="soft"
+                size="sm"
+                aria-expanded={snapshotsExpanded}
+                aria-controls="report-snapshots-content"
+                onClick={() => setSnapshotsExpanded((expanded) => !expanded)}
+              >
+                {t(snapshotsExpanded ? 'Hide snapshots' : 'Show snapshots')}
+              </Button>
+            }
+          >
+            <div id="report-snapshots-content" hidden={!snapshotsExpanded}>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>{t('Date or period')}</th>
+                      <th className="right">{t('Net worth')}</th>
+                      <th className="right">{t('Change')}</th>
+                      <th>{t('Origin')}</th>
+                      <th>{t('Note')}</th>
+                      <th aria-label={t('Actions')} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sortedDesc.map((snapshot) => {
+                      const prev = previousSnapshot(snapshots, snapshot.period)
+                      const delta = prev
+                        ? snapshotTotal(snapshot) - snapshotTotal(prev)
+                        : null
+                      return (
+                        <tr key={snapshot.id}>
+                          <td>
+                            <button
+                              type="button"
+                              className="linkish"
+                              onClick={() => setSelectedPeriod(snapshot.period)}
+                            >
+                              {snapshotLabel(snapshot.period, locale)}
+                            </button>
+                          </td>
+                          <td className="right">
+                            <Money value={snapshotTotal(snapshot)} />
+                          </td>
+                          <td className="right">
+                            {delta === null ? (
+                              <span className="muted">—</span>
+                            ) : (
+                              <Money
+                                value={delta}
+                                signed
+                                className={delta >= 0 ? 'pos' : 'neg'}
+                              />
+                            )}
+                          </td>
+                          <td>
+                            <Badge
+                              tone={snapshot.origin === 'captured' ? 'accent' : 'gold'}
+                            >
+                              {t(snapshot.origin === 'captured' ? 'Captured' : 'Manual')}
+                            </Badge>
+                          </td>
+                          <td className="note-cell">{snapshot.note ?? ''}</td>
+                          <td>
+                            <div className="row-actions">
+                              {snapshot.origin === 'manual' && (
+                                <button
+                                  type="button"
+                                  className="icon-btn"
+                                  onClick={() => openEdit(snapshot)}
+                                  aria-label={t('Edit snapshot')}
+                                  title={t('Edit')}
+                                >
+                                  <Icon name="edit" size={17} />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 className="icon-btn"
-                                onClick={() => openEdit(snapshot)}
-                                aria-label={t('Edit snapshot')}
-                                title={t('Edit')}
+                                onClick={() => setDeleting(snapshot)}
+                                aria-label={t('Delete snapshot')}
+                                title={t('Delete')}
                               >
-                                <Icon name="edit" size={17} />
+                                <Icon name="trash" size={17} />
                               </button>
-                            )}
-                            <button
-                              type="button"
-                              className="icon-btn"
-                              onClick={() => setDeleting(snapshot)}
-                              aria-label={t('Delete snapshot')}
-                              title={t('Delete')}
-                            >
-                              <Icon name="trash" size={17} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </Card>
         </>

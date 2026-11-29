@@ -1,10 +1,11 @@
-import { Fragment, useId, useState } from 'react'
+import { Fragment, useState } from 'react'
 import { formatMoney, formatPercent } from '../domain/money'
 import { snapshotAssetsTotal, snapshotTotal, sortSnapshots } from '../domain/netWorth'
 import type { AllocationSlice } from '../domain/netWorth'
-import { snapshotLabel } from '../domain/periods'
-import { ASSET_GROUPS, GROUP_META, type Snapshot } from '../domain/types'
+import { snapshotEndDate, snapshotLabel } from '../domain/periods'
+import { ASSET_GROUPS, GROUP_META, type AssetGroup, type Snapshot } from '../domain/types'
 import { useI18n } from '../i18n'
+import { Field } from './ui'
 
 export function AllocationDonut({
   slices,
@@ -23,10 +24,29 @@ export function AllocationDonut({
   const center = size / 2
   const circumference = 2 * Math.PI * radius
   const gap = visible.length > 1 ? Math.min(circumference * 0.008, 8) : 0
+  const [hoveredGroup, setHoveredGroup] = useState<AssetGroup | null>(null)
   let cursor = 0
+  const segments = visible.map((slice) => {
+    const length = slice.share * circumference
+    const dash = Math.max(length - gap, Math.min(length, 0.5))
+    const segment = { slice, dash, offset: cursor }
+    cursor += length
+    return segment
+  })
+  const activeSegment = segments.find((segment) => segment.slice.group === hoveredGroup)
+  const activeAngle = activeSegment
+    ? ((activeSegment.offset + activeSegment.dash / 2) / circumference) * 2 * Math.PI -
+      Math.PI / 2
+    : 0
+  const tooltipX = center + radius * Math.cos(activeAngle)
+  const tooltipY = center + radius * Math.sin(activeAngle)
 
   return (
-    <div className="alloc-donut" style={{ width: size }}>
+    <div
+      className="alloc-donut"
+      style={{ width: size }}
+      onMouseLeave={() => setHoveredGroup(null)}
+    >
       <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label={t('Asset distribution')}>
         <circle
           className="donut-track"
@@ -36,11 +56,7 @@ export function AllocationDonut({
           fill="none"
           strokeWidth={thickness}
         />
-        {visible.map((slice) => {
-          const length = slice.share * circumference
-          const dash = Math.max(length - gap, Math.min(length, 0.5))
-          const offset = cursor
-          cursor += length
+        {segments.map(({ slice, dash, offset }) => {
           return (
             <circle
               key={slice.group}
@@ -54,12 +70,18 @@ export function AllocationDonut({
               strokeDasharray={`${dash} ${circumference - dash}`}
               strokeDashoffset={-offset}
               transform={`rotate(-90 ${center} ${center})`}
-            >
-              <title>
-                {t(GROUP_META[slice.group].label)} · {formatMoney(slice.value, locale)} ·{' '}
-                {(slice.share * 100).toFixed(1)}%
-              </title>
-            </circle>
+              tabIndex={0}
+              role="img"
+              aria-label={`${t(GROUP_META[slice.group].label)}: ${formatMoney(slice.value, locale)}, ${(slice.share * 100).toFixed(1)}%`}
+              onMouseEnter={() => setHoveredGroup(slice.group)}
+              onMouseLeave={() =>
+                setHoveredGroup((current) => (current === slice.group ? null : current))
+              }
+              onFocus={() => setHoveredGroup(slice.group)}
+              onBlur={() =>
+                setHoveredGroup((current) => (current === slice.group ? null : current))
+              }
+            />
           )
         })}
       </svg>
@@ -67,6 +89,28 @@ export function AllocationDonut({
         <span>{t('Total assets')}</span>
         <strong className="num">{formatMoney(total, locale, { compact: true })}</strong>
       </div>
+      {activeSegment && (
+        <div
+          className="alloc-segment-tooltip"
+          role="tooltip"
+          style={{
+            left: `${(tooltipX / size) * 100}%`,
+            top: `${(tooltipY / size) * 100}%`,
+            transform:
+              tooltipX > center
+                ? 'translate(calc(-100% - 9px), -50%)'
+                : 'translate(9px, -50%)',
+          }}
+        >
+          <strong>{t(GROUP_META[activeSegment.slice.group].label)}</strong>
+          <span className="alloc-segment-tooltip-value">
+            {formatMoney(activeSegment.slice.value, locale)}
+          </span>
+          <span className="alloc-segment-tooltip-share">
+            {formatPercent(activeSegment.slice.share, locale)}
+          </span>
+        </div>
+      )}
     </div>
   )
 }
@@ -121,54 +165,97 @@ export function AllocationLegend({
 
 export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
   const { locale, t } = useI18n()
-  const gradientId = useId().replace(/[^a-zA-Z0-9]/g, '')
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
-  const sorted = sortSnapshots(snapshots)
-  if (sorted.length === 0) return null
+  const [hoveredSegment, setHoveredSegment] = useState<{
+    index: number
+    group: AssetGroup
+  } | null>(null)
+  const [selectedGroup, setSelectedGroup] = useState<AssetGroup | null>(null)
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
+  const allSnapshots = sortSnapshots(snapshots)
+  if (allSnapshots.length === 0) return null
+
+  const firstDate = snapshotEndDate(allSnapshots[0].period)
+  const lastDate = snapshotEndDate(allSnapshots[allSnapshots.length - 1].period)
+  const rangeStart = fromDate || firstDate
+  const rangeEnd = toDate || lastDate
+  const sorted = allSnapshots.filter((snapshot) => {
+    const date = snapshotEndDate(snapshot.period)
+    return date >= rangeStart && date <= rangeEnd
+  })
+
+  const clearSelection = () => {
+    setHoveredIndex(null)
+    setSelectedIndex(null)
+    setHoveredSegment(null)
+    setSelectedGroup(null)
+  }
+  const dateRangeControls = (
+    <div className="trend-chart-range">
+      <Field label={t('From date')} htmlFor="trend-from-date">
+        <input
+          id="trend-from-date"
+          className="input"
+          type="date"
+          min={firstDate}
+          max={rangeEnd}
+          value={rangeStart}
+          onChange={(event) => {
+            setFromDate(event.target.value)
+            clearSelection()
+          }}
+        />
+      </Field>
+      <Field label={t('To date')} htmlFor="trend-to-date">
+        <input
+          id="trend-to-date"
+          className="input"
+          type="date"
+          min={rangeStart}
+          max={lastDate}
+          value={rangeEnd}
+          onChange={(event) => {
+            setToDate(event.target.value)
+            clearSelection()
+          }}
+        />
+      </Field>
+    </div>
+  )
+
+  if (sorted.length === 0) {
+    return (
+      <>
+        {dateRangeControls}
+        <p className="trend-chart-empty">{t('No snapshots found in this date range.')}</p>
+      </>
+    )
+  }
 
   const width = 640
   const height = 240
-  const padX = 58
-  const padTop = 26
-  const padBottom = 36
+  const padX = 52
+  const padTop = 22
+  const padBottom = 38
   const innerW = width - padX * 2
   const innerH = height - padTop - padBottom
-  const values = sorted.map(snapshotTotal)
-  let min = Math.min(...values)
-  let max = Math.max(...values)
-  if (min === max) {
-    const bump = Math.max(Math.abs(max) * 0.02, 1)
-    min -= bump
-    max += bump
-  } else {
-    const pad = (max - min) * 0.08
-    min -= pad
-    max += pad
-  }
-  const range = max - min
-
-  const xAt = (index: number) =>
-    sorted.length === 1 ? padX + innerW / 2 : padX + (index / (sorted.length - 1)) * innerW
-  const yAt = (value: number) => padTop + innerH - ((value - min) / range) * innerH
-
   const points = sorted.map((snapshot, index) => ({
-    x: xAt(index),
-    y: yAt(snapshotTotal(snapshot)),
+    x: padX + (innerW / sorted.length) * (index + 0.5),
     snapshot,
     previous: index > 0 ? sorted[index - 1] : null,
   }))
-  const line = points
-    .map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`)
-    .join(' ')
-  const last = points[points.length - 1]
-  const first = points[0]
-  const area =
-    points.length > 1
-      ? `${line} L${last.x.toFixed(1)} ${(padTop + innerH).toFixed(1)} L${first.x.toFixed(
-          1,
-        )} ${(padTop + innerH).toFixed(1)} Z`
-      : ''
+  const totals = points.map((point) =>
+    ASSET_GROUPS.reduce(
+      (sum, group) => sum + Math.max(0, point.snapshot.groups[group] ?? 0),
+      0,
+    ),
+  )
+  const maxTotal = Math.max(...totals, 0)
+  const scaleMax = maxTotal > 0 ? maxTotal : 1
+  const slotWidth = innerW / points.length
+  const barWidth = Math.min(34, slotWidth * 0.64)
 
   const changeLabel = (point: (typeof points)[number]) => {
     if (!point.previous) return t('First recorded period')
@@ -181,34 +268,83 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
     return `${formatMoney(change, locale, { signed: true })}${percent}`
   }
 
+  const periodTickLabel = (point: (typeof points)[number], index: number) => {
+    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(point.snapshot.period)
+    if (!dateMatch) return snapshotLabel(point.snapshot.period, locale)
+    const [, year, month, day] = dateMatch
+    const previousYear = points[index - 1]?.snapshot.period.slice(0, 4)
+    const date = new Date(Number(year), Number(month) - 1, Number(day), 12)
+    return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+      month: 'short',
+      ...(index === 0 || previousYear !== year ? { year: '2-digit' } : {}),
+    }).format(date)
+  }
+
   const activeIndex = hoveredIndex ?? selectedIndex
   const activePoint = activeIndex === null ? null : (points[activeIndex] ?? null)
+  const activeTotal = activePoint ? snapshotAssetsTotal(activePoint.snapshot) : 0
+  const activeSegment = hoveredSegment
+  const activeSegmentPoint = activeSegment ? points[activeSegment.index] : null
+  const activeSegmentValue =
+    activeSegmentPoint && activeSegment
+      ? Math.max(0, activeSegmentPoint.snapshot.groups[activeSegment.group] ?? 0)
+      : 0
+  const activeSegmentGroupIndex = activeSegment
+    ? ASSET_GROUPS.indexOf(activeSegment.group)
+    : -1
+  const activeSegmentStackBefore =
+    activeSegmentPoint && activeSegmentGroupIndex >= 0
+      ? ASSET_GROUPS.slice(0, activeSegmentGroupIndex).reduce(
+          (sum, group) =>
+            sum + Math.max(0, activeSegmentPoint.snapshot.groups[group] ?? 0),
+          0,
+        )
+      : 0
+  const activeSegmentY =
+    padTop +
+    innerH -
+    ((activeSegmentStackBefore + activeSegmentValue / 2) / scaleMax) * innerH
 
   return (
-    <div className="trend-chart" onMouseLeave={() => setHoveredIndex(null)}>
+    <>
+      {dateRangeControls}
+      <div
+        className="trend-chart"
+        onMouseLeave={() => {
+          setHoveredIndex(null)
+          setHoveredSegment(null)
+        }}
+      >
+        <div className="trend-chart-plot">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
-        aria-label={t('Net worth trend')}
+        aria-label={t('Asset composition across snapshots')}
         preserveAspectRatio="none"
       >
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
         {[0, 0.5, 1].map((fraction) => {
-          const y = padTop + innerH * fraction
+          const y = padTop + innerH * (1 - fraction)
           return (
-            <line
-              key={fraction}
-              x1={padX}
-              x2={width - padX}
-              y1={y}
-              y2={y}
-              className="chart-grid"
-            />
+            <Fragment key={fraction}>
+              <line
+                x1={padX}
+                x2={width - padX}
+                y1={y}
+                y2={y}
+                className="chart-grid"
+              />
+              <text
+                x={padX - 8}
+                y={y + 3}
+                textAnchor="end"
+                className="chart-label chart-y-label"
+              >
+                {formatMoney(scaleMax * fraction, locale, {
+                  compact: true,
+                  currency: false,
+                })}
+              </text>
+            </Fragment>
           )
         })}
         <line
@@ -218,72 +354,89 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
           y2={padTop + innerH}
           className="chart-axis chart-axis-x"
         />
-        <line
-          x1={padX}
-          x2={padX}
-          y1={padTop}
-          y2={padTop + innerH}
-          className="chart-axis chart-axis-y"
-        />
-        <text
-          x={padX - 8}
-          y={padTop - 8}
-          textAnchor="end"
-          className="chart-label chart-y-label"
-        >
-          {formatMoney(max, locale, { compact: true, currency: false })}
-        </text>
-        <text
-          x={padX - 8}
-          y={padTop + innerH + 8}
-          textAnchor="end"
-          className="chart-label chart-y-label"
-        >
-          {formatMoney(min, locale, { compact: true, currency: false })}
-        </text>
-        {area && <path d={area} fill={`url(#${gradientId})`} />}
-        {points.length > 1 && <path d={line} className="chart-line" />}
-        {points.map((point, index) => (
-          <circle
-            key={`${point.snapshot.id}-hit-area`}
-            cx={point.x}
-            cy={point.y}
-            r={10}
-            className="chart-hit-area"
-            tabIndex={0}
-            role="button"
-            aria-pressed={selectedIndex === index}
-            aria-label={`${snapshotLabel(point.snapshot.period, locale)}. ${t('Net worth')}: ${formatMoney(snapshotTotal(point.snapshot), locale)}. ${t('Change')}: ${changeLabel(point)}`}
-            onMouseEnter={() => setHoveredIndex(index)}
-            onFocus={() => setHoveredIndex(index)}
-            onBlur={() =>
-              setHoveredIndex((current) => (current === index ? null : current))
-            }
-            onClick={() =>
-              setSelectedIndex((current) => (current === index ? null : index))
-            }
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault()
-                setSelectedIndex((current) => (current === index ? null : index))
-              }
-            }}
-          />
-        ))}
-        {points.map((point, index) => (
-          <circle
-            key={point.snapshot.id}
-            cx={point.x}
-            cy={point.y}
-            r={index === points.length - 1 ? 5 : 3.2}
-            pointerEvents="none"
-            className={`chart-dot ${
-              index === points.length - 1 ? 'chart-dot-last' : ''
-            } ${index === activeIndex ? 'chart-dot-hovered' : ''}`.trim()}
-          />
-        ))}
         {points.map((point, index) => {
+          let stackedValue = 0
           return (
+            <g key={point.snapshot.id} className="trend-chart-column">
+              {ASSET_GROUPS.map((group) => {
+                const value = Math.max(0, point.snapshot.groups[group] ?? 0)
+                const segmentHeight = (value / scaleMax) * innerH
+                const y = padTop + innerH - ((stackedValue + value) / scaleMax) * innerH
+                stackedValue += value
+                return (
+                  <rect
+                    key={group}
+                    x={point.x - barWidth / 2}
+                    y={y}
+                    width={barWidth}
+                    height={segmentHeight}
+                    fill={GROUP_META[group].color}
+                    className="trend-chart-segment"
+                    tabIndex={segmentHeight > 0 ? 0 : -1}
+                    role="button"
+                    aria-pressed={
+                      selectedIndex === index && selectedGroup === group
+                    }
+                    aria-label={`${snapshotLabel(point.snapshot.period, locale)}. ${t(GROUP_META[group].label)}: ${formatMoney(value, locale)}${totals[index] > 0 ? `, ${formatPercent(value / totals[index], locale)}` : ''}`}
+                    onMouseEnter={() => {
+                      setHoveredIndex(index)
+                      setHoveredSegment({ index, group })
+                    }}
+                    onFocus={() => {
+                      setHoveredIndex(index)
+                      setHoveredSegment({ index, group })
+                    }}
+                    onBlur={() => {
+                      setHoveredSegment((current) =>
+                        current?.index === index && current.group === group
+                          ? null
+                          : current,
+                      )
+                      setHoveredIndex((current) => (current === index ? null : current))
+                    }}
+                    onMouseLeave={() => {
+                      setHoveredSegment((current) =>
+                        current?.index === index && current.group === group
+                          ? null
+                          : current,
+                      )
+                      setHoveredIndex((current) => (current === index ? null : current))
+                    }}
+                    onClick={() => {
+                      const isSelected =
+                        selectedIndex === index && selectedGroup === group
+                      setSelectedIndex(isSelected ? null : index)
+                      setSelectedGroup(isSelected ? null : group)
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault()
+                        const isSelected =
+                          selectedIndex === index && selectedGroup === group
+                        setSelectedIndex(isSelected ? null : index)
+                        setSelectedGroup(isSelected ? null : group)
+                      }
+                    }}
+                  >
+                  </rect>
+                )
+              })}
+            </g>
+          )
+        })}
+        {points.map((point, index) => {
+          const period = point.snapshot.period
+          const isDate = /^\d{4}-\d{2}-\d{2}$/.test(period)
+          const yearChanged =
+            isDate && index > 0 && period.slice(0, 4) !== points[index - 1].snapshot.period.slice(0, 4)
+          const labelInterval = Math.ceil(points.length / 8)
+          const showLabel =
+            points.length <= 8 ||
+            index === 0 ||
+            index === points.length - 1 ||
+            index % labelInterval === 0 ||
+            yearChanged
+          return showLabel ? (
             <text
               key={point.snapshot.id}
               x={point.x}
@@ -291,38 +444,89 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
               textAnchor={index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}
               className="chart-label chart-x-label"
             >
-              {snapshotLabel(point.snapshot.period, locale)}
+              {periodTickLabel(point, index)}
             </text>
-          )
+          ) : null
         })}
       </svg>
-      <div className={`trend-tooltip ${activePoint ? '' : 'is-empty'}`.trim()} role="status">
-        {activePoint ? (
-          <>
-            <strong className="trend-tooltip-title">
-              {snapshotLabel(activePoint.snapshot.period, locale)}
-            </strong>
-            <dl className="trend-tooltip-list">
-              <dt>{t('Total assets')}</dt>
-              <dd>{formatMoney(snapshotAssetsTotal(activePoint.snapshot), locale)}</dd>
-              <dt>{t('Total liabilities')}</dt>
-              <dd>{formatMoney(activePoint.snapshot.liabilities ?? 0, locale)}</dd>
-              <dt className="is-strong">{t('Net worth')}</dt>
-              <dd className="is-strong">{formatMoney(snapshotTotal(activePoint.snapshot), locale)}</dd>
-              {ASSET_GROUPS.map((group) => (
-                <Fragment key={group}>
-                  <dt>{t(GROUP_META[group].label)}</dt>
-                  <dd>{formatMoney(activePoint.snapshot.groups[group] ?? 0, locale)}</dd>
-                </Fragment>
-              ))}
-              <dt className="is-strong">{t('Change')}</dt>
-              <dd className="is-strong">{changeLabel(activePoint)}</dd>
-            </dl>
-          </>
-        ) : (
-          <p>{t('Hover over or select a point to see its summary.')}</p>
-        )}
+      {activeSegment && activeSegmentPoint && (
+        <div
+          className="trend-chart-point-tooltip"
+          role="tooltip"
+          style={{
+            left: `${(activeSegmentPoint.x / width) * 100}%`,
+            top: `${(activeSegmentY / height) * 100}%`,
+            transform:
+              activeSegmentPoint.x > width / 2
+                ? 'translate(calc(-100% - 9px), -50%)'
+                : 'translate(9px, -50%)',
+          }}
+        >
+          <strong>{snapshotLabel(activeSegmentPoint.snapshot.period, locale)}</strong>
+          <span className="trend-chart-point-tooltip-row">
+            <span
+              className="legend-dot"
+              style={{ background: GROUP_META[activeSegment.group].color }}
+              aria-hidden="true"
+            />
+            <span>{t(GROUP_META[activeSegment.group].label)}</span>
+            <b>{formatMoney(activeSegmentValue, locale)}</b>
+          </span>
+          <span className="trend-chart-point-tooltip-share">
+            {activeTotal > 0
+              ? formatPercent(activeSegmentValue / activeTotal, locale)
+              : '—'}
+          </span>
+        </div>
+      )}
       </div>
-    </div>
+        <ul className="trend-chart-legend">
+          {ASSET_GROUPS.map((group) => (
+            <li key={group}>
+              <span
+                className="legend-dot"
+                style={{ background: GROUP_META[group].color }}
+                aria-hidden="true"
+              />
+              <span>{t(GROUP_META[group].label)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className={`trend-tooltip ${activePoint ? '' : 'is-empty'}`.trim()} role="status">
+          {activePoint ? (
+            <>
+              <strong className="trend-tooltip-title">
+                {snapshotLabel(activePoint.snapshot.period, locale)}
+              </strong>
+              <dl className="trend-tooltip-list">
+                <dt>{t('Total assets')}</dt>
+                <dd>{formatMoney(snapshotAssetsTotal(activePoint.snapshot), locale)}</dd>
+                <dt>{t('Total liabilities')}</dt>
+                <dd>{formatMoney(activePoint.snapshot.liabilities ?? 0, locale)}</dd>
+                <dt className="is-strong">{t('Net worth')}</dt>
+                <dd className="is-strong">{formatMoney(snapshotTotal(activePoint.snapshot), locale)}</dd>
+                {ASSET_GROUPS.map((group) => (
+                  <Fragment key={group}>
+                    <dt>{t(GROUP_META[group].label)}</dt>
+                    <dd>
+                      {formatMoney(activePoint.snapshot.groups[group] ?? 0, locale)}
+                      {activeTotal > 0 &&
+                        ` · ${formatPercent(
+                          (activePoint.snapshot.groups[group] ?? 0) / activeTotal,
+                          locale,
+                        )}`}
+                    </dd>
+                  </Fragment>
+                ))}
+                <dt className="is-strong">{t('Change')}</dt>
+                <dd className="is-strong">{changeLabel(activePoint)}</dd>
+              </dl>
+            </>
+          ) : (
+            <p>{t('Hover over or select a colored segment to see its details.')}</p>
+          )}
+        </div>
+      </div>
+    </>
   )
 }
