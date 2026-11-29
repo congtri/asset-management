@@ -4,24 +4,22 @@ const LOOKBACK_SECONDS = 7 * 24 * 60 * 60
 const ATTEMPTS = 2
 const TIMEOUT_MS = 4000
 
-function json(statusCode, body) {
-  return {
-    statusCode,
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Access-Control-Allow-Origin': '*',
-      // Never cache an error: a transient DNSE failure must not stick around.
       'Cache-Control': 'no-store',
     },
-    body: JSON.stringify(body),
-  }
+  })
 }
 
-async function fetchDnse(url) {
-  let lastError
+async function fetchDnse(url: string, fetcher: typeof fetch): Promise<Response> {
+  let lastError: unknown
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     try {
-      const response = await fetch(url, {
+      const response = await fetcher(url, {
         headers: {
           Accept: 'application/json',
           'User-Agent': 'asset-ledger/1.0',
@@ -30,7 +28,6 @@ async function fetchDnse(url) {
       })
       if (response.ok) return response
       lastError = new Error(`dnse-${response.status}`)
-      // Retry rate limits and server errors; fail fast on other 4xx.
       if (response.status !== 429 && response.status < 500) return response
     } catch (error) {
       lastError = error
@@ -42,8 +39,15 @@ async function fetchDnse(url) {
   throw lastError ?? new Error('dnse-network')
 }
 
-export const handler = async (event) => {
-  const symbol = String(event.queryStringParameters?.symbol ?? '')
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export async function handleStockPrice(
+  rawSymbol: unknown,
+  fetcher: typeof fetch = fetch,
+): Promise<Response> {
+  const symbol = String(rawSymbol ?? '')
     .trim()
     .toUpperCase()
 
@@ -56,9 +60,9 @@ export const handler = async (event) => {
     `${DNSE_CHART_URL}?from=${now - LOOKBACK_SECONDS}&to=${now}` +
     `&symbol=${encodeURIComponent(symbol)}&resolution=1D`
 
-  let upstream
+  let upstream: Response
   try {
-    upstream = await fetchDnse(url)
+    upstream = await fetchDnse(url, fetcher)
   } catch (error) {
     console.error(`stock-price: DNSE network error for ${symbol}`, error)
     return json(502, { error: 'dnse-network', symbol })
@@ -69,7 +73,7 @@ export const handler = async (event) => {
     return json(502, { error: 'dnse-upstream', status: upstream.status, symbol })
   }
 
-  let payload
+  let payload: unknown
   try {
     payload = await upstream.json()
   } catch {
@@ -77,8 +81,8 @@ export const handler = async (event) => {
     return json(502, { error: 'dnse-invalid', symbol })
   }
 
-  const closes = Array.isArray(payload?.c) ? payload.c : []
-  const times = Array.isArray(payload?.t) ? payload.t : []
+  const closes = isRecord(payload) && Array.isArray(payload.c) ? payload.c : []
+  const times = isRecord(payload) && Array.isArray(payload.t) ? payload.t : []
   const close = closes.at(-1)
   const time = times.at(-1)
 
@@ -89,7 +93,6 @@ export const handler = async (event) => {
 
   return json(200, {
     symbol,
-    // DNSE quotes in thousands of VND (19.1 -> 19,100 VND).
     price: Math.round(close * 1000),
     time: typeof time === 'number' ? time : null,
     source: 'dnse',

@@ -12,6 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "dev:cloudflare": "npm run build && npx wrangler pages dev dist",
+    "deploy:cloudflare": "npm run build && npx wrangler pages deploy dist",
     "dev:netlify": "npx netlify-cli dev",
     "deploy:netlify": "npm run build && npx netlify-cli deploy --prod --dir=dist",
     "icons": "node scripts/generate-icons.mjs"

@@ -8,9 +8,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * The Netlify function returns whole VND and a Unix timestamp in seconds.
- * The DNSE chart API itself quotes prices in thousands of VND; the function
- * normalises that so the browser never has to guess the unit.
+ * The same-origin `/api/stock` function returns whole VND and a Unix timestamp
+ * in seconds. DNSE quotes prices in thousands of VND; the function normalizes
+ * that so the browser never has to guess the unit.
  */
 export function parseStockPrice(payload: unknown, fallback: Date = new Date()): Quote {
   if (!isRecord(payload)) throw new Error('invalid-stock-price')

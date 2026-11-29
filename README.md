@@ -3,8 +3,8 @@
 An offline-first personal net-worth tracker for Vietnam. Track cash, savings, stocks, gold and
 property in VND, record the flows that explain each quarter, and keep encrypted backups you own.
 
-No account, no server, no analytics. Everything lives in the browser's IndexedDB and in backup
-files you choose.
+No account and no analytics. Asset data lives in the browser's IndexedDB and in backup files you
+choose. Small hosting functions proxy stock quotes; they do not receive asset records or backups.
 
 ![Asset Ledger](public/pwa-512x512.png)
 
@@ -16,7 +16,8 @@ files you choose.
   groups, with values and shares in the legend.
 - **Assets with or without prices.** Enter a plain VND value, or track quantity, the buy price you
   paid and the current price for stocks and gold, with gain/loss per holding. Gold prices come live
-  from the Vietnamese market feed vang.today; stocks use a demo provider.
+  from the Vietnamese market feed vang.today; stock quotes come from DNSE through a same-origin
+  hosting function, with a demo-price fallback.
 - **Activity that explains change.** Income, expenses, interest paid, dividends, interest received
   and principal repaid. Principal repaid is memo-only and never changes net worth.
 - **Quarterly reports.** Capture the current quarter from live data, or type past group totals by
@@ -38,6 +39,11 @@ files you choose.
   language.
 - **Installable PWA.** Works offline after the first load. Light and dark themes, responsive
   desktop sidebar and mobile tab bar.
+
+## Documentation
+
+See [the project documentation](./docs/README.md) for architecture, interface design, and the
+technology stack.
 
 ## Quick start
 
@@ -67,6 +73,8 @@ server rewrite rules.
 | `npm test` | Run the Vitest unit suite |
 | `npm run test:watch` | Run Vitest in watch mode |
 | `npm run e2e` | Playwright smoke tests (desktop + mobile viewports) |
+| `npm run dev:cloudflare` | Build and run Pages Functions locally with Wrangler |
+| `npm run deploy:cloudflare` | Build and deploy to Cloudflare Pages with Wrangler |
 | `npm run dev:netlify` | Run Vite and Netlify Functions together |
 | `npm run deploy:netlify` | Build and deploy to Netlify production |
 | `npm run icons` | Regenerate PNG icons and the favicon from the script |
@@ -81,6 +89,31 @@ npm run e2e
 The test config builds the app and serves it on `127.0.0.1:4173`. It runs the same smoke flow in a
 desktop Chrome viewport and a Pixel 5 mobile viewport.
 
+## Deploy on Cloudflare Pages
+
+The app and its `/api/stock` Pages Function can be deployed together:
+
+- Build command: `npm run build`
+- Build output directory: `dist`
+- Set the build environment variable `NODE_VERSION` to `22`
+- Keep the repository root as the project root so Cloudflare discovers `functions/api/stock.ts`
+
+For a Git-connected Pages project, select **Workers & Pages → Create application → Pages →
+Connect to Git**, then enter the build settings above. The Pages Function proxies stock quotes from
+DNSE; no API secret is required. The `_headers` file in `public/` is copied into `dist/` and sets
+the service-worker and manifest headers.
+
+To deploy from Wrangler, authenticate first and run:
+
+```bash
+npm run deploy:cloudflare
+```
+
+For local development with Pages Functions, run `npm run dev:cloudflare`. Wrangler may prompt you
+to install its CLI the first time and asks for the Cloudflare project on first deployment. The app
+stores user data in browser storage, so data on another domain or localhost does not move
+automatically; export a backup before changing hosts, then restore it on the new site.
+
 ## Deploy on Netlify
 
 The repository includes `netlify.toml` and a Netlify Function:
@@ -88,7 +121,7 @@ The repository includes `netlify.toml` and a Netlify Function:
 - Build command: `npm run build`
 - Publish directory: `dist`
 - Node: 22
-- Function: `netlify/functions/stock-price.mjs`
+- Function: `netlify/functions/stock-price.ts`
 - Public endpoint: `/api/stock?symbol=ASP` (redirected to the function)
 
 Netlify reads these settings automatically. You need a free Netlify account; no credit card.
@@ -235,10 +268,11 @@ For gold, record the **total amount paid** (for example 124,930,000 for 8 chỉ)
 per-unit price. The app derives the cost per chỉ and compares it with the current shop buy-in price,
 so a purchase above the current buy-in shows a loss.
 
-Stock prices come from DNSE's chart API through the Netlify function at `/api/stock`. The function
-normalises DNSE's thousands-of-VND quotes to whole VND, adds CORS/cache headers, and keeps the
-browser away from DNSE directly. If the function or DNSE is unavailable, refreshing falls back to
-the built-in deterministic demo provider, so the app still works offline.
+Stock prices come from DNSE's chart API through the same-origin `/api/stock` function. Netlify
+deploys `netlify/functions/stock-price.ts`; Cloudflare Pages deploys `functions/api/stock.ts`. Both
+use the shared handler in `src/server/stock-price.ts`, normalize DNSE's thousands-of-VND quotes to
+whole VND, and keep the browser away from DNSE directly. If the function or DNSE is unavailable,
+refreshing falls back to the built-in deterministic demo provider, so the app still works offline.
 
 Refreshing prices updates `quantity × unit price` for active stock and gold assets that have a
 symbol.
@@ -248,9 +282,9 @@ symbol.
 - Data is stored locally in IndexedDB (`asset-ledger`).
 - Language preference is stored in `localStorage`.
 - The backup folder handle is stored in IndexedDB and only used for file operations.
-- The only network request is the gold price refresh to `vang.today`; there is no analytics or
-  tracking. Stock prices are generated locally. PDF reports are created in the browser and never
-  leave the device.
+- Price refreshes contact `vang.today` for gold and the selected hosting platform's `/api/stock`
+  function for stocks. Asset records and backups remain in browser storage; there is no analytics
+  or tracking. PDF reports are created in the browser and never leave the device.
 - Clearing browser site data deletes the local database. Keep backups somewhere else.
 - The app is a personal record keeper, not financial advice.
 
@@ -264,13 +298,15 @@ src/
   i18n/           English keys, Vietnamese dictionary, provider
   lib/            Backup orchestration, folder access, downloads, error mapping
   pages/          Overview, Assets, Activity, Reports, Settings, Welcome, Unlock
+  server/         Shared stock-price handler for hosting functions
   store/          App settings, encryption key and unlock state
   styles.css      Design tokens, light/dark themes, responsive layout
+functions/        Cloudflare Pages Function
 tests/            Vitest unit and integration tests
 e2e/              Playwright smoke tests
-netlify/          Netlify Function proxy for DNSE stock prices
+netlify/          Netlify Function adapter for DNSE stock prices
 scripts/          PWA icon generator
-public/           Generated icons and favicon
+public/           PWA icons, favicon, and shared hosting headers
 ```
 
 ### Tech stack
