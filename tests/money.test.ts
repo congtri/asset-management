@@ -6,6 +6,7 @@ import {
   parseMoneyInput,
   parseNumberInput,
   parseQuantityInput,
+  parseSignedNumberInput,
   roundVnd,
   shareOf,
 } from '../src/domain/money'
@@ -123,6 +124,24 @@ describe('parseNumberInput', () => {
 
   it('rejects malformed separators', () => {
     expect(parseNumberInput('1,2,3,4')).toBeNull()
+  })
+})
+
+describe('parseSignedNumberInput', () => {
+  it('parses dot-separated thousands', () => {
+    expect(parseSignedNumberInput('1.000.000')).toBe(1_000_000)
+  })
+
+  it('parses negative values with grouping separators', () => {
+    expect(parseSignedNumberInput('-1.234.567')).toBe(-1_234_567)
+  })
+
+  it('parses positive decimal values', () => {
+    expect(parseSignedNumberInput('1.234,5')).toBe(1_234.5)
+  })
+
+  it('rejects an unfinished negative sign', () => {
+    expect(parseSignedNumberInput('-')).toBeNull()
   })
 })
 

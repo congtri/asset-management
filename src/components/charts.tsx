@@ -1,9 +1,9 @@
-import { useId } from 'react'
-import { formatMoney } from '../domain/money'
-import { snapshotTotal, sortSnapshots } from '../domain/netWorth'
+import { Fragment, useId, useState } from 'react'
+import { formatMoney, formatPercent } from '../domain/money'
+import { snapshotAssetsTotal, snapshotTotal, sortSnapshots } from '../domain/netWorth'
 import type { AllocationSlice } from '../domain/netWorth'
 import { snapshotLabel } from '../domain/periods'
-import { GROUP_META, type Snapshot } from '../domain/types'
+import { ASSET_GROUPS, GROUP_META, type Snapshot } from '../domain/types'
 import { useI18n } from '../i18n'
 
 export function AllocationDonut({
@@ -122,12 +122,14 @@ export function AllocationLegend({
 export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
   const { locale, t } = useI18n()
   const gradientId = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const sorted = sortSnapshots(snapshots)
   if (sorted.length === 0) return null
 
   const width = 640
   const height = 240
-  const padX = 16
+  const padX = 58
   const padTop = 26
   const padBottom = 36
   const innerW = width - padX * 2
@@ -154,6 +156,7 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
     x: xAt(index),
     y: yAt(snapshotTotal(snapshot)),
     snapshot,
+    previous: index > 0 ? sorted[index - 1] : null,
   }))
   const line = points
     .map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`)
@@ -167,13 +170,22 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
         )} ${(padTop + innerH).toFixed(1)} Z`
       : ''
 
-  const labelIndexes =
-    sorted.length <= 3
-      ? sorted.map((_, index) => index)
-      : [0, Math.floor((sorted.length - 1) / 2), sorted.length - 1]
+  const changeLabel = (point: (typeof points)[number]) => {
+    if (!point.previous) return t('First recorded period')
+    const change = snapshotTotal(point.snapshot) - snapshotTotal(point.previous)
+    const previousTotal = snapshotTotal(point.previous)
+    const percent =
+      previousTotal !== 0
+        ? ` (${formatPercent(change / Math.abs(previousTotal), locale)})`
+        : ''
+    return `${formatMoney(change, locale, { signed: true })}${percent}`
+  }
+
+  const activeIndex = hoveredIndex ?? selectedIndex
+  const activePoint = activeIndex === null ? null : (points[activeIndex] ?? null)
 
   return (
-    <div className="trend-chart">
+    <div className="trend-chart" onMouseLeave={() => setHoveredIndex(null)}>
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
@@ -199,14 +211,33 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
             />
           )
         })}
-        <text x={width - padX} y={padTop - 8} textAnchor="end" className="chart-label">
+        <line
+          x1={padX}
+          x2={width - padX}
+          y1={padTop + innerH}
+          y2={padTop + innerH}
+          className="chart-axis chart-axis-x"
+        />
+        <line
+          x1={padX}
+          x2={padX}
+          y1={padTop}
+          y2={padTop + innerH}
+          className="chart-axis chart-axis-y"
+        />
+        <text
+          x={padX - 8}
+          y={padTop - 8}
+          textAnchor="end"
+          className="chart-label chart-y-label"
+        >
           {formatMoney(max, locale, { compact: true, currency: false })}
         </text>
         <text
-          x={width - padX}
-          y={padTop + innerH + 14}
+          x={padX - 8}
+          y={padTop + innerH + 8}
           textAnchor="end"
-          className="chart-label"
+          className="chart-label chart-y-label"
         >
           {formatMoney(min, locale, { compact: true, currency: false })}
         </text>
@@ -214,33 +245,84 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
         {points.length > 1 && <path d={line} className="chart-line" />}
         {points.map((point, index) => (
           <circle
+            key={`${point.snapshot.id}-hit-area`}
+            cx={point.x}
+            cy={point.y}
+            r={10}
+            className="chart-hit-area"
+            tabIndex={0}
+            role="button"
+            aria-pressed={selectedIndex === index}
+            aria-label={`${snapshotLabel(point.snapshot.period, locale)}. ${t('Net worth')}: ${formatMoney(snapshotTotal(point.snapshot), locale)}. ${t('Change')}: ${changeLabel(point)}`}
+            onMouseEnter={() => setHoveredIndex(index)}
+            onFocus={() => setHoveredIndex(index)}
+            onBlur={() =>
+              setHoveredIndex((current) => (current === index ? null : current))
+            }
+            onClick={() =>
+              setSelectedIndex((current) => (current === index ? null : index))
+            }
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                setSelectedIndex((current) => (current === index ? null : index))
+              }
+            }}
+          />
+        ))}
+        {points.map((point, index) => (
+          <circle
             key={point.snapshot.id}
             cx={point.x}
             cy={point.y}
             r={index === points.length - 1 ? 5 : 3.2}
-            className={index === points.length - 1 ? 'chart-dot chart-dot-last' : 'chart-dot'}
-          >
-            <title>
-              {snapshotLabel(point.snapshot.period, locale)} · {formatMoney(snapshotTotal(point.snapshot), locale)}
-            </title>
-          </circle>
+            pointerEvents="none"
+            className={`chart-dot ${
+              index === points.length - 1 ? 'chart-dot-last' : ''
+            } ${index === activeIndex ? 'chart-dot-hovered' : ''}`.trim()}
+          />
         ))}
-        {labelIndexes.map((index) => {
-          const point = points[index]
-          if (!point) return null
+        {points.map((point, index) => {
           return (
             <text
               key={point.snapshot.id}
               x={point.x}
               y={height - 10}
               textAnchor={index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}
-              className="chart-label"
+              className="chart-label chart-x-label"
             >
               {snapshotLabel(point.snapshot.period, locale)}
             </text>
           )
         })}
       </svg>
+      <div className={`trend-tooltip ${activePoint ? '' : 'is-empty'}`.trim()} role="status">
+        {activePoint ? (
+          <>
+            <strong className="trend-tooltip-title">
+              {snapshotLabel(activePoint.snapshot.period, locale)}
+            </strong>
+            <dl className="trend-tooltip-list">
+              <dt>{t('Total assets')}</dt>
+              <dd>{formatMoney(snapshotAssetsTotal(activePoint.snapshot), locale)}</dd>
+              <dt>{t('Total liabilities')}</dt>
+              <dd>{formatMoney(activePoint.snapshot.liabilities ?? 0, locale)}</dd>
+              <dt className="is-strong">{t('Net worth')}</dt>
+              <dd className="is-strong">{formatMoney(snapshotTotal(activePoint.snapshot), locale)}</dd>
+              {ASSET_GROUPS.map((group) => (
+                <Fragment key={group}>
+                  <dt>{t(GROUP_META[group].label)}</dt>
+                  <dd>{formatMoney(activePoint.snapshot.groups[group] ?? 0, locale)}</dd>
+                </Fragment>
+              ))}
+              <dt className="is-strong">{t('Change')}</dt>
+              <dd className="is-strong">{changeLabel(activePoint)}</dd>
+            </dl>
+          </>
+        ) : (
+          <p>{t('Hover over or select a point to see its summary.')}</p>
+        )}
+      </div>
     </div>
   )
 }

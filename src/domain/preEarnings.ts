@@ -25,8 +25,6 @@ export interface PreEarningsInputs {
   taxPct: number
   bandPct: number
   tPlus: number
-  cashRatePct: number
-  cashDays: number
   fillPct: number
   scenarios: ScenarioInput[]
   lambda: number
@@ -52,8 +50,6 @@ export const DEFAULT_INPUTS: PreEarningsInputs = {
   taxPct: 0.1,
   bandPct: 7,
   tPlus: 2,
-  cashRatePct: 0,
-  cashDays: 5,
   fillPct: 10,
   scenarios: [
     { movePct: 7, probability: 30 },
@@ -83,8 +79,6 @@ export interface PreEarningsConfig {
   tax: number
   band: number
   tPlus: number
-  cashRate: number
-  cashDays: number
   fill: number
   lambda: number
   scenarios: Array<{ move: number; probability: number }>
@@ -116,8 +110,6 @@ export function toConfig(input: PreEarningsInputs): PreEarningsConfig {
     tax: Math.max(0, input.taxPct) / 100,
     band: clamp((input.bandPct || 7) / 100, 0.001, 0.5),
     tPlus: Math.max(0, Math.round(input.tPlus)),
-    cashRate: Math.max(0, input.cashRatePct) / 100,
-    cashDays: Math.max(0, input.cashDays),
     fill: clamp(input.fillPct / 100, 0, 1),
     lambda: Math.max(0, input.lambda),
     scenarios: input.scenarios.map((scenario) => ({
@@ -161,7 +153,6 @@ export interface EvalSold {
   buyQty: number
   finalQty: number
   proceeds: number
-  carry: number
   buyCost: number
   hold: number
   no: number
@@ -191,12 +182,11 @@ export function evalSold(
   const buyQty = lotQty(sold * covRatio, config.lot)
   const buyUnit = coverPrice > 0 ? coverPrice : price
   const proceeds = sold * Ps * (1 - fee - tax)
-  const carry = (proceeds * config.cashRate * config.cashDays) / 365
   const buyCost = buyQty * buyUnit * (1 + fee)
   const finalQty = remain + buyQty
   const hold = N * price
-  const no = remain * price + proceeds + carry
-  const cv = finalQty * price + proceeds + carry - buyCost
+  const no = remain * price + proceeds
+  const cv = finalQty * price + proceeds - buyCost
   return {
     price,
     sold,
@@ -204,7 +194,6 @@ export function evalSold(
     buyQty,
     finalQty,
     proceeds,
-    carry,
     buyCost,
     hold,
     no,
@@ -268,7 +257,7 @@ export function buildModel(config: PreEarningsConfig): PreEarningsModel {
     exitUnit,
     sEff: N > 0 ? sold / N : 0,
     Pc: buyUnit,
-    cash: outcome.proceeds + outcome.carry - outcome.buyCost,
+    cash: outcome.proceeds - outcome.buyCost,
   }
 }
 
@@ -506,12 +495,12 @@ export function buildLockTables(
   const up = sessions.map((count) => {
     const price = P * (1 + b) ** count
     const cost = model.buyQty * (f * P1 + (1 - f) * price) * (1 + fee)
-    const cv = model.finalQty * price + model.proceeds + model.carry - cost
+    const cv = model.finalQty * price + model.proceeds - cost
     return {
       sessions: count,
       price,
       dHold: N * price - N * P,
-      dNo: model.remain * price + model.proceeds + model.carry - N * P,
+      dNo: model.remain * price + model.proceeds - N * P,
       dCov: cv - N * P,
       vs: cv - N * price,
       unfilled: model.buyQty * (1 - f),
@@ -568,8 +557,7 @@ export function suggestTrim(
     return { kind: 'within-limit', lossAtPost, maxLoss: config.maxLoss }
   }
 
-  const carryFactor = (config.cashRate * config.cashDays) / 365
-  const gainPerShare = model.exitUnit * (1 + carryFactor) - model.post
+  const gainPerShare = model.exitUnit - model.post
   if (gainPerShare <= 0) {
     return { kind: 'cost-too-high', lossAtPost, maxLoss: config.maxLoss }
   }
@@ -578,7 +566,7 @@ export function suggestTrim(
   if (rawRatio > 1 + 1e-9) {
     const lossAtAll = Math.max(
       0,
-      config.N * config.P - config.N * model.exitUnit * (1 + carryFactor),
+      config.N * config.P - config.N * model.exitUnit,
     )
     return {
       kind: 'unreachable',
@@ -619,13 +607,13 @@ export function breakEven(
   model: PreEarningsModel,
 ): BreakEven {
   if (model.sold <= 0) return { be1: null, be2: null, bePc: null }
-  const be1 = model.exitUnit + model.carry / model.sold
+  const be1 = model.exitUnit
   let be2: number | null = null
   if (config.coverPx > 0) {
     const dq = model.sold - model.buyQty
-    be2 = dq > 0 ? (model.proceeds + model.carry - model.buyCost) / dq : null
+    be2 = dq > 0 ? (model.proceeds - model.buyCost) / dq : null
   } else {
-    be2 = (model.proceeds + model.carry) / (model.sold + model.buyQty * config.fee)
+    be2 = model.proceeds / (model.sold + model.buyQty * config.fee)
   }
   return { be1, be2, bePc: be1 / (1 + config.fee) }
 }

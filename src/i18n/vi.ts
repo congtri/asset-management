@@ -486,6 +486,8 @@ export const vi: Record<string, string> = {
   // Charts
   'Asset distribution': 'Phân bổ tài sản',
   'Net worth trend': 'Xu hướng tài sản ròng',
+  'Hover over or select a point to see its summary.':
+    'Rê chuột hoặc chọn một điểm để xem tóm tắt.',
 
   // PDF export
   'Export PDF': 'Xuất PDF',

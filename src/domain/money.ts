@@ -147,6 +147,13 @@ export function parseNumberInput(raw: string): number | null {
   return value
 }
 
+export function parseSignedNumberInput(raw: string): number | null {
+  const input = raw.trim()
+  const sign = input.startsWith('-') ? -1 : 1
+  const value = parseNumberInput(sign < 0 ? input.slice(1) : input)
+  return value === null ? null : sign * value
+}
+
 /** Money input: whole VND, no fractions. */
 export function parseMoneyInput(raw: string): number | null {
   const value = parseNumberInput(raw)

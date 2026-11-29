@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PageHeader, Button, Card, Field, Segmented } from '../components/ui'
 import { useI18n } from '../i18n'
-import { formatMoney } from '../domain/money'
+import { formatMoney, formatNumber, parseSignedNumberInput } from '../domain/money'
 import {
   DEFAULT_INPUTS,
   breakEven,
@@ -61,7 +61,12 @@ function loadInputs(): PreEarningsInputs {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (!raw) return DEFAULT_INPUTS
-    const parsed = JSON.parse(raw) as Partial<PreEarningsInputs>
+    const parsed = JSON.parse(raw) as Partial<PreEarningsInputs> & {
+      cashRatePct?: number
+      cashDays?: number
+    }
+    delete parsed.cashRatePct
+    delete parsed.cashDays
     const scenarios = Array.isArray(parsed.scenarios)
       ? DEFAULT_INPUTS.scenarios.map((fallback, index) => ({
           movePct: Number(parsed.scenarios?.[index]?.movePct ?? fallback.movePct),
@@ -86,15 +91,68 @@ function csvCell(value: unknown): string {
   return `"${String(value).replace(/"/g, '""')}"`
 }
 
+function useNumberDraft(value: number, onChange: (value: number) => void) {
+  const formatDraft = (number: number) =>
+    formatNumber(Number.isFinite(number) ? number : 0, 'vi', 4)
+  const [draft, setDraft] = useState(formatDraft(value))
+  const [isEditing, setIsEditing] = useState(false)
+  const lastValue = useRef(value)
+  const pendingSync = useRef(false)
+
+  useEffect(() => {
+    if (value !== lastValue.current) {
+      lastValue.current = value
+      if (isEditing) {
+        pendingSync.current = true
+      } else {
+        setDraft(formatDraft(value))
+      }
+    } else if (!isEditing && pendingSync.current) {
+      pendingSync.current = false
+      setDraft(formatDraft(value))
+    } else if (!isEditing && draft !== '') {
+      setDraft(formatDraft(value))
+    }
+  }, [value, isEditing, draft])
+
+  return {
+    value: draft,
+    onChange: (next: string) => {
+      const isAppending = draft !== '' && next.startsWith(draft) && next.length > draft.length
+      const stripped = next.replace(/\./g, '')
+      const directValue = parseSignedNumberInput(isAppending ? stripped : next)
+      const numericValue =
+        next.trim() === ''
+          ? 0
+          : directValue ?? parseSignedNumberInput(stripped)
+      const draftValue =
+        next === ''
+          ? ''
+          : next.endsWith('.') || next.endsWith(',')
+            ? next
+            : numericValue !== null && (isAppending || directValue === null)
+              ? String(numericValue)
+              : next
+      setDraft(draftValue)
+      if (numericValue !== null) {
+        lastValue.current = numericValue
+        onChange(numericValue)
+      }
+    },
+    onFocus: () => setIsEditing(true),
+    onBlur: () => {
+      setIsEditing(false)
+      if (draft !== '') setDraft(formatDraft(value))
+    },
+  }
+}
+
 function NumberField({
   id,
   label,
   hint,
   value,
   onChange,
-  min,
-  max,
-  step = 1,
   suffix,
   disabled,
 }: {
@@ -109,20 +167,21 @@ function NumberField({
   suffix?: string
   disabled?: boolean
 }) {
+  const numberInput = useNumberDraft(value, onChange)
+
   return (
     <Field label={label} htmlFor={id} hint={hint}>
       <div className={`tool-number ${suffix ? 'has-suffix' : ''}`.trim()}>
         <input
           id={id}
           className="input num"
-          type="number"
+          type="text"
           inputMode="decimal"
-          value={Number.isFinite(value) ? value : 0}
-          min={min}
-          max={max}
-          step={step}
+          value={numberInput.value}
           disabled={disabled}
-          onChange={(event) => onChange(Number(event.target.value) || 0)}
+          onChange={(event) => numberInput.onChange(event.target.value)}
+          onFocus={numberInput.onFocus}
+          onBlur={numberInput.onBlur}
         />
         {suffix ? <span className="tool-suffix">{suffix}</span> : null}
       </div>
@@ -135,9 +194,6 @@ function InlineNumber({
   onChange,
   suffix,
   ariaLabel,
-  min,
-  max,
-  step = 1,
 }: {
   value: number
   onChange: (value: number) => void
@@ -147,18 +203,19 @@ function InlineNumber({
   max?: number
   step?: number
 }) {
+  const numberInput = useNumberDraft(value, onChange)
+
   return (
     <label className="tool-inline-number">
       <input
         className="input num"
-        type="number"
+        type="text"
         inputMode="decimal"
-        value={Number.isFinite(value) ? value : 0}
-        min={min}
-        max={max}
-        step={step}
+        value={numberInput.value}
         aria-label={ariaLabel}
-        onChange={(event) => onChange(Number(event.target.value) || 0)}
+        onChange={(event) => numberInput.onChange(event.target.value)}
+        onFocus={numberInput.onFocus}
+        onBlur={numberInput.onBlur}
       />
       {suffix ? <span>{suffix}</span> : null}
     </label>
@@ -544,7 +601,7 @@ export function PreEarningsPage() {
   const sellCost = -model.sold * model.Ps * (config.fee + config.tax)
   const buyFee = -model.buyQty * model.Pc * config.fee
   const coverGap = -model.buyQty * (model.Pc - model.post)
-  const reconTotal = avoided + sellCost + buyFee + coverGap + model.carry
+  const reconTotal = avoided + sellCost + buyFee + coverGap
   const future = model.post * (1 + config.aft)
   const holdFuture = config.N * future
   const strategyFuture = model.finalQty * future + model.cash
@@ -575,7 +632,7 @@ export function PreEarningsPage() {
     add('THÔNG SỐ', 'Giá trị')
     add('Số cổ phiếu', config.N)
     add('Giá vốn', config.C)
-    add('Giá hiện tại / giá dự kiến bán', config.P)
+    add('Giá bán dự kiến khi hạ tỷ trọng', config.P)
     add('Tổng danh mục', config.NAV || null)
     add('Tỷ lệ bán thực tế (%)', model.sEff * 100)
     add('Tỷ lệ cover (%)', config.cov * 100)
@@ -669,7 +726,7 @@ export function PreEarningsPage() {
   }
 
   return (
-    <>
+    <div className="pre-earnings-page">
       <PageHeader
         title={tx(locale, 'Mô phỏng trước BCTC', 'Pre-earnings simulator')}
         subtitle={tx(
@@ -702,33 +759,15 @@ export function PreEarningsPage() {
                 suffix={tx(locale, 'cp', 'shares')}
                 onChange={(value) => set('shares', value)}
               />
-              <div className="tool-grid-2">
-                <NumberField
-                  id="pe-cost"
-                  label={tx(locale, 'Giá vốn TB', 'Average cost')}
-                  value={inputs.cost}
-                  min={0}
-                  step={100}
-                  suffix="đ"
-                  onChange={(value) => set('cost', value)}
-                />
-                <NumberField
-                  id="pe-price"
-                  label={tx(locale, 'Giá hiện tại', 'Current price')}
-                  value={inputs.price}
-                  min={0}
-                  step={100}
-                  suffix="đ"
-                  onChange={(value) => set('price', value)}
-                />
-              </div>
-              <p className="tool-note">
-                {tx(
-                  locale,
-                  'Giá hiện tại cũng là giá dự kiến bán để hạ tỷ trọng. Các mức biến động sau BCTC được tính từ giá này.',
-                  'Current price is also the expected trim price. Post-earnings moves are measured from it.',
-                )}
-              </p>
+              <NumberField
+                id="pe-cost"
+                label={tx(locale, 'Giá vốn TB', 'Average cost')}
+                value={inputs.cost}
+                min={0}
+                step={100}
+                suffix="đ"
+                onChange={(value) => set('cost', value)}
+              />
               <NumberField
                 id="pe-nav"
                 label={tx(locale, 'Tổng giá trị danh mục', 'Total portfolio value')}
@@ -760,6 +799,20 @@ export function PreEarningsPage() {
                   fullWidth
                 />
               </Field>
+              <NumberField
+                id="pe-price"
+                label={tx(locale, 'Giá bán khi hạ tỷ trọng', 'Expected trim price')}
+                hint={tx(
+                  locale,
+                  'Dùng làm giá bán dự kiến và mốc tính biến động sau BCTC.',
+                  'Used as the expected trim price and the baseline for post-earnings moves.',
+                )}
+                value={inputs.price}
+                min={0}
+                step={100}
+                suffix="đ"
+                onChange={(value) => set('price', value)}
+              />
               {inputs.mode === 'weight' ? (
                 <NumberField
                   id="pe-target-weight"
@@ -808,16 +861,6 @@ export function PreEarningsPage() {
                 step={1}
                 display={plainPercent(inputs.coverPct, locale)}
                 onChange={(value) => set('coverPct', value)}
-              />
-              <NumberField
-                id="pe-max-loss"
-                label={tx(locale, 'Mức lỗ tối đa chấp nhận được', 'Maximum acceptable loss')}
-                hint={tx(locale, '0 = tắt gợi ý.', '0 disables the suggestion.')}
-                value={inputs.maxLoss}
-                min={0}
-                step={1_000_000}
-                suffix="đ"
-                onChange={(value) => set('maxLoss', value)}
               />
             </div>
           </Card>
@@ -927,24 +970,6 @@ export function PreEarningsPage() {
                 onChange={(value) => set('tPlus', value)}
               />
               <NumberField
-                id="pe-cash-rate"
-                label={tx(locale, 'Lãi suất tiền mặt', 'Cash interest rate')}
-                value={inputs.cashRatePct}
-                min={0}
-                step={0.1}
-                suffix={tx(locale, '%/năm', '%/yr')}
-                onChange={(value) => set('cashRatePct', value)}
-              />
-              <NumberField
-                id="pe-cash-days"
-                label={tx(locale, 'Số ngày giữ tiền mặt', 'Days holding cash')}
-                value={inputs.cashDays}
-                min={0}
-                step={1}
-                suffix={tx(locale, 'ngày', 'days')}
-                onChange={(value) => set('cashDays', value)}
-              />
-              <NumberField
                 id="pe-fill"
                 label={tx(locale, 'Khớp được khi kẹt giá', 'Fill rate when limit-locked')}
                 value={inputs.fillPct}
@@ -1008,12 +1033,6 @@ export function PreEarningsPage() {
                 value={<Delta value={roundTrip} locale={locale} />}
                 sub={`${tx(locale, 'Bán ròng', 'Net sell')} ${formatMoney(model.exitUnit, locale)} · ${tx(locale, 'mua ròng', 'net buy')} ${formatMoney(model.Pc * (1 + config.fee), locale)}`}
                 tone={roundTrip > 0 ? 'good' : roundTrip < 0 ? 'bad' : undefined}
-              />
-              <Tile
-                label={tx(locale, 'Lãi tiền mặt', 'Cash interest')}
-                value={<Delta value={model.carry} locale={locale} />}
-                sub={`${plainPercent(config.cashRate * 100, locale, 2)}/năm × ${config.cashDays} ${tx(locale, 'ngày', 'days')}`}
-                tone={model.carry > 0 ? 'good' : undefined}
               />
               <Tile
                 label={tx(locale, 'Giá vốn sau cover', 'Average cost after cover')}
@@ -1487,7 +1506,7 @@ export function PreEarningsPage() {
                   <tr>
                     <td>{tx(locale, 'Tiền mặt từ giao dịch', 'Cash from trades')}</td>
                     <td>0 đ</td>
-                    <td>{formatMoney(model.proceeds + model.carry, locale)}</td>
+                    <td>{formatMoney(model.proceeds, locale)}</td>
                     <td>{formatMoney(model.cash, locale)}</td>
                     <td>—</td>
                   </tr>
@@ -1564,7 +1583,6 @@ export function PreEarningsPage() {
                   <tr><td>{tx(locale, 'Phí và thuế khi bán', 'Sell fees and tax')}</td><td><Delta value={sellCost} locale={locale} /></td></tr>
                   <tr><td>{tx(locale, 'Phí khi mua lại', 'Buy-back fee')}</td><td><Delta value={buyFee} locale={locale} /></td></tr>
                   <tr><td>{tx(locale, 'Chênh giá cover so với giá sau BCTC', 'Cover price gap versus post price')}</td><td><Delta value={coverGap} locale={locale} /></td></tr>
-                  <tr><td>{tx(locale, 'Lãi tiền mặt trong thời gian chờ', 'Cash interest while waiting')}</td><td><Delta value={model.carry} locale={locale} /></td></tr>
                   <tr className="tot"><td>{tx(locale, 'Tổng lợi/hại so với giữ nguyên', 'Total difference versus holding')}</td><td><Delta value={reconTotal} locale={locale} /></td></tr>
                 </tbody>
               </table>
@@ -1611,9 +1629,21 @@ export function PreEarningsPage() {
             scenarioSet={scenarioSet}
             setInputs={setInputs}
             locale={locale}
+            maxLossField={
+              <NumberField
+                id="pe-max-loss"
+                label={tx(locale, 'Mức lỗ tối đa chấp nhận được', 'Maximum acceptable loss')}
+                hint={tx(locale, '0 = tắt gợi ý.', '0 disables the suggestion.')}
+                value={inputs.maxLoss}
+                min={0}
+                step={1_000_000}
+                suffix="đ"
+                onChange={(value) => set('maxLoss', value)}
+              />
+            }
           />
         </div>
       </div>
-    </>
+    </div>
   )
 }

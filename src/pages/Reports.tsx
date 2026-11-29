@@ -13,6 +13,7 @@ import {
   Card,
   ConfirmDialog,
   EmptyState,
+  Field,
   InlineNotice,
   PageHeader,
 } from '../components/ui'
@@ -165,7 +166,7 @@ export function ReportsPage() {
         title={t('Reports')}
         subtitle={t('Snapshots by date, allocation and the net-worth bridge.')}
         actions={
-          <>
+          <div className="report-header-actions">
             <Button variant="soft" icon="plus" onClick={openAdd}>
               {t('Add past period')}
             </Button>
@@ -182,7 +183,7 @@ export function ReportsPage() {
             <Button icon={currentSnapshot ? 'refresh' : 'check'} onClick={requestCapture}>
               {t(currentSnapshot ? 'Update current quarter' : 'Capture current quarter')}
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -195,7 +196,7 @@ export function ReportsPage() {
               'Capture your current assets for a specific date, save this quarter, or add past periods from your spreadsheet.',
             )}
             action={
-              <div className="empty-actions">
+              <div className="report-empty-actions">
                 <Button
                   variant="soft"
                   icon="calendar"
@@ -215,21 +216,21 @@ export function ReportsPage() {
         </Card>
       ) : (
         <>
-          <div className="period-tabs" role="tablist" aria-label={t('Period')}>
-            {sortedDesc.map((snapshot) => (
-              <button
-                key={snapshot.id}
-                type="button"
-                role="tab"
-                aria-selected={snapshot.period === selected?.period}
-                className={`period-tab ${
-                  snapshot.period === selected?.period ? 'is-active' : ''
-                }`.trim()}
-                onClick={() => setSelectedPeriod(snapshot.period)}
+          <div className="report-period-picker">
+            <Field label={t('Period')} htmlFor="report-period">
+              <select
+                id="report-period"
+                className="input"
+                value={selected?.period ?? ''}
+                onChange={(event) => setSelectedPeriod(event.target.value)}
               >
-                {snapshotLabel(snapshot.period, locale)}
-              </button>
-            ))}
+                {sortedDesc.map((snapshot) => (
+                  <option key={snapshot.id} value={snapshot.period}>
+                    {snapshotLabel(snapshot.period, locale)}
+                  </option>
+                ))}
+              </select>
+            </Field>
           </div>
 
           {selected && bridge && flows && (
@@ -374,7 +375,7 @@ export function ReportsPage() {
             <TrendChart snapshots={snapshots} />
           </Card>
 
-          <Card title={t('All snapshots')} padded={false}>
+          <Card title={t('All snapshots')} padded={false} className="report-snapshots">
             <div className="table-wrap">
               <table className="data-table">
                 <thead>

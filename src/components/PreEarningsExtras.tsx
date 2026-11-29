@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { Button, Card } from './ui'
 import {
   evalSold,
@@ -10,7 +10,7 @@ import {
   type ScenarioSet,
 } from '../domain/preEarnings'
 import type { Locale } from '../domain/types'
-import { formatMoney } from '../domain/money'
+import { formatMoney, formatNumber, parseSignedNumberInput } from '../domain/money'
 import { downloadBlob } from '../lib/download'
 
 const KEY = 'asset-ledger.preEarnings.v1'
@@ -154,8 +154,6 @@ function validInputs(value: unknown): Partial<PreEarningsInputs> | null {
     'taxPct',
     'bandPct',
     'tPlus',
-    'cashRatePct',
-    'cashDays',
     'fillPct',
     'lambda',
   ]
@@ -213,22 +211,62 @@ function MiniInput({
   label,
   type = 'number',
   id,
+  placeholder,
 }: {
   value: string | number
   onChange: (value: string) => void
   label: string
   type?: 'text' | 'number' | 'date'
   id?: string
+  placeholder?: string
 }) {
+  const [isEditing, setIsEditing] = useState(false)
+  const [draft, setDraft] = useState(() =>
+    typeof value === 'number' ? formatNumber(value, 'vi', 4) : '',
+  )
+
+  useEffect(() => {
+    if (type === 'number' && !isEditing) {
+      setDraft(typeof value === 'number' ? formatNumber(value, 'vi', 4) : '')
+    }
+  }, [isEditing, type, value])
+
   return (
     <input
       id={id}
       className="input tool-extra-input"
-      type={type}
+      type={type === 'number' ? 'text' : type}
       inputMode={type === 'number' ? 'decimal' : undefined}
-      value={value}
+      value={type === 'number' ? draft : value}
       aria-label={label}
-      onChange={(event) => onChange(event.target.value)}
+      placeholder={placeholder}
+      onChange={(event) => {
+        const next = event.target.value
+        if (type === 'number') {
+          const isAppending = draft !== '' && next.startsWith(draft) && next.length > draft.length
+          const stripped = next.replace(/\./g, '')
+          const directValue = parseSignedNumberInput(isAppending ? stripped : next)
+          const numericValue = directValue ?? parseSignedNumberInput(stripped)
+          const draftValue =
+            next === ''
+              ? ''
+              : next.endsWith('.') || next.endsWith(',')
+                ? next
+                : numericValue !== null && (isAppending || directValue === null)
+                  ? String(numericValue)
+                  : next
+          setDraft(draftValue)
+          onChange(isAppending || directValue === null ? stripped : next)
+        } else {
+          onChange(next)
+        }
+      }}
+      onFocus={
+        type === 'number'
+          ? () => setIsEditing(true)
+          : undefined
+      }
+      onBlur={type === 'number' ? () => setIsEditing(false) : undefined}
     />
   )
 }
@@ -240,6 +278,7 @@ export function PreEarningsExtras({
   scenarioSet,
   setInputs,
   locale,
+  maxLossField,
 }: {
   inputs: PreEarningsInputs
   config: PreEarningsConfig
@@ -247,6 +286,7 @@ export function PreEarningsExtras({
   scenarioSet: ScenarioSet
   setInputs: Dispatch<SetStateAction<PreEarningsInputs>>
   locale: Locale
+  maxLossField: ReactNode
 }) {
   const [plans, setPlans] = useState<Plan[]>(() => readArray(`${KEY}.plans`, isPlan).slice(0, 6))
   const [holdings, setHoldings] = useState<Holding[]>(() =>
@@ -432,9 +472,16 @@ export function PreEarningsExtras({
       current.map((holding) => {
         if (holding.id !== id) return holding
         if (field === 'ticker') return { ...holding, ticker: raw }
+        const value =
+          raw.trim() === ''
+            ? field === 'movePct'
+              ? null
+              : 0
+            : parseSignedNumberInput(raw)
+        if (value === null && field !== 'movePct') return holding
         return {
           ...holding,
-          [field]: raw.trim() === '' && field === 'movePct' ? null : Number(raw) || 0,
+          [field]: value,
         }
       }),
     )
@@ -733,25 +780,37 @@ export function PreEarningsExtras({
             </div>
           }
         >
-          <div className="tool-extra-toolbar">
-            <label className="tool-note" htmlFor="pre-earnings-ticker">{tx(locale, 'Mã cho nhật ký / dòng hiện tại', 'Ticker for journal / current row')}</label>
-            <MiniInput
-              id="pre-earnings-ticker"
-              type="text"
-              value={ticker}
-              label={tx(locale, 'Mã cổ phiếu', 'Ticker')}
-              onChange={setTicker}
-            />
-            <label className="tool-note" htmlFor="pre-earnings-shock">{tx(locale, 'Biến động chung (%)', 'Common move (%)')}</label>
-            <MiniInput
-              id="pre-earnings-shock"
-              value={commonMove}
-              label={tx(locale, 'Common move', 'Common move')}
-              onChange={(value) => setCommonMove(Number(value) || 0)}
-            />
+          <div className="tool-extra-toolbar tool-extra-toolbar--holdings">
+            <div className="tool-extra-control">
+              <label className="tool-note" htmlFor="pre-earnings-ticker">
+                {tx(locale, 'Mã cho nhật ký / dòng hiện tại', 'Ticker for journal / current row')}
+              </label>
+              <MiniInput
+                id="pre-earnings-ticker"
+                type="text"
+                value={ticker}
+                label={tx(locale, 'Mã cổ phiếu', 'Ticker')}
+                onChange={setTicker}
+              />
+            </div>
+            {maxLossField}
+            <div className="tool-extra-control">
+              <label className="tool-note" htmlFor="pre-earnings-shock">
+                {tx(locale, 'Biến động chung (%)', 'Common move (%)')}
+              </label>
+              <MiniInput
+                id="pre-earnings-shock"
+                value={commonMove}
+                label={tx(locale, 'Common move', 'Common move')}
+                onChange={(value) => {
+                  const parsed = value.trim() === '' ? 0 : parseSignedNumberInput(value)
+                  if (parsed !== null) setCommonMove(parsed)
+                }}
+              />
+            </div>
           </div>
           <div className="tool-table-wrap">
-            <table className="tool-table">
+            <table className="tool-table tool-holdings-table">
               <thead>
                 <tr>
                   <th>{tx(locale, 'Mã', 'Ticker')}</th>
@@ -856,10 +915,34 @@ export function PreEarningsExtras({
             </div>
           }
         >
-          <div className="tool-extra-toolbar">
-            <MiniInput type="text" value={ticker} label={tx(locale, 'Mã cổ phiếu', 'Ticker')} onChange={setTicker} />
-            <MiniInput type="date" value={journalDate} label={tx(locale, 'Ngày ghi nhận', 'Date')} onChange={setJournalDate} />
-            <MiniInput type="text" value={journalNote} label={tx(locale, 'Ghi chú', 'Note')} onChange={setJournalNote} />
+          <div className="tool-extra-toolbar tool-journal-toolbar">
+            <MiniInput
+              id="pre-earnings-journal-ticker"
+              type="text"
+              value={ticker}
+              label={tx(locale, 'Mã cổ phiếu', 'Ticker')}
+              placeholder={tx(locale, 'VD: FPT', 'e.g. FPT')}
+              onChange={setTicker}
+            />
+            <MiniInput
+              id="pre-earnings-journal-date"
+              type="date"
+              value={journalDate}
+              label={tx(locale, 'Ngày ghi nhận', 'Date')}
+              onChange={setJournalDate}
+            />
+            <MiniInput
+              id="pre-earnings-journal-note"
+              type="text"
+              value={journalNote}
+              label={tx(locale, 'Ghi chú', 'Note')}
+              placeholder={tx(
+                locale,
+                'VD: phản ứng sau BCTC',
+                'e.g. post-earnings reaction',
+              )}
+              onChange={setJournalNote}
+            />
             <Button onClick={addJournalEntry}>{tx(locale, 'Ghi kết quả hiện tại', 'Log current outcome')}</Button>
           </div>
           {logStats ? (

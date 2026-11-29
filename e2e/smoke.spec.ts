@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('first run, add an asset, and see it on the overview', async ({ page }) => {
+test('first run, add assets, and see the balance sheet hierarchy on overview', async ({ page }) => {
   await page.goto('/')
 
   await expect(page.getByRole('heading', { name: 'Your net worth, in one quiet place.' })).toBeVisible()
@@ -18,9 +18,47 @@ test('first run, add an asset, and see it on the overview', async ({ page }) => 
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.getByText('Salary account')).toBeVisible()
 
+  await page.getByRole('button', { name: 'Add asset' }).first().click()
+  await page.getByLabel('Name', { exact: true }).fill('Reserve account')
+  await page.getByLabel('Value', { exact: true }).fill('75000000')
+  await page.getByRole('button', { name: 'Save asset' }).click()
+
+  await page.getByRole('button', { name: 'Add asset' }).first().click()
+  await page.getByLabel('Name', { exact: true }).fill('Index fund')
+  await page.getByLabel('Group').selectOption('stocks')
+  await page.getByLabel('Quantity', { exact: true }).fill('10')
+  await page.getByLabel('Current price', { exact: true }).fill('5000000')
+  await page.getByRole('button', { name: 'Save asset' }).click()
+
   await page.getByRole('link', { name: 'Overview' }).click()
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
   await expect(page.getByText(/150,000,000/).first()).toBeVisible()
+
+  const balanceSheet = page.locator('.balance-sheet')
+  const balanceGroups = balanceSheet.locator('.balance-group')
+  await expect(balanceGroups).toHaveCount(2)
+  const groupTitleSize = await balanceGroups.first()
+    .locator('.balance-group-head')
+    .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))
+  const detailTitleSize = await balanceGroups.first()
+    .locator('.balance-item-main > strong')
+    .first()
+    .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))
+  expect(groupTitleSize).toBeGreaterThan(detailTitleSize)
+  await expect
+    .poll(() =>
+      balanceGroups.first()
+        .locator('.balance-item')
+        .first()
+        .evaluate((element) => getComputedStyle(element).borderBottomStyle),
+    )
+    .toBe('dotted')
+  await expect
+    .poll(() =>
+      balanceGroups.nth(1)
+        .evaluate((element) => getComputedStyle(element).borderTopStyle),
+    )
+    .toBe('solid')
 
   await page.reload()
   await expect(page.getByText(/150,000,000/).first()).toBeVisible()
@@ -66,8 +104,146 @@ test('records income and captures a quarterly snapshot', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Reports' }).click()
   await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible()
+
+  const headerActions = page.locator('.report-header-actions > .btn')
+  const emptyActions = page.locator('.report-empty-actions > .btn')
+  await expect(headerActions).toHaveCount(4)
+  await expect(emptyActions).toHaveCount(3)
+  const headerWidths = await headerActions.evaluateAll((buttons) =>
+    buttons.map((button) => Math.round(button.getBoundingClientRect().width)),
+  )
+  const emptyWidths = await emptyActions.evaluateAll((buttons) =>
+    buttons.map((button) => Math.round(button.getBoundingClientRect().width)),
+  )
+  expect(new Set(headerWidths).size).toBe(1)
+  expect(new Set(emptyWidths).size).toBe(1)
+
+  if ((await page.evaluate(() => window.innerWidth)) > 700) {
+    const headerRows = await headerActions.evaluateAll((buttons) =>
+      buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
+    )
+    const emptyRows = await emptyActions.evaluateAll((buttons) =>
+      buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
+    )
+    expect(new Set(headerRows).size).toBe(1)
+    expect(new Set(emptyRows).size).toBe(1)
+  }
+
   await page.getByRole('button', { name: 'Capture current quarter' }).first().click()
-  await expect(page.getByText(/Q\d \d{4}/).first()).toBeVisible()
+  const periodPicker = page.getByRole('combobox', { name: 'Period' })
+  await expect(periodPicker).toHaveValue(/^\d{4}-Q\d$/)
+  const capturedPeriod = await periodPicker.inputValue()
+  const periodLabel = page.locator('label[for="report-period"]')
+  const bridgeTitle = page.getByRole('heading', { name: 'Net worth bridge' })
+  const [periodLabelFont, bridgeTitleFont] = await Promise.all([
+    periodLabel.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return [style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing]
+    }),
+    bridgeTitle.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return [style.fontFamily, style.fontSize, style.fontWeight, style.letterSpacing]
+    }),
+  ])
+  expect(periodLabelFont).toEqual(bridgeTitleFont)
+  const [periodLabelCenter, periodPickerCenter] = await Promise.all([
+    periodLabel.evaluate((element) => {
+      const rect = element.getBoundingClientRect()
+      return rect.top + rect.height / 2
+    }),
+    periodPicker.evaluate((element) => {
+      const rect = element.getBoundingClientRect()
+      return rect.top + rect.height / 2
+    }),
+  ])
+  expect(Math.abs(periodLabelCenter - periodPickerCenter)).toBeLessThan(1)
+
+  const previousYear = Number(capturedPeriod.slice(0, 4)) - 1
+  for (const quarter of [1, 2, 3]) {
+    await page.getByRole('button', { name: 'Add past period' }).click()
+    await page.getByLabel('Year').selectOption(String(previousYear))
+    await page.getByLabel('Quarter').selectOption(String(quarter))
+    await page.getByLabel('Cash', { exact: true }).fill(String(quarter * 10000000))
+    await page.getByRole('button', { name: 'Save snapshot' }).click()
+    await expect(periodPicker.locator('option')).toHaveCount(quarter + 1)
+  }
+
+  await expect(periodPicker).toHaveValue(`${previousYear}-Q3`)
+  const capturedLabel = await periodPicker
+    .locator(`option[value="${capturedPeriod}"]`)
+    .textContent()
+  if (capturedLabel === null) throw new Error('Captured period option is missing')
+  await periodPicker.selectOption(capturedPeriod)
+  await expect(page.locator('.report-total .eyebrow')).toHaveText(capturedLabel.trim())
+  const historyCard = page.locator('.report-snapshots')
+  const historyTitle = historyCard.getByRole('heading', { name: 'All snapshots' })
+  const [historyCardBox, historyTitleBox] = await Promise.all([
+    historyCard.boundingBox(),
+    historyTitle.boundingBox(),
+  ])
+  if (!historyCardBox || !historyTitleBox) throw new Error('Snapshot history title is not visible')
+  expect(historyTitleBox.x - historyCardBox.x).toBeGreaterThan(10)
+  expect(historyTitleBox.y - historyCardBox.y).toBeGreaterThan(10)
+
+  const axisLabels = page.locator('.trend-chart .chart-x-label')
+  await expect(axisLabels).toHaveCount(4)
+  await expect(axisLabels.nth(2)).toHaveText(`Q3 ${previousYear}`)
+  await expect(page.locator('.trend-chart .chart-axis-x')).toHaveCount(1)
+  await expect(page.locator('.trend-chart .chart-axis-y')).toHaveCount(1)
+  const valueAxisLabels = page.locator('.trend-chart .chart-y-label')
+  await expect(valueAxisLabels).toHaveCount(2)
+  await expect(valueAxisLabels.nth(1)).toHaveAttribute('text-anchor', 'end')
+  const yAxisPosition = Number(
+    await page.locator('.trend-chart .chart-axis-y').getAttribute('x1'),
+  )
+  const valueLabelPosition = Number(await valueAxisLabels.nth(1).getAttribute('x'))
+  expect(valueLabelPosition).toBeLessThan(yAxisPosition)
+  const [bottomValueLabelRight, finalDateLabelLeft] = await Promise.all([
+    valueAxisLabels.nth(1).evaluate((element) => element.getBoundingClientRect().right),
+    axisLabels.last().evaluate((element) => element.getBoundingClientRect().left),
+  ])
+  expect(bottomValueLabelRight).toBeLessThan(finalDateLabelLeft)
+
+  const dateLabelSize = await axisLabels.first().evaluate(
+    (element) => Number.parseFloat(getComputedStyle(element).fontSize),
+  )
+  const valueLabelSize = await page
+    .locator('.trend-chart .chart-label:not(.chart-x-label)')
+    .first()
+    .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))
+  expect(dateLabelSize).toBe(valueLabelSize)
+  expect(dateLabelSize).toBeLessThan(9)
+  const chartLineWidth = await page
+    .locator('.trend-chart .chart-line')
+    .evaluate((element) => Number.parseFloat(getComputedStyle(element).strokeWidth))
+  expect(chartLineWidth).toBeLessThan(2.5)
+
+  const thirdPeriodPoint = page.locator('.trend-chart .chart-hit-area').nth(2)
+  await thirdPeriodPoint.click()
+  await expect(thirdPeriodPoint).toHaveAttribute('aria-pressed', 'true')
+  const pointFocusStyle = await thirdPeriodPoint.evaluate((element) => {
+    const style = getComputedStyle(element)
+    return { outline: style.outlineStyle, stroke: style.stroke }
+  })
+  expect(pointFocusStyle).toEqual({ outline: 'none', stroke: 'none' })
+  const trendTooltip = page.locator('.trend-tooltip')
+  await expect(trendTooltip).toBeVisible()
+  await expect(trendTooltip).toContainText(`Q3 ${previousYear}`)
+  await expect(trendTooltip).toContainText('Total assets')
+  await expect(trendTooltip).toContainText('Cash')
+  await expect(trendTooltip).toContainText('Change')
+  const [chartBox, summaryBox] = await Promise.all([
+    page.locator('.trend-chart svg').boundingBox(),
+    trendTooltip.boundingBox(),
+  ])
+  if (!chartBox || !summaryBox) throw new Error('Trend chart summary is not visible')
+  if ((await page.evaluate(() => window.innerWidth)) > 700) {
+    expect(summaryBox.x).toBeGreaterThanOrEqual(chartBox.x + chartBox.width)
+  } else {
+    expect(summaryBox.y).toBeGreaterThanOrEqual(chartBox.y + chartBox.height)
+  }
+  await page.mouse.move(0, 0)
+  await expect(trendTooltip).toContainText(`Q3 ${previousYear}`)
 })
 
 test('opens the pre-earnings simulator from Tools', async ({ page }) => {
@@ -78,7 +254,232 @@ test('opens the pre-earnings simulator from Tools', async ({ page }) => {
   await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
   await expect(page.getByRole('heading', { name: 'Pre-earnings simulator' })).toBeVisible()
   await expect(page.getByText(/3,000 shares/).first()).toBeVisible()
+  const expectedTrimPrice = page.getByLabel('Expected trim price')
+  await expect(expectedTrimPrice).toBeVisible()
+  const fieldCardTitle = await expectedTrimPrice.evaluate(
+    (input) => input.closest('section.card')?.querySelector('.card-title')?.textContent,
+  )
+  expect(fieldCardTitle).toBe('2. Trim plan')
+  await expect(page.locator('#pe-cash-rate, #pe-cash-days')).toHaveCount(0)
+  await expect(page.getByText(/cash interest/i)).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Break-even' })).toBeVisible()
+})
+
+test('keeps post-earnings result values on one line', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+
+  const values = page.locator('.pre-earnings-page .tool-tiles .tool-tile .v')
+  await expect(page.getByRole('heading', { name: 'Post-earnings result' })).toBeVisible()
+  await expect(values).not.toHaveCount(0)
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    const lineMetrics = await values.evaluateAll((elements) =>
+      elements.map((element) => ({
+        whiteSpace: getComputedStyle(element).whiteSpace,
+        clientHeight: element.clientHeight,
+        scrollHeight: element.scrollHeight,
+        clientWidth: element.clientWidth,
+        scrollWidth: element.scrollWidth,
+      })),
+    )
+
+    expect(lineMetrics.length).toBeGreaterThan(0)
+    for (const metric of lineMetrics) {
+      expect(metric.whiteSpace).toBe('nowrap')
+      expect(metric.scrollHeight).toBeLessThanOrEqual(metric.clientHeight + 1)
+      expect(metric.scrollWidth).toBeLessThanOrEqual(metric.clientWidth + 1)
+    }
+  }
+})
+
+test('adds journal input hints and widens the date field', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+
+  const journal = page.locator('#pre-earnings-journal')
+  await journal.scrollIntoViewIfNeeded()
+  await expect(journal.locator('#pre-earnings-journal-ticker')).toHaveAttribute(
+    'placeholder',
+    'e.g. FPT',
+  )
+  await expect(journal.locator('#pre-earnings-journal-note')).toHaveAttribute(
+    'placeholder',
+    'e.g. post-earnings reaction',
+  )
+
+  const dateInput = journal.locator('#pre-earnings-journal-date')
+  const dateBox = await dateInput.boundingBox()
+  expect(dateBox?.width).toBeGreaterThanOrEqual(170)
+})
+
+test('allows replacing a cleared number in the pre-earnings simulator', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+
+  const sharesInput = page.getByLabel('Shares held')
+  await sharesInput.click()
+  await sharesInput.press('End')
+  for (let index = 0; index < 10; index += 1) {
+    await sharesInput.press('Backspace')
+  }
+  await expect(sharesInput).toHaveValue('')
+  await sharesInput.press('Tab')
+  await expect(sharesInput).toHaveValue('')
+  await sharesInput.focus()
+  await sharesInput.pressSequentially('12345')
+
+  await expect(sharesInput).toHaveValue('12345')
+  await sharesInput.press('Tab')
+  await expect(sharesInput).toHaveValue('12.345')
+})
+
+test('keeps the pre-earnings page within the mobile viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+
+  const viewport = page.viewportSize()
+  const documentWidth = await page.locator('html').evaluate((element) => element.scrollWidth)
+
+  expect(viewport).not.toBeNull()
+  expect(documentWidth).toBeLessThanOrEqual(viewport?.width ?? 390)
+})
+
+test('places the maximum-loss input beside the current ticker on desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+
+  await page.locator('#pe-max-loss').scrollIntoViewIfNeeded()
+  const alignment = await page.evaluate(() => {
+    const ticker = document.querySelector('#pre-earnings-ticker')?.closest('.tool-extra-control')
+    const maxLoss = document.querySelector('#pe-max-loss')?.closest('.field')
+    const tickerInput = document.querySelector('#pre-earnings-ticker')
+    const maxLossInput = document.querySelector('#pe-max-loss')
+    const commonMoveInput = document.querySelector('#pre-earnings-shock')
+    if (!ticker || !maxLoss || !tickerInput || !maxLossInput || !commonMoveInput) return null
+
+    const tickerRect = ticker.getBoundingClientRect()
+    const maxLossRect = maxLoss.getBoundingClientRect()
+    const inputs = [tickerInput, maxLossInput, commonMoveInput].map((input) => {
+      const { width, height, y } = input.getBoundingClientRect()
+      return { width: Math.round(width), height: Math.round(height), y: Math.round(y) }
+    })
+    return {
+      horizontalOrder: maxLossRect.left > tickerRect.left,
+      verticalOverlap:
+        Math.min(tickerRect.bottom, maxLossRect.bottom) -
+        Math.max(tickerRect.top, maxLossRect.top),
+      inputs,
+    }
+  })
+
+  expect(alignment).not.toBeNull()
+  expect(alignment?.horizontalOrder).toBe(true)
+  expect(alignment?.verticalOverlap).toBeGreaterThan(0)
+  expect(new Set(alignment?.inputs.map(({ width }) => width)).size).toBe(1)
+  expect(new Set(alignment?.inputs.map(({ height }) => height)).size).toBe(1)
+  expect(new Set(alignment?.inputs.map(({ y }) => y)).size).toBe(1)
+})
+
+test('formats Pre-Earnings numbers and keeps action buttons the same size', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+
+  const sharesInput = page.locator('#pe-shares')
+  await expect(sharesInput).toHaveValue('10.000')
+  await sharesInput.click()
+  await sharesInput.press('End')
+  for (let index = 0; index < 10; index += 1) {
+    await sharesInput.press('Backspace')
+  }
+  await expect(sharesInput).toHaveValue('')
+  await sharesInput.pressSequentially('1000000')
+  await sharesInput.press('Tab')
+  await expect(sharesInput).toHaveValue('1.000.000')
+
+  await sharesInput.blur()
+  await sharesInput.focus()
+  await expect(sharesInput).toHaveValue('1.000.000')
+  await sharesInput.press('End')
+  await sharesInput.pressSequentially('0')
+  await expect(sharesInput).toHaveValue('10000000')
+  await sharesInput.press('Tab')
+  await expect(sharesInput).toHaveValue('10.000.000')
+
+  const maxLossInput = page.locator('#pe-max-loss')
+  await expect(maxLossInput).toHaveValue('10.000.000')
+  await maxLossInput.click()
+  await maxLossInput.evaluate((input: HTMLInputElement) => input.setSelectionRange(1, 2))
+  await maxLossInput.pressSequentially('5')
+  await maxLossInput.press('Tab')
+  await expect(maxLossInput).toHaveValue('15.000.000')
+
+  const pageButtonWidths = await page
+    .locator('.pre-earnings-page .page-actions > .btn')
+    .evaluateAll((buttons) =>
+      buttons.map((button) => Math.round(button.getBoundingClientRect().width)),
+    )
+  expect(new Set(pageButtonWidths).size).toBe(1)
+
+  const portfolio = page.locator('#pre-earnings-portfolio')
+  await portfolio.getByRole('button', { name: 'Add holding' }).click()
+  const holdingRow = portfolio.locator('table').first().locator('tbody tr').first()
+  const holdingShares = holdingRow.getByLabel('shares')
+  await holdingShares.click()
+  await holdingShares.press('End')
+  for (let index = 0; index < 10; index += 1) {
+    await holdingShares.press('Backspace')
+  }
+  await expect(holdingShares).toHaveValue('')
+  await holdingShares.pressSequentially('1000000')
+  await holdingShares.press('Tab')
+  await expect(holdingShares).toHaveValue('1.000.000')
+
+  await holdingShares.click()
+  await holdingShares.press('End')
+  await holdingShares.pressSequentially('0')
+  await holdingShares.press('Tab')
+  await expect(holdingShares).toHaveValue('10.000.000')
+
+  const holdingInputSizes = await holdingRow
+    .locator('.tool-extra-input')
+    .evaluateAll((inputs) =>
+      inputs.map((input) => {
+        const { width, height, y } = input.getBoundingClientRect()
+        return {
+          width: Math.round(width),
+          height: Math.round(height),
+          y: Math.round(y),
+        }
+      }),
+    )
+  expect(holdingInputSizes).toHaveLength(7)
+  expect(new Set(holdingInputSizes.map(({ width }) => width)).size).toBe(1)
+  expect(new Set(holdingInputSizes.map(({ height }) => height)).size).toBe(1)
+  expect(new Set(holdingInputSizes.map(({ y }) => y)).size).toBe(1)
+
+  const portfolioActionWidths = await portfolio
+    .locator('.card-actions > .tool-extra-actions > .btn')
+    .evaluateAll((buttons) =>
+      buttons.map((button) => Math.round(button.getBoundingClientRect().width)),
+    )
+  expect(new Set(portfolioActionWidths).size).toBe(1)
 })
 
 test('saves plans, records outcomes, and restores a simulator backup', async ({ page }) => {
