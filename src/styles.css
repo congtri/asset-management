@@ -15,6 +15,12 @@
   --gold-ink: #7c5a16;
   --danger: #b3402f;
   --danger-soft: #f8e7e3;
+  --up: var(--accent);
+  --up-strong: var(--accent-strong);
+  --up-soft: var(--accent-soft);
+  --down: var(--danger);
+  --down-strong: var(--danger);
+  --down-soft: var(--danger-soft);
   --info: #3f6fd1;
   --info-soft: #e7edfb;
   --info-ink: #2c4f9e;
@@ -523,6 +529,13 @@ a {
   font-size: 14px;
 }
 
+.balance-column-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
 .balance-group {
   padding-top: 14px;
 }
@@ -540,6 +553,13 @@ a {
 
 .balance-sheet .balance-group-head {
   font-size: 14px;
+}
+
+.balance-group-values {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
 }
 
 .balance-items {
@@ -587,18 +607,6 @@ a {
   overflow-wrap: anywhere;
 }
 
-.balance-item-value > small.pos {
-  color: var(--accent-strong);
-}
-
-.balance-item-value > small.neg {
-  color: var(--danger);
-}
-
-.balance-item-value > small.muted {
-  color: var(--muted);
-}
-
 .balance-item-value {
   align-items: flex-end;
   text-align: right;
@@ -608,6 +616,85 @@ a {
 .balance-item-value > .num {
   font-size: 12px;
   font-weight: 600;
+}
+
+/* Direction of travel: green above cost, red below cost. */
+
+.balance-item.is-up,
+.balance-item.is-down {
+  margin: 2px -9px;
+  padding: 9px;
+  border-bottom-color: transparent;
+  border-radius: 9px;
+}
+
+.balance-item.is-up {
+  background: color-mix(in srgb, var(--up-soft) 45%, transparent);
+  box-shadow: inset 3px 0 0 var(--up);
+}
+
+.balance-item.is-down {
+  background: color-mix(in srgb, var(--down-soft) 45%, transparent);
+  box-shadow: inset 3px 0 0 var(--down);
+}
+
+.balance-trend {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.balance-trend.is-up {
+  background: var(--up);
+}
+
+.balance-trend.is-down {
+  background: var(--down);
+}
+
+.balance-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px 2px 4px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.balance-delta svg {
+  flex: none;
+}
+
+.balance-delta.is-up {
+  color: var(--up-strong);
+  background: var(--up-soft);
+}
+
+.balance-delta.is-down {
+  color: var(--down-strong);
+  background: var(--down-soft);
+}
+
+.balance-delta.is-flat {
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.balance-delta.is-summary {
+  padding: 2px 8px 2px 5px;
+  font-size: 11px;
+}
+
+.balance-delta-pct {
+  font-weight: 500;
+  opacity: 0.8;
 }
 
 .balance-item-actions {
@@ -1565,6 +1652,10 @@ a {
 .trend-chart-segment:focus-visible {
   stroke: var(--ink);
   stroke-width: 1.5;
+}
+
+.trend-chart-segment:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .trend-chart-point-tooltip {

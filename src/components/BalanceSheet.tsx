@@ -1,9 +1,15 @@
 import { formatMoney, formatNumber, formatPercent } from '../domain/money'
-import { gainLossOf } from '../domain/performance'
+import {
+  gainLossOf,
+  realisableValue,
+  totalGainLoss,
+  type GainLoss,
+} from '../domain/performance'
 import type { Asset, AssetGroup, Liability, LiabilityTerm } from '../domain/types'
 import { GROUP_META } from '../domain/types'
 import { useI18n } from '../i18n'
 import { Badge, Card } from './ui'
+import { Icon } from './icons'
 import { Money } from './Money'
 
 const ASSET_SECTIONS: Array<{ label: string; groups: AssetGroup[] }> = [
@@ -16,6 +22,41 @@ const LIABILITY_TERMS: Array<{ term: LiabilityTerm; label: string }> = [
   { term: 'shortTerm', label: 'Short-term debt' },
   { term: 'longTerm', label: 'Long-term debt' },
 ]
+
+function trendOf(delta: number): 'is-up' | 'is-down' | 'is-flat' {
+  return delta > 0 ? 'is-up' : delta < 0 ? 'is-down' : 'is-flat'
+}
+
+/** A compact, colour-coded gain/loss badge with an arrow and percentage. */
+function GainPill({ gain, summary = false }: { gain: GainLoss; summary?: boolean }) {
+  const { t, locale } = useI18n()
+  const trend = trendOf(gain.delta)
+  const label = trend === 'is-up' ? t('Gain') : trend === 'is-down' ? t('Loss') : t('At cost')
+
+  return (
+    <span
+      className={`balance-delta ${trend}${summary ? ' is-summary' : ''}`}
+      title={t('Gain/loss versus cost')}
+      aria-label={`${label} ${formatMoney(Math.abs(gain.delta), locale)} ${formatPercent(
+        Math.abs(gain.percent),
+        locale,
+      )}`}
+    >
+      {trend !== 'is-flat' && (
+        <Icon
+          name={trend === 'is-up' ? 'arrowUpRight' : 'arrowDownRight'}
+          size={summary ? 12 : 11}
+        />
+      )}
+      <span className="balance-delta-amount">
+        {formatMoney(Math.abs(gain.delta), locale)}
+      </span>
+      <span className="balance-delta-pct">
+        {formatPercent(Math.abs(gain.percent), locale)}
+      </span>
+    </span>
+  )
+}
 
 export function BalanceSheet({
   assets,
@@ -32,6 +73,9 @@ export function BalanceSheet({
 }) {
   const { t, locale } = useI18n()
 
+  const gainOf = (asset: Asset) => gainLossOf(asset, realisableValue(asset))
+  const assetGain = totalGainLoss(assets)
+
   return (
     <Card
       className="balance-sheet"
@@ -42,7 +86,10 @@ export function BalanceSheet({
           <section className="balance-column">
             <header className="balance-column-head">
               <h3>{t('Assets')}</h3>
-              <strong className="num"><Money value={totalAssets} /></strong>
+              <div className="balance-column-total">
+                <strong className="num"><Money value={totalAssets} /></strong>
+                {assetGain && <GainPill gain={assetGain} summary />}
+              </div>
             </header>
             {ASSET_SECTIONS.map((section) => {
               const sectionAssets = assets.filter((asset) =>
@@ -53,22 +100,20 @@ export function BalanceSheet({
                 (sum, asset) => sum + Math.round(asset.value),
                 0,
               )
+              const sectionGain = totalGainLoss(sectionAssets)
               return (
                 <div className="balance-group" key={section.label}>
                   <header className="balance-group-head">
                     <span>{t(section.label)}</span>
-                    <strong className="num"><Money value={sectionTotal} /></strong>
+                    <span className="balance-group-values">
+                      {sectionGain && <GainPill gain={sectionGain} summary />}
+                      <strong className="num"><Money value={sectionTotal} /></strong>
+                    </span>
                   </header>
                   <ul className="balance-items">
                     {sectionAssets.map((asset) => {
-                      const gain = gainLossOf(
-                        asset,
-                        asset.priceKind === 'gold' &&
-                          asset.shopBuyPrice !== undefined &&
-                          asset.quantity !== undefined
-                          ? asset.quantity * asset.shopBuyPrice
-                          : undefined,
-                      )
+                      const gain = gainOf(asset)
+                      const trend = gain ? trendOf(gain.delta) : null
                       const detail = [
                         t(GROUP_META[asset.group].label),
                         asset.quantity !== undefined
@@ -77,28 +122,25 @@ export function BalanceSheet({
                         asset.note,
                       ].filter(Boolean).join(' · ')
                       return (
-                        <li className="balance-item" key={asset.id}>
+                        <li
+                          className={`balance-item${trend ? ` ${trend}` : ''}`}
+                          key={asset.id}
+                        >
                           <div className="balance-item-main">
-                            <strong>{asset.name}</strong>
+                            <strong>
+                              {trend && trend !== 'is-flat' && (
+                                <span
+                                  className={`balance-trend ${trend}`}
+                                  aria-hidden="true"
+                                />
+                              )}
+                              {asset.name}
+                            </strong>
                             <small>{detail}</small>
                           </div>
                           <div className="balance-item-value">
                             <Money value={asset.value} />
-                            {gain && (
-                              <small
-                                className={
-                                  gain.delta > 0
-                                    ? 'pos'
-                                    : gain.delta < 0
-                                      ? 'neg'
-                                      : 'muted'
-                                }
-                              >
-                                {formatMoney(gain.delta, locale, { signed: true })}
-                                {' · '}
-                                {formatPercent(gain.percent, locale)}
-                              </small>
-                            )}
+                            {gain && <GainPill gain={gain} />}
                           </div>
                         </li>
                       )

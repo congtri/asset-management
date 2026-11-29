@@ -65,3 +65,33 @@ export function realisableValue(
   }
   return undefined
 }
+
+export type GainSummary = GainLoss
+
+type GainAsset = Pick<
+  Asset,
+  'quantity' | 'buyPrice' | 'buyTotal' | 'value' | 'priceKind' | 'shopBuyPrice'
+>
+
+/**
+ * Adds up the gain or loss of several holdings. Gold is valued at the shop
+ * buy-in price, matching the per-asset calculation. Holdings without a cost
+ * basis are skipped, so a section with no comparable assets returns null.
+ */
+export function totalGainLoss(assets: GainAsset[]): GainSummary | null {
+  let cost = 0
+  let current = 0
+  let counted = 0
+
+  for (const asset of assets) {
+    const gain = gainLossOf(asset, realisableValue(asset))
+    if (!gain) continue
+    cost += gain.cost
+    current += gain.current
+    counted += 1
+  }
+
+  if (counted === 0 || cost <= 0) return null
+  const delta = current - cost
+  return { cost, current, delta, percent: delta / cost }
+}

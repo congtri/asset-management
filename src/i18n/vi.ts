@@ -225,6 +225,10 @@ export const vi: Record<string, string> = {
   'Could not fetch gold prices. Try again.':
     'Không lấy được giá vàng. Vui lòng thử lại.',
   'Gain/loss uses the shop buy-in price.': 'Lãi/lỗ được tính theo giá cửa hàng mua vào.',
+  Gain: 'Lãi',
+  Loss: 'Lỗ',
+  'At cost': 'Ngang giá vốn',
+  'Gain/loss versus cost': 'Lãi/lỗ so với giá vốn',
   Cost: 'Giá vốn',
   'Enter a total amount greater than zero.': 'Nhập tổng tiền lớn hơn 0.',
   'Shop buy-in is what you receive when you sell. Shop sell-out is what the shop charges. Gain/loss always uses buy-in.':
