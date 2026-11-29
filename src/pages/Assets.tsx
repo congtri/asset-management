@@ -407,7 +407,7 @@ export function AssetsPage() {
 
           <p className="page-note">
             {t(
-              'Gold prices come from vang.today. Stock prices come from DNSE through Netlify. The app shows shop buy-in and sell-out prices; the valuation basis can be changed in',
+              'Gold prices come from vang.today. Stock prices come from DNSE through a same-origin hosting function. The app shows shop buy-in and sell-out prices; the valuation basis can be changed in',
             )}{' '}
             <Link className="text-link" to="/settings">
               {t('Settings')}

@@ -191,8 +191,8 @@ export const vi: Record<string, string> = {
     'Đã cập nhật {count} mức giá. Không lấy được một số giá trực tuyến nên đã dùng giá mẫu.',
   'Updated {count} prices. Demo prices used for {symbols}.':
     'Đã cập nhật {count} mức giá. Đã dùng giá mẫu cho {symbols}.',
-  'Gold prices come from vang.today. Stock prices come from DNSE through Netlify. The app shows shop buy-in and sell-out prices; the valuation basis can be changed in':
-    'Giá vàng lấy từ vang.today; giá cổ phiếu lấy từ DNSE qua Netlify. Ứng dụng hiển thị giá cửa hàng mua vào và bán ra. Bạn có thể đổi cách định giá trong',
+  'Gold prices come from vang.today. Stock prices come from DNSE through a same-origin hosting function. The app shows shop buy-in and sell-out prices; the valuation basis can be changed in':
+    'Giá vàng lấy từ vang.today; giá cổ phiếu lấy từ DNSE qua API cùng máy chủ. Ứng dụng hiển thị giá cửa hàng mua vào và bán ra. Bạn có thể đổi cách định giá trong',
   'See quarterly reports': 'Xem báo cáo quý',
   'Edit asset': 'Sửa tài sản',
   'Track quantity and unit price': 'Theo dõi số lượng và đơn giá',

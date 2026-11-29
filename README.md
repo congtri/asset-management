@@ -75,6 +75,8 @@ server rewrite rules.
 | `npm run e2e` | Playwright smoke tests (desktop + mobile viewports) |
 | `npm run dev:cloudflare` | Build and run Pages Functions locally with Wrangler |
 | `npm run deploy:cloudflare` | Build and deploy to Cloudflare Pages with Wrangler |
+| `npm run dev:cloudflare:worker` | Build and run the Cloudflare Worker with static assets locally |
+| `npm run deploy:cloudflare:worker` | Build and deploy the Cloudflare Worker with static assets |
 | `npm run dev:netlify` | Run Vite and Netlify Functions together |
 | `npm run deploy:netlify` | Build and deploy to Netlify production |
 | `npm run icons` | Regenerate PNG icons and the favicon from the script |
@@ -113,6 +115,17 @@ For local development with Pages Functions, run `npm run dev:cloudflare`. Wrangl
 to install its CLI the first time and asks for the Cloudflare project on first deployment. The app
 stores user data in browser storage, so data on another domain or localhost does not move
 automatically; export a backup before changing hosts, then restore it on the new site.
+
+## Deploy on Cloudflare Workers
+
+For a `workers.dev` deployment, `wrangler.jsonc` configures a Worker to serve the built `dist/`
+assets and route `/api/stock` through the DNSE proxy. In Cloudflare Workers Builds, use the
+repository root, `npm run build` as the build command, and `npx wrangler deploy` as the deploy
+command. From a local checkout, run `npm run deploy:cloudflare:worker`. Use
+`npm run dev:cloudflare:worker` to test the Worker locally.
+
+The Worker and Pages share the same quote handler, so stock values stay on the hosting function
+and asset data remains in browser storage.
 
 ## Deploy on Netlify
 
