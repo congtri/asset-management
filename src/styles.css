@@ -3621,6 +3621,10 @@ select.input {
   padding: 18px 20px 0;
 }
 
+.portfolio-exposure-card > .card-head {
+  padding: 18px 20px 0;
+}
+
 .trade-history-table {
   min-width: 1180px;
 }
