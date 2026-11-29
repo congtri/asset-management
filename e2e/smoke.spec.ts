@@ -1,5 +1,27 @@
 import { expect, test } from '@playwright/test'
 
+test('disables page zoom only in standalone mode', async ({ page }) => {
+  await page.goto('/')
+
+  const viewport = page.locator('meta[name="viewport"]')
+  await expect(viewport).not.toHaveAttribute('content', /maximum-scale|user-scalable/)
+
+  await page.addInitScript(() => {
+    const originalMatchMedia = window.matchMedia.bind(window)
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) =>
+        query === '(display-mode: standalone)'
+          ? { matches: true }
+          : originalMatchMedia(query),
+    })
+  })
+  await page.reload()
+
+  await expect(viewport).toHaveAttribute('content', /maximum-scale=1\.0/)
+  await expect(viewport).toHaveAttribute('content', /user-scalable=no/)
+})
+
 test('first run, add assets, and see the balance sheet hierarchy on overview', async ({ page }) => {
   await page.goto('/')
 

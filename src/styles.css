@@ -2521,33 +2521,84 @@ select.input {
   .tabbar {
     display: flex;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
     z-index: 40;
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(12px);
-    border-top: 1px solid var(--line);
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+    border-radius: 24px;
+    background: color-mix(in srgb, var(--surface) 76%, transparent);
+    box-shadow:
+      0 10px 28px rgba(15, 25, 20, 0.16),
+      inset 0 1px 0 color-mix(in srgb, var(--surface) 92%, white);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    padding: 7px;
+  }
+
+  .tabbar::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    left: 12%;
+    right: 12%;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--surface) 90%, white),
+      transparent
+    );
+    pointer-events: none;
   }
 
   .tab {
+    position: relative;
+    z-index: 1;
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 3px;
     padding: 5px 2px;
-    border-radius: 9px;
+    border: 1px solid transparent;
+    border-radius: 17px;
     text-decoration: none;
     color: var(--muted);
     font-size: 10px;
     font-weight: 500;
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      color 0.18s ease,
+      transform 0.18s ease;
+  }
+
+  .tab svg {
+    flex: none;
+  }
+
+  .tab span {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
   }
 
   .tab.is-active {
     color: var(--accent-strong);
-    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 18%, transparent);
+    background: color-mix(in srgb, var(--accent-soft) 84%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 78%, white);
+  }
+
+  .tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
 
   .hero-foot {
