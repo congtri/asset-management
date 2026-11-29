@@ -127,9 +127,12 @@ export interface EncryptionSettings {
   verifier: string
 }
 
+export type ThemeMode = 'system' | 'light' | 'dark'
+
 export interface Settings {
   id: 'app'
   goldBasis: 'buyBack' | 'market'
+  themeMode: ThemeMode
   onboardingComplete: boolean
   encryption: EncryptionSettings | null
   lastBackupAt?: string
@@ -140,6 +143,7 @@ export interface Settings {
 
 export interface BackupPreferences {
   goldBasis: Settings['goldBasis']
+  themeMode: ThemeMode
 }
 
 export interface BackupData {

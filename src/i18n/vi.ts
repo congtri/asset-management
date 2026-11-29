@@ -342,8 +342,14 @@ export const vi: Record<string, string> = {
   'Preferences, backups, encryption and local data.':
     'Quản lý tùy chọn, sao lưu, mã hóa và dữ liệu trên thiết bị.',
   Preferences: 'Tùy chọn',
-  'Language and valuation': 'Ngôn ngữ và định giá',
+  'Language, theme and valuation': 'Ngôn ngữ, giao diện và định giá',
   'Stored on this device.': 'Được lưu trên thiết bị này.',
+  Theme: 'Giao diện',
+  'Choose light, dark or follow your system setting.':
+    'Chọn giao diện sáng, tối hoặc theo cài đặt hệ thống.',
+  System: 'Hệ thống',
+  Light: 'Sáng',
+  Dark: 'Tối',
   'Gold valuation basis': 'Cách định giá vàng',
   'Buy-back is what a shop pays you. Market is the selling price.':
     'Giá thu mua là giá cửa hàng trả cho bạn. Giá thị trường là giá bán ra.',
@@ -421,6 +427,7 @@ export const vi: Record<string, string> = {
   'Delete everything': 'Xóa tất cả',
   'All data deleted.': 'Đã xóa toàn bộ dữ liệu.',
   'Gold basis updated': 'Đã cập nhật cách định giá vàng',
+  'Theme updated': 'Đã cập nhật giao diện',
   'Backup saved as {name}': 'Đã lưu bản sao lưu: {name}',
   'Backup downloaded as {name}': 'Đã tải bản sao lưu: {name}',
   'Pruned {count} old backups': 'Đã dọn {count} bản sao lưu cũ',

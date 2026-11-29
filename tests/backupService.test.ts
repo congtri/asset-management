@@ -48,7 +48,7 @@ const incoming = (name = 'Restored cash'): BackupData => ({
   activities: [],
   snapshots: [],
   quotes: [],
-  preferences: { goldBasis: 'market' },
+  preferences: { goldBasis: 'market', themeMode: 'dark' },
 })
 
 const errorCode = async (promise: Promise<unknown>): Promise<string> => {
@@ -184,6 +184,7 @@ describe('restoreBackup', () => {
     await restoreBackup({ text, folder: null, key: null, encryption: null, now })
     const settings = await db.settings.get('app')
     expect(settings?.goldBasis).toBe('market')
+    expect(settings?.themeMode).toBe('dark')
     expect(settings?.onboardingComplete).toBe(true)
     expect(settings?.lastRestoreAt).toBe(now.toISOString())
   })
@@ -240,6 +241,7 @@ describe('restoreBackup', () => {
     await db.settings.put({
       id: 'app',
       goldBasis: 'buyBack',
+      themeMode: 'system',
       onboardingComplete: true,
       encryption,
       createdAt: '2026-01-01T00:00:00.000Z',
@@ -278,6 +280,7 @@ describe('round trip', () => {
     await db.settings.put({
       id: 'app',
       goldBasis: 'buyBack',
+      themeMode: 'system',
       onboardingComplete: true,
       encryption: null,
       createdAt: '2026-01-01T00:00:00.000Z',

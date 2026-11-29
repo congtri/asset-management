@@ -81,7 +81,7 @@ const data: BackupData = {
     },
   ],
   quotes: [quote],
-  preferences: { goldBasis: 'buyBack' },
+  preferences: { goldBasis: 'buyBack', themeMode: 'system' },
 }
 
 const at = new Date('2026-03-31T08:09:10.000Z')
@@ -260,12 +260,22 @@ describe('envelopes', () => {
   it('normalizes unknown gold basis to buy-back', () => {
     const normalized = validateBackupData({ ...data, preferences: { goldBasis: 'weird' } })
     expect(normalized.preferences.goldBasis).toBe('buyBack')
+    expect(normalized.preferences.themeMode).toBe('system')
   })
 
   it('accepts market gold basis', () => {
     expect(
       validateBackupData({ ...data, preferences: { goldBasis: 'market' } }).preferences.goldBasis,
     ).toBe('market')
+  })
+
+  it('accepts a dark theme preference', () => {
+    expect(
+      validateBackupData({
+        ...data,
+        preferences: { goldBasis: 'market', themeMode: 'dark' },
+      }).preferences.themeMode,
+    ).toBe('dark')
   })
 
   it('accepts exact-date snapshots and rejects invalid calendar dates', () => {

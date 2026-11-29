@@ -69,6 +69,7 @@ describe('settings', () => {
     const settings = await ensureSettings(database)
     expect(settings.id).toBe(SETTINGS_ID)
     expect(settings.goldBasis).toBe('buyBack')
+    expect(settings.themeMode).toBe('system')
     expect(settings.onboardingComplete).toBe(false)
     expect(settings.encryption).toBeNull()
 
@@ -77,16 +78,29 @@ describe('settings', () => {
     expect(await database.settings.count()).toBe(1)
   })
 
+  it('adds the system theme to settings created before theme support', async () => {
+    const database = makeDatabase()
+    const settings = await ensureSettings(database)
+    Reflect.deleteProperty(settings, 'themeMode')
+    await database.settings.put(settings)
+
+    const migrated = await ensureSettings(database)
+
+    expect(migrated.themeMode).toBe('system')
+    expect((await database.settings.get(SETTINGS_ID))?.themeMode).toBe('system')
+  })
+
   it('merges patches and keeps the id', async () => {
     const database = makeDatabase()
     await ensureSettings(database)
     const updated = await updateSettings(
-      { onboardingComplete: true, goldBasis: 'market' },
+      { onboardingComplete: true, goldBasis: 'market', themeMode: 'dark' },
       database,
     )
     expect(updated.id).toBe(SETTINGS_ID)
     expect(updated.onboardingComplete).toBe(true)
     expect(updated.goldBasis).toBe('market')
+    expect(updated.themeMode).toBe('dark')
     expect(updated.createdAt).toBeTruthy()
     expect(updated.updatedAt).toBeTruthy()
   })
@@ -182,13 +196,14 @@ describe('backup data', () => {
     await database.assets.put(asset({ name: 'Wallet' }))
     await database.liabilities.put(liability())
     await database.quotes.put(quote)
-    await updateSettings({ goldBasis: 'market' }, database)
+    await updateSettings({ goldBasis: 'market', themeMode: 'light' }, database)
 
     const collected = await collectBackupData(database)
     expect(collected.assets[0]?.name).toBe('Wallet')
     expect(collected.liabilities).toHaveLength(1)
     expect(collected.quotes).toHaveLength(1)
     expect(collected.preferences.goldBasis).toBe('market')
+    expect(collected.preferences.themeMode).toBe('light')
     expect(collected.activities).toEqual([])
   })
 
@@ -202,7 +217,7 @@ describe('backup data', () => {
       activities: [],
       snapshots: [],
       quotes: [],
-      preferences: { goldBasis: 'buyBack' },
+      preferences: { goldBasis: 'buyBack', themeMode: 'system' },
     }
     await replaceAllData(incoming, database)
     const assets = await database.assets.toArray()

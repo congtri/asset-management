@@ -48,11 +48,23 @@ export const db = new AssetLedgerDB()
 
 export async function ensureSettings(database: AssetLedgerDB = db): Promise<Settings> {
   const existing = await database.settings.get(SETTINGS_ID)
-  if (existing) return existing
+  if (existing) {
+    if (
+      existing.themeMode === 'system' ||
+      existing.themeMode === 'light' ||
+      existing.themeMode === 'dark'
+    ) {
+      return existing
+    }
+    const migrated = { ...existing, themeMode: 'system' as const }
+    await database.settings.put(migrated)
+    return migrated
+  }
   const now = new Date().toISOString()
   const settings: Settings = {
     id: SETTINGS_ID,
     goldBasis: 'buyBack',
+    themeMode: 'system',
     onboardingComplete: false,
     encryption: null,
     createdAt: now,
@@ -122,7 +134,7 @@ export async function collectBackupData(database: AssetLedgerDB = db): Promise<B
     activities,
     snapshots,
     quotes,
-    preferences: { goldBasis: settings.goldBasis },
+    preferences: { goldBasis: settings.goldBasis, themeMode: settings.themeMode },
   }
 }
 

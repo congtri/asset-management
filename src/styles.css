@@ -26,7 +26,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     color-scheme: dark;
     --bg: #0d1310;
     --surface: #141c18;
@@ -49,6 +49,30 @@
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 36px rgba(0, 0, 0, 0.35);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0d1310;
+  --surface: #141c18;
+  --surface-2: #1b2621;
+  --ink: #e8f0ea;
+  --muted: #9aab9f;
+  --line: #26332c;
+  --accent: #5cc99d;
+  --accent-strong: #82dfb9;
+  --accent-soft: #16352a;
+  --on-accent: #082018;
+  --gold: #e0b45a;
+  --gold-soft: #3a2f14;
+  --gold-ink: #e8c877;
+  --danger: #e07a66;
+  --danger-soft: #3a1f1a;
+  --info: #7fa3ea;
+  --info-soft: #1c2a44;
+  --info-ink: #a8c2f5;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 36px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
 
 *,
@@ -1723,6 +1747,14 @@ a {
   max-width: 58ch;
 }
 
+.preferences-card .settings-row .segmented {
+  width: 300px;
+}
+
+.preferences-card .settings-row .segment {
+  flex: 1;
+}
+
 .settings-meta {
   display: flex;
   gap: 16px;
@@ -2853,8 +2885,17 @@ select.input {
     align-self: stretch;
   }
 
+  .preferences-card .settings-row .segmented {
+    width: 100%;
+  }
+
   .settings-row .segmented .segment {
     flex: 1;
+  }
+
+  .backup-action {
+    width: 100%;
+    flex: 1 1 100%;
   }
 
   .asset-row {

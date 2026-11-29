@@ -123,6 +123,7 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
   await updateSettings({
     onboardingComplete: true,
     goldBasis: data.preferences.goldBasis,
+    themeMode: data.preferences.themeMode,
     lastRestoreAt: (options.now ?? new Date()).toISOString(),
     ...(adoptedEncryption ? { encryption: adoptedEncryption } : {}),
   })

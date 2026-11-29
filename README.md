@@ -37,8 +37,8 @@ choose. Small hosting functions proxy stock quotes; they do not receive asset re
   is never stored. Encrypted backups use the app's salt and an in-memory key.
 - **English and Vietnamese.** The choice is stored on the device and defaults to the browser
   language.
-- **Installable PWA.** Works offline after the first load. Light and dark themes, responsive
-  desktop sidebar and mobile tab bar.
+- **Installable PWA.** Works offline after the first load. Choose a light or dark theme, or follow
+  the system setting; responsive desktop sidebar and mobile tab bar.
 
 ## Documentation
 

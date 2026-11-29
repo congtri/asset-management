@@ -217,6 +217,10 @@ export function validateBackupData(value: unknown): BackupData {
     quotes: strictArray(value.quotes, isQuote),
     preferences: {
       goldBasis: preferences.goldBasis === 'market' ? 'market' : 'buyBack',
+      themeMode:
+        preferences.themeMode === 'light' || preferences.themeMode === 'dark'
+          ? preferences.themeMode
+          : 'system',
     },
   }
 }

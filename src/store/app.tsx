@@ -54,6 +54,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = settings?.themeMode ?? 'system'
+  }, [settings?.themeMode])
+
   const saveSettings = useCallback(
     async (patch: Partial<Omit<Settings, 'id' | 'createdAt'>>) => {
       const next = await persistSettings(patch)

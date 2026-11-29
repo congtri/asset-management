@@ -20,6 +20,7 @@ import {
   saveBackupHandle,
 } from '../db/db'
 import { formatDateTime } from '../domain/periods'
+import type { ThemeMode } from '../domain/types'
 import { useI18n } from '../i18n'
 import { createBackup, inspectBackup, restoreBackup } from '../lib/backupService'
 import { backupErrorMessage } from '../lib/errors'
@@ -358,6 +359,11 @@ export function SettingsPage() {
     showToast(t('Gold basis updated'))
   }
 
+  const changeTheme = async (value: ThemeMode) => {
+    await saveSettings({ themeMode: value })
+    showToast(t('Theme updated'))
+  }
+
   const permissionLabel =
     permission === 'granted'
       ? t('Granted')
@@ -373,7 +379,11 @@ export function SettingsPage() {
       />
 
       <div className="settings-stack">
-        <Card title={t('Preferences')} subtitle={t('Language and valuation')}>
+        <Card
+          title={t('Preferences')}
+          subtitle={t('Language, theme and valuation')}
+          className="preferences-card"
+        >
           <div className="settings-row">
             <div>
               <strong>{t('Language')}</strong>
@@ -387,6 +397,23 @@ export function SettingsPage() {
               ]}
               onChange={setLocale}
               ariaLabel={t('Language')}
+            />
+          </div>
+
+          <div className="settings-row">
+            <div>
+              <strong>{t('Theme')}</strong>
+              <p className="muted small">{t('Choose light, dark or follow your system setting.')}</p>
+            </div>
+            <Segmented
+              value={settings?.themeMode ?? 'system'}
+              options={[
+                { value: 'system', label: t('System') },
+                { value: 'light', label: t('Light') },
+                { value: 'dark', label: t('Dark') },
+              ]}
+              onChange={(value) => void changeTheme(value)}
+              ariaLabel={t('Theme')}
             />
           </div>
 
@@ -468,13 +495,28 @@ export function SettingsPage() {
           </div>
 
           <div className="button-row">
-            <Button icon="download" onClick={() => void runBackup()} loading={backupBusy}>
+            <Button
+              className="backup-action"
+              icon="download"
+              onClick={() => void runBackup()}
+              loading={backupBusy}
+            >
               {t('Back up now')}
             </Button>
-            <Button variant="soft" icon="shield" onClick={() => setPinnedOpen(true)}>
+            <Button
+              className="backup-action"
+              variant="soft"
+              icon="shield"
+              onClick={() => setPinnedOpen(true)}
+            >
               {t('Create pinned backup')}
             </Button>
-            <Button variant="soft" icon="upload" onClick={() => fileInputRef.current?.click()}>
+            <Button
+              className="backup-action"
+              variant="soft"
+              icon="upload"
+              onClick={() => fileInputRef.current?.click()}
+            >
               {t('Restore from file')}
             </Button>
             {folder && (
