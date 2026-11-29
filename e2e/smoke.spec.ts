@@ -86,6 +86,42 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
   await expect(page.getByText(/150,000,000/).first()).toBeVisible()
 })
 
+test('colours balance-sheet holdings by gain and loss', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Add my first asset' }).click()
+
+  const addStock = async (name: string, price: string) => {
+    await page.getByRole('button', { name: 'Add asset' }).first().click()
+    await page.getByLabel('Name', { exact: true }).fill(name)
+    await page.getByLabel('Group').selectOption('stocks')
+    await page.getByLabel('Quantity', { exact: true }).fill('100')
+    await page.getByLabel('Current price', { exact: true }).fill(price)
+    await page.getByLabel('Buy price', { exact: true }).fill('30000')
+    await page.getByRole('button', { name: 'Save asset' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+  }
+
+  await addStock('Gainer', '40000')
+  await addStock('Loser', '20000')
+
+  await page.getByRole('link', { name: 'Overview' }).click()
+  const sheet = page.locator('.balance-sheet')
+  const winner = sheet.locator('.balance-item.is-up')
+  const loser = sheet.locator('.balance-item.is-down')
+
+  await expect(winner).toHaveCount(1)
+  await expect(loser).toHaveCount(1)
+  await expect(winner.locator('.balance-delta')).toContainText('33.3%')
+  await expect(loser.locator('.balance-delta')).toContainText('33.3%')
+  await expect(sheet.locator('.balance-group-values .balance-delta')).toHaveCount(1)
+
+  const [upColor, downColor] = await Promise.all([
+    winner.locator('.balance-delta').evaluate((element) => getComputedStyle(element).color),
+    loser.locator('.balance-delta').evaluate((element) => getComputedStyle(element).color),
+  ])
+  expect(upColor).not.toBe(downColor)
+})
+
 test('switches to Vietnamese and remembers the choice', async ({ page }) => {
   await page.goto('/')
 
@@ -211,17 +247,17 @@ test('records income and captures a quarterly snapshot', async ({ page }) => {
   await expect(axisLabels).toHaveCount(4)
   await expect(axisLabels.nth(2)).toHaveText(`Q3 ${previousYear}`)
   await expect(page.locator('.trend-chart .chart-axis-x')).toHaveCount(1)
-  await expect(page.locator('.trend-chart .chart-axis-y')).toHaveCount(1)
   const valueAxisLabels = page.locator('.trend-chart .chart-y-label')
-  await expect(valueAxisLabels).toHaveCount(2)
-  await expect(valueAxisLabels.nth(1)).toHaveAttribute('text-anchor', 'end')
-  const yAxisPosition = Number(
-    await page.locator('.trend-chart .chart-axis-y').getAttribute('x1'),
+  await expect(valueAxisLabels).toHaveCount(3)
+  await expect(valueAxisLabels.first()).toHaveAttribute('text-anchor', 'end')
+  await expect(valueAxisLabels.last()).toHaveAttribute('text-anchor', 'end')
+  const xAxisStart = Number(
+    await page.locator('.trend-chart .chart-axis-x').getAttribute('x1'),
   )
-  const valueLabelPosition = Number(await valueAxisLabels.nth(1).getAttribute('x'))
-  expect(valueLabelPosition).toBeLessThan(yAxisPosition)
+  const valueLabelPosition = Number(await valueAxisLabels.first().getAttribute('x'))
+  expect(valueLabelPosition).toBeLessThan(xAxisStart)
   const [bottomValueLabelRight, finalDateLabelLeft] = await Promise.all([
-    valueAxisLabels.nth(1).evaluate((element) => element.getBoundingClientRect().right),
+    valueAxisLabels.first().evaluate((element) => element.getBoundingClientRect().right),
     axisLabels.last().evaluate((element) => element.getBoundingClientRect().left),
   ])
   expect(bottomValueLabelRight).toBeLessThan(finalDateLabelLeft)
@@ -235,12 +271,9 @@ test('records income and captures a quarterly snapshot', async ({ page }) => {
     .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))
   expect(dateLabelSize).toBe(valueLabelSize)
   expect(dateLabelSize).toBeLessThan(9)
-  const chartLineWidth = await page
-    .locator('.trend-chart .chart-line')
-    .evaluate((element) => Number.parseFloat(getComputedStyle(element).strokeWidth))
-  expect(chartLineWidth).toBeLessThan(2.5)
 
-  const thirdPeriodPoint = page.locator('.trend-chart .chart-hit-area').nth(2)
+  const thirdColumn = page.locator('.trend-chart .trend-chart-column').nth(2)
+  const thirdPeriodPoint = thirdColumn.locator('.trend-chart-segment').first()
   await thirdPeriodPoint.click()
   await expect(thirdPeriodPoint).toHaveAttribute('aria-pressed', 'true')
   const pointFocusStyle = await thirdPeriodPoint.evaluate((element) => {
