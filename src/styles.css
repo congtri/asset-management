@@ -620,41 +620,6 @@ a {
 
 /* Direction of travel: green above cost, red below cost. */
 
-.balance-item.is-up,
-.balance-item.is-down {
-  margin: 2px -9px;
-  padding: 9px;
-  border-bottom-color: transparent;
-  border-radius: 9px;
-}
-
-.balance-item.is-up {
-  background: color-mix(in srgb, var(--up-soft) 45%, transparent);
-  box-shadow: inset 3px 0 0 var(--up);
-}
-
-.balance-item.is-down {
-  background: color-mix(in srgb, var(--down-soft) 45%, transparent);
-  box-shadow: inset 3px 0 0 var(--down);
-}
-
-.balance-trend {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-right: 6px;
-  border-radius: 50%;
-  vertical-align: middle;
-}
-
-.balance-trend.is-up {
-  background: var(--up);
-}
-
-.balance-trend.is-down {
-  background: var(--down);
-}
-
 .balance-delta {
   display: inline-flex;
   align-items: center;
@@ -1289,6 +1254,11 @@ a {
 .icon-btn:hover {
   background: var(--surface-2);
   color: var(--ink);
+}
+
+.icon-btn.danger:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .assets-footer {

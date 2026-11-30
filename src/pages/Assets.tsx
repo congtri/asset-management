@@ -10,6 +10,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   LinkButton,
   PageHeader,
@@ -54,6 +55,8 @@ export function AssetsPage() {
   const [editing, setEditing] = useState<Asset | null>(null)
   const [showArchived, setShowArchived] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [deleting, setDeleting] = useState<Asset | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
 
   const active = assets.filter((asset) => !asset.archived)
   const archived = assets.filter((asset) => asset.archived)
@@ -82,6 +85,24 @@ export function AssetsPage() {
       updatedAt: new Date().toISOString(),
     })
     showToast(t(asset.archived ? 'Asset restored' : 'Asset archived'))
+  }
+
+  const confirmDelete = async () => {
+    if (!deleting) return
+    setDeleteBusy(true)
+    try {
+      await db.assets.delete(deleting.id)
+      if (editing?.id === deleting.id) {
+        setEditing(null)
+        setFormOpen(false)
+      }
+      setDeleting(null)
+      showToast(t('Asset deleted'))
+    } catch {
+      showToast(t('Could not delete asset. Try again.'), 'error')
+    } finally {
+      setDeleteBusy(false)
+    }
   }
 
   const refreshPrices = async () => {
@@ -395,6 +416,15 @@ export function AssetsPage() {
                             >
                               <Icon name={asset.archived ? 'restore' : 'archive'} size={18} />
                             </button>
+                            <button
+                              type="button"
+                              className="icon-btn danger"
+                              onClick={() => setDeleting(asset)}
+                              aria-label={t('Delete {name}', { name: asset.name })}
+                              title={t('Delete')}
+                            >
+                              <Icon name="trash" size={18} />
+                            </button>
                           </div>
                         </li>
                       )
@@ -429,6 +459,24 @@ export function AssetsPage() {
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleting)}
+        title={t('Delete asset?')}
+        body={
+          <p>
+            {t(
+              'This permanently removes {name} from the balance sheet and overview. Past snapshots and journal entries are kept.',
+              { name: deleting?.name ?? '' },
+            )}
+          </p>
+        }
+        confirmLabel={t('Delete')}
+        cancelLabel={t('Cancel')}
+        onConfirm={() => void confirmDelete()}
+        onClose={() => setDeleting(null)}
+        busy={deleteBusy}
+      />
 
       {activeTab === 'assets' && !formOpen && active.length > 0 && (
         <div className="assets-footer">

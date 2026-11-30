@@ -106,20 +106,42 @@ test('colours balance-sheet holdings by gain and loss', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Overview' }).click()
   const sheet = page.locator('.balance-sheet')
-  const winner = sheet.locator('.balance-item.is-up')
-  const loser = sheet.locator('.balance-item.is-down')
+  const winner = sheet.locator('.balance-item', { hasText: 'Gainer' })
+  const loser = sheet.locator('.balance-item', { hasText: 'Loser' })
 
-  await expect(winner).toHaveCount(1)
-  await expect(loser).toHaveCount(1)
+  await expect(winner.locator('.balance-delta.is-up')).toHaveCount(1)
+  await expect(loser.locator('.balance-delta.is-down')).toHaveCount(1)
   await expect(winner.locator('.balance-delta')).toContainText('33.3%')
   await expect(loser.locator('.balance-delta')).toContainText('33.3%')
   await expect(sheet.locator('.balance-group-values .balance-delta')).toHaveCount(1)
+  await expect(sheet.locator('.balance-trend')).toHaveCount(0)
 
   const [upColor, downColor] = await Promise.all([
     winner.locator('.balance-delta').evaluate((element) => getComputedStyle(element).color),
     loser.locator('.balance-delta').evaluate((element) => getComputedStyle(element).color),
   ])
   expect(upColor).not.toBe(downColor)
+})
+
+test('deletes an asset after confirmation', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Add my first asset' }).click()
+
+  await page.getByRole('button', { name: 'Add asset' }).first().click()
+  await page.getByLabel('Name', { exact: true }).fill('Wallet')
+  await page.getByLabel('Value', { exact: true }).fill('25000000')
+  await page.getByRole('button', { name: 'Save asset' }).click()
+  await expect(page.getByText('Wallet')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Delete Wallet' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('Past snapshots and journal entries are kept.')
+  await dialog.getByRole('button', { name: 'Delete' }).click()
+
+  await expect(page.locator('.asset-row')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Add your first asset' })).toBeVisible()
+  await expect(page.getByText('Asset deleted')).toBeVisible()
 })
 
 test('switches to Vietnamese and remembers the choice', async ({ page }) => {

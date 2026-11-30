@@ -113,7 +113,6 @@ export function BalanceSheet({
                   <ul className="balance-items">
                     {sectionAssets.map((asset) => {
                       const gain = gainOf(asset)
-                      const trend = gain ? trendOf(gain.delta) : null
                       const detail = [
                         t(GROUP_META[asset.group].label),
                         asset.quantity !== undefined
@@ -122,20 +121,9 @@ export function BalanceSheet({
                         asset.note,
                       ].filter(Boolean).join(' · ')
                       return (
-                        <li
-                          className={`balance-item${trend ? ` ${trend}` : ''}`}
-                          key={asset.id}
-                        >
+                        <li className="balance-item" key={asset.id}>
                           <div className="balance-item-main">
-                            <strong>
-                              {trend && trend !== 'is-flat' && (
-                                <span
-                                  className={`balance-trend ${trend}`}
-                                  aria-hidden="true"
-                                />
-                              )}
-                              {asset.name}
-                            </strong>
+                            <strong>{asset.name}</strong>
                             <small>{detail}</small>
                           </div>
                           <div className="balance-item-value">

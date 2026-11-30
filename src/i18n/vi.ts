@@ -181,6 +181,12 @@ export const vi: Record<string, string> = {
   'Asset restored': 'Đã khôi phục tài sản',
   'Asset added': 'Đã thêm tài sản',
   'Asset updated': 'Đã cập nhật tài sản',
+  'Asset deleted': 'Đã xóa tài sản',
+  'Delete asset?': 'Xóa tài sản?',
+  'This permanently removes {name} from the balance sheet and overview. Past snapshots and journal entries are kept.':
+    'Thao tác này sẽ xóa vĩnh viễn {name} khỏi bảng cân đối và trang tổng quan. Các kỳ số liệu và nhật ký giao dịch trước đó vẫn được giữ lại.',
+  'Could not delete asset. Try again.':
+    'Không xóa được tài sản. Vui lòng thử lại.',
   'Save asset': 'Lưu tài sản',
   'No priced assets to refresh. Add a symbol to a stock or gold asset.':
     'Không có giá nào cần cập nhật. Hãy thêm mã cho tài sản cổ phiếu hoặc vàng.',
