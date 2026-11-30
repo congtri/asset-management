@@ -284,6 +284,18 @@ test('records income and captures a quarterly snapshot', async ({ page }) => {
   ])
   expect(bottomValueLabelRight).toBeLessThan(finalDateLabelLeft)
 
+  const [fromDateBox, toDateBox] = await Promise.all([
+    page.locator('#trend-from-date').boundingBox(),
+    page.locator('#trend-to-date').boundingBox(),
+  ])
+  if (!fromDateBox || !toDateBox) throw new Error('Trend date range is not visible')
+  expect(fromDateBox.x + fromDateBox.width).toBeLessThanOrEqual(toDateBox.x)
+  const viewport = page.viewportSize()
+  if (viewport) {
+    expect(fromDateBox.x).toBeGreaterThanOrEqual(0)
+    expect(toDateBox.x + toDateBox.width).toBeLessThanOrEqual(viewport.width)
+  }
+
   const dateLabelSize = await axisLabels.first().evaluate(
     (element) => Number.parseFloat(getComputedStyle(element).fontSize),
   )

@@ -1576,6 +1576,11 @@ a {
   margin: 0;
 }
 
+.trend-chart-range .input {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .trend-chart-empty {
   margin: 0;
   padding: 18px 0;
@@ -2850,7 +2855,23 @@ select.input {
   }
 
   .trend-chart-range {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .trend-chart-range .field-label {
+    font-size: 12px;
+  }
+
+  .trend-chart-range .input {
+    min-width: 0;
+    padding: 10px 9px;
+    font-size: 13px;
+  }
+
+  .trend-chart-range .input::-webkit-calendar-picker-indicator {
+    display: none;
   }
 
   .trend-chart .trend-tooltip,
