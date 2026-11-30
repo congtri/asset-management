@@ -1571,14 +1571,24 @@ a {
   margin-bottom: 16px;
 }
 
+.trend-chart-range {
+  width: 100%;
+  min-width: 0;
+}
+
 .trend-chart-range .field {
   min-width: 0;
+  width: 100%;
   margin: 0;
 }
 
 .trend-chart-range .input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
+  overflow: hidden;
 }
 
 .trend-chart-empty {
@@ -2864,8 +2874,16 @@ select.input {
     font-size: 12px;
   }
 
+  /* iOS WebKit gives date inputs a large intrinsic width that ignores
+     width:100%, which made the two fields overlap on phones. */
   .trend-chart-range .input {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
     min-width: 0;
+    max-width: 100%;
     padding: 10px 9px;
     font-size: 13px;
   }
