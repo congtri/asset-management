@@ -1,18 +1,32 @@
 import { useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Button, Card, ConfirmDialog, Field, PageHeader, Segmented } from '../components/ui'
+import {
+  Button,
+  Card,
+  ConfirmDialog,
+  Field,
+  InlineNotice,
+  Modal,
+  PageHeader,
+  Segmented,
+} from '../components/ui'
 import { useToast } from '../components/toast'
 import { db } from '../db/db'
 import {
   deleteLatestStockTradeFill,
   recordStockTradeFill,
+  TradeCashError,
   TradeFillError,
+  type RecordTradeFillInput,
+  type TradeCashMovement,
   type TradeFillErrorCode,
 } from '../db/tradeJournal'
 import { formatMoney, formatPercent, parseMoneyInput, parseQuantityInput } from '../domain/money'
 import { formatShortDate, todayIso } from '../domain/periods'
-import type { StockTradeFill, TradeSide } from '../domain/types'
+import type { Asset, StockTradeFill, TradeSide } from '../domain/types'
 import { useI18n } from '../i18n'
+
+const SALE_PROCEEDS_ASSET = 'Tiền bán cổ phiếu'
 
 const TRADE_ERROR_MESSAGES: Record<TradeFillErrorCode, string> = {
   'invalid-symbol': 'Enter a valid stock symbol.',
@@ -33,24 +47,80 @@ function realizedPnl(fills: StockTradeFill[]): number {
   return fills.reduce((total, fill) => total + (fill.realizedPnl ?? 0), 0)
 }
 
+function parsePercentInput(value: string): number | null {
+  const normalized = value.trim().replace(/%/g, '').replace(',', '.')
+  if (!normalized) return null
+  const percent = Number(normalized)
+  return Number.isFinite(percent) && percent >= 0 && percent <= 100 ? percent : null
+}
+
 export function TradeJournalPage() {
   const { t, locale } = useI18n()
   const { showToast } = useToast()
   const fills = useLiveQuery(() => db.tradeFills.toArray(), [], [])
+  const assets = useLiveQuery(() => db.assets.toArray(), [], [])
   const [symbol, setSymbol] = useState('')
   const [date, setDate] = useState(todayIso())
   const [side, setSide] = useState<TradeSide>('buy')
   const [quantity, setQuantity] = useState('')
   const [price, setPrice] = useState('')
-  const [fees, setFees] = useState('0')
-  const [taxes, setTaxes] = useState('0')
+  const [fees, setFees] = useState('0.15')
+  const [taxes, setTaxes] = useState('0.1')
   const [plannedPrice, setPlannedPrice] = useState('')
   const [sector, setSector] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [pendingFill, setPendingFill] = useState<RecordTradeFillInput | null>(null)
+  const [updateSaleProceeds, setUpdateSaleProceeds] = useState(true)
+  const [fundingSource, setFundingSource] = useState('external')
+  const [settlementError, setSettlementError] = useState<string | null>(null)
   const [fillToDelete, setFillToDelete] = useState<StockTradeFill | null>(null)
   const [deleting, setDeleting] = useState(false)
+
+  const cashAssets = assets
+    .filter(
+      (asset) =>
+        !asset.archived && (asset.group === 'cash' || asset.group === 'savings'),
+    )
+    .sort(
+      (left, right) =>
+        Number(right.name === SALE_PROCEEDS_ASSET) -
+          Number(left.name === SALE_PROCEEDS_ASSET) ||
+        right.value - left.value,
+    )
+  const saleProceedsAsset = assets.find(
+    (asset) => asset.group === 'cash' && asset.name === SALE_PROCEEDS_ASSET,
+  )
+  const selectedFundingAsset = cashAssets.find((asset) => asset.id === fundingSource)
+  const pendingGross = pendingFill
+    ? pendingFill.quantity * pendingFill.price
+    : 0
+  const pendingDelta = pendingFill
+    ? pendingFill.side === 'sell'
+      ? pendingGross - pendingFill.fees - pendingFill.taxes
+      : -(pendingGross + pendingFill.fees + pendingFill.taxes)
+    : 0
+
+  const quantityPreview = parseQuantityInput(quantity)
+  const pricePreview = parseMoneyInput(price)
+  const grossPreview =
+    quantityPreview !== null &&
+    pricePreview !== null &&
+    quantityPreview > 0 &&
+    pricePreview > 0
+      ? quantityPreview * pricePreview
+      : null
+  const feePercent = parsePercentInput(fees)
+  const taxPercent = side === 'sell' ? parsePercentInput(taxes) : 0
+  const feePreview =
+    grossPreview !== null && feePercent !== null
+      ? Math.round((grossPreview * feePercent) / 100)
+      : null
+  const taxPreview =
+    side === 'sell' && grossPreview !== null && taxPercent !== null
+      ? Math.round((grossPreview * taxPercent) / 100)
+      : null
 
   const sortedFills = [...fills].sort(
     (a, b) =>
@@ -83,8 +153,8 @@ export function TradeJournalPage() {
     setError(null)
     const parsedQuantity = parseQuantityInput(quantity)
     const parsedPrice = parseMoneyInput(price)
-    const parsedFees = parseMoneyInput(fees)
-    const parsedTaxes = parseMoneyInput(taxes)
+    const parsedFeePercent = parsePercentInput(fees)
+    const parsedTaxPercent = side === 'sell' ? parsePercentInput(taxes) : 0
     const parsedPlannedPrice = plannedPrice.trim() ? parseMoneyInput(plannedPrice) : undefined
 
     if (!symbol.trim()) {
@@ -98,43 +168,87 @@ export function TradeJournalPage() {
     if (
       parsedPrice === null ||
       parsedPrice <= 0 ||
-      parsedFees === null ||
-      parsedTaxes === null ||
+      parsedFeePercent === null ||
+      parsedTaxPercent === null ||
       (plannedPrice.trim() && (parsedPlannedPrice == null || parsedPlannedPrice <= 0))
     ) {
       setError(t('Check the quantity, price, fees, and taxes.'))
       return
     }
 
+    const grossAmount = parsedQuantity * parsedPrice
+    const feeAmount = Math.round((grossAmount * parsedFeePercent) / 100)
+    const taxAmount =
+      side === 'sell' ? Math.round((grossAmount * parsedTaxPercent) / 100) : 0
+    if (
+      !Number.isSafeInteger(grossAmount) ||
+      !Number.isSafeInteger(feeAmount) ||
+      !Number.isSafeInteger(taxAmount)
+    ) {
+      setError(t('Check the quantity, price, fees, and taxes.'))
+      return
+    }
+
+    setPendingFill({
+      symbol,
+      date,
+      side,
+      quantity: parsedQuantity,
+      price: parsedPrice,
+      fees: feeAmount,
+      taxes: taxAmount,
+      ...(typeof parsedPlannedPrice === 'number'
+        ? { plannedPrice: parsedPlannedPrice }
+        : {}),
+      ...(sector.trim() ? { sector: sector.trim() } : {}),
+      ...(note.trim() ? { note: note.trim() } : {}),
+    })
+    setSettlementError(null)
+    setUpdateSaleProceeds(true)
+    if (side === 'buy') {
+      const preferredSource =
+        cashAssets.find((asset) => asset.name === SALE_PROCEEDS_ASSET) ?? cashAssets[0]
+      setFundingSource(preferredSource?.id ?? 'external')
+    }
+  }
+
+  const confirmSave = async () => {
+    if (!pendingFill) return
+    const cashMovement: TradeCashMovement =
+      pendingFill.side === 'sell'
+        ? updateSaleProceeds
+          ? { target: 'sale-proceeds', delta: pendingDelta }
+          : { target: 'external' }
+        : fundingSource === 'external'
+          ? { target: 'external' }
+          : { target: 'asset', assetId: fundingSource, delta: pendingDelta }
+
     setSaving(true)
+    setSettlementError(null)
     try {
-      await recordStockTradeFill({
-        symbol,
-        date,
-        side,
-        quantity: parsedQuantity,
-        price: parsedPrice,
-        fees: parsedFees,
-        taxes: parsedTaxes,
-        ...(typeof parsedPlannedPrice === 'number'
-          ? { plannedPrice: parsedPlannedPrice }
-          : {}),
-        ...(sector.trim() ? { sector: sector.trim() } : {}),
-        ...(note.trim() ? { note: note.trim() } : {}),
-      })
+      await recordStockTradeFill(pendingFill, db, cashMovement)
       setQuantity('')
       setPrice('')
-      setFees('0')
-      setTaxes('0')
+      setFees('0.15')
+      setTaxes('0.1')
       setPlannedPrice('')
       setNote('')
-      showToast(t('Trade fill saved and stock holding updated.'))
+      setPendingFill(null)
+      showToast(
+        t(
+          cashMovement.target !== 'external' && pendingDelta !== 0
+            ? 'Trade fill saved and assets updated.'
+            : 'Trade fill saved and stock holding updated.',
+        ),
+      )
     } catch (caught) {
-      if (caught instanceof TradeFillError) {
-        setError(t(TRADE_ERROR_MESSAGES[caught.code]))
+      if (caught instanceof TradeCashError) {
+        setSettlementError(t('The selected money source no longer exists.'))
+      } else if (caught instanceof TradeFillError) {
+        setSettlementError(t(TRADE_ERROR_MESSAGES[caught.code]))
       } else {
         console.error('Failed to save stock trade fill', caught)
-        setError(t('Could not save this trade fill.'))
+        setSettlementError(t('Could not save this trade fill.'))
       }
     } finally {
       setSaving(false)
@@ -149,7 +263,9 @@ export function TradeJournalPage() {
       setFillToDelete(null)
       showToast(t('Latest trade fill deleted and holding restored.'))
     } catch (caught) {
-      if (caught instanceof TradeFillError) {
+      if (caught instanceof TradeCashError) {
+        showToast(t('The selected money source no longer exists.'), 'error')
+      } else if (caught instanceof TradeFillError) {
         showToast(t(TRADE_ERROR_MESSAGES[caught.code]), 'error')
       } else {
         console.error('Failed to undo stock trade fill', caught)
@@ -173,7 +289,7 @@ export function TradeJournalPage() {
       >
         <p className="muted small trade-journal-note">
           {t(
-            'This updates stock holdings only, not cash balances. Existing holdings are treated as the starting position; do not re-enter trades already included in their quantity and cost basis.',
+            'This updates stock holdings. You can also move money in a cash or savings asset when saving; nothing changes until you confirm. Existing holdings are treated as the starting position; do not re-enter trades already included in their quantity and cost basis.',
           )}
         </p>
         <form className="form trade-fill-form" onSubmit={(event) => void submit(event)}>
@@ -251,7 +367,7 @@ export function TradeJournalPage() {
           </div>
 
           <div className="form-grid form-grid-3">
-            <Field label={t('Fees')} htmlFor="trade-fees">
+            <Field label={t('Fee (%)')} htmlFor="trade-fees">
               <input
                 id="trade-fees"
                 className="input num"
@@ -260,13 +376,14 @@ export function TradeJournalPage() {
                 onChange={(event) => setFees(event.target.value)}
               />
             </Field>
-            <Field label={t('Taxes')} htmlFor="trade-taxes">
+            <Field label={t('Sell tax (%)')} htmlFor="trade-taxes">
               <input
                 id="trade-taxes"
                 className="input num"
                 inputMode="decimal"
                 value={taxes}
                 onChange={(event) => setTaxes(event.target.value)}
+                disabled={side === 'buy'}
               />
             </Field>
             <Field label={t('Sector')} htmlFor="trade-sector" hint={t('Optional')}>
@@ -279,6 +396,17 @@ export function TradeJournalPage() {
               />
             </Field>
           </div>
+          {side === 'buy' ? (
+            <p className="muted small">{t('Tax applies to sells only.')}</p>
+          ) : null}
+          {feePreview !== null ? (
+            <p className="muted small trade-fee-preview">
+              {t('Fee amount')}: {formatMoney(feePreview, locale)}
+              {side === 'sell' && taxPreview !== null
+                ? ` · ${t('Tax amount')}: ${formatMoney(taxPreview, locale)}`
+                : ''}
+            </p>
+          ) : null}
 
           <Field label={t('Thesis / notes')} htmlFor="trade-note" hint={t('Optional')}>
             <textarea
@@ -402,7 +530,7 @@ export function TradeJournalPage() {
         open={Boolean(fillToDelete)}
         title={t('Undo latest trade fill?')}
         body={t(
-          'This removes the journal entry and reverses its quantity and cost-basis change. Only the latest fill can be undone.',
+          'This removes the journal entry, reverses its quantity and cost-basis change, and reverses any cash update. Only the latest fill can be undone.',
         )}
         confirmLabel={t('Undo fill')}
         cancelLabel={t('Cancel')}
@@ -410,6 +538,167 @@ export function TradeJournalPage() {
         onClose={() => setFillToDelete(null)}
         busy={deleting}
       />
+      <Modal
+        open={pendingFill !== null}
+        title={t('Confirm trade')}
+        onClose={() => {
+          if (!saving) {
+            setPendingFill(null)
+            setSettlementError(null)
+          }
+        }}
+        footer={
+          <>
+            <Button
+              variant="ghost"
+              onClick={() => setPendingFill(null)}
+              disabled={saving}
+            >
+              {t('Cancel')}
+            </Button>
+            <Button onClick={() => void confirmSave()} loading={saving}>
+              {t('Confirm and save')}
+            </Button>
+          </>
+        }
+      >
+        {pendingFill && (
+          <div className="trade-settlement">
+            <section className="trade-settlement-summary">
+              <h3>{t('Trade summary')}</h3>
+              <dl>
+                <div>
+                  <dt>{t('Symbol')}</dt>
+                  <dd>{pendingFill.symbol.toUpperCase()}</dd>
+                </div>
+                <div>
+                  <dt>{t('Trade side')}</dt>
+                  <dd>{t(pendingFill.side === 'buy' ? 'Buy' : 'Sell')}</dd>
+                </div>
+                <div>
+                  <dt>{t('Quantity (shares)')}</dt>
+                  <dd>{pendingFill.quantity}</dd>
+                </div>
+                <div>
+                  <dt>{t('Execution price')}</dt>
+                  <dd>{formatMoney(pendingFill.price, locale)}</dd>
+                </div>
+                <div>
+                  <dt>
+                    {t(
+                      pendingFill.side === 'sell'
+                        ? 'Net proceeds (after fees and taxes)'
+                        : 'Total cost (including fees and taxes)',
+                    )}
+                  </dt>
+                  <dd>
+                    {formatMoney(
+                      pendingFill.side === 'sell' ? pendingDelta : -pendingDelta,
+                      locale,
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            {pendingFill.side === 'sell' ? (
+              <section className="trade-settlement-cash">
+                <label className="trade-cash-toggle">
+                  <input
+                    type="checkbox"
+                    checked={updateSaleProceeds}
+                    onChange={(event) => setUpdateSaleProceeds(event.target.checked)}
+                  />
+                  <span>{t('Update assets')}</span>
+                </label>
+                {updateSaleProceeds ? (
+                  <div className="trade-cash-details">
+                    <p>
+                      <span>{t('Add proceeds to')}</span>
+                      <strong>{SALE_PROCEEDS_ASSET}</strong>
+                    </p>
+                    <p>
+                      <span>{t('Existing balance')}</span>
+                      <strong>{formatMoney(saleProceedsAsset?.value ?? 0, locale)}</strong>
+                    </p>
+                    <p>
+                      <span>{t('Balance after trade')}</span>
+                      <strong>
+                        {formatMoney((saleProceedsAsset?.value ?? 0) + pendingDelta, locale)}
+                      </strong>
+                    </p>
+                    {!saleProceedsAsset && (
+                      <p className="muted small">{t('Will create this item.')}</p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="muted small">
+                    {t('Only save the journal entry, without updating assets.')}
+                  </p>
+                )}
+                <p className="muted small">{t("The proceeds are added to the 'Tiền bán cổ phiếu' cash asset.")}</p>
+              </section>
+            ) : (
+              <section className="trade-settlement-cash">
+                {cashAssets.length === 0 && (
+                  <InlineNotice>{t('No cash or savings assets available.')}</InlineNotice>
+                )}
+                <Field label={t('Money source')} htmlFor="trade-money-source">
+                  <select
+                    id="trade-money-source"
+                    className="input"
+                    value={fundingSource}
+                    onChange={(event) => setFundingSource(event.target.value)}
+                  >
+                    {cashAssets.map((asset: Asset) => (
+                      <option key={asset.id} value={asset.id}>
+                        {asset.name} — {formatMoney(asset.value, locale)}
+                      </option>
+                    ))}
+                    <option value="external">{t('Other source (do not deduct any asset)')}</option>
+                  </select>
+                </Field>
+                {selectedFundingAsset ? (
+                  <div className="trade-cash-details">
+                    <p>
+                      <span>{t('Existing balance')}</span>
+                      <strong>{formatMoney(selectedFundingAsset.value, locale)}</strong>
+                    </p>
+                    <p>
+                      <span>{t('Balance after trade')}</span>
+                      <strong
+                        className={
+                          selectedFundingAsset.value + pendingDelta < 0 ? 'neg' : ''
+                        }
+                      >
+                        {formatMoney(selectedFundingAsset.value + pendingDelta, locale)}
+                      </strong>
+                    </p>
+                    {selectedFundingAsset.value + pendingDelta < 0 && (
+                      <InlineNotice tone="warning">
+                        {t('The selected source will go negative.')}
+                      </InlineNotice>
+                    )}
+                  </div>
+                ) : (
+                  <p className="muted small">
+                    {fundingSource === 'external'
+                      ? t('No asset will be changed.')
+                      : t('The selected money source no longer exists.')}
+                  </p>
+                )}
+                <p className="muted small">
+                  {t(
+                    'Cash and savings assets can fund the purchase. Choose another source if the money comes from outside the portfolio.',
+                  )}
+                </p>
+              </section>
+            )}
+
+            {settlementError && <InlineNotice tone="danger">{settlementError}</InlineNotice>}
+          </div>
+        )}
+      </Modal>
     </>
   )
 }

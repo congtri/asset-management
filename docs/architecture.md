@@ -57,8 +57,8 @@ adapters call the same handler, so the browser endpoint and response format rema
 5. Render the application shell and route content.
 
 Routes are client-side hash routes: Overview (`/`), Assets, Activity, Reports, Tools, Pre-Earnings,
-and Settings. The hash-based router allows the static app to be hosted at the domain root without
-server-side route rewrites.
+Trade Journal, Portfolio Risk, Gold Prices, and Settings. The hash-based router allows the static
+app to be hosted at the domain root without server-side route rewrites.
 
 ```mermaid
 flowchart TD

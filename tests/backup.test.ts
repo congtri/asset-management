@@ -227,6 +227,37 @@ describe('envelopes', () => {
     if (!parsed.encrypted) expect(parsed.data.tradeFills).toEqual([])
   })
 
+  it('accepts cash-linked fills and legacy fills without cash fields', () => {
+    const fill = {
+      id: 'fill-1',
+      assetId: 'stock-1',
+      symbol: 'FPT',
+      date: '2026-01-02',
+      side: 'buy',
+      quantity: 10,
+      price: 1_000,
+      grossAmount: 10_000,
+      fees: 15,
+      taxes: 0,
+      createdAt: '2026-01-02T00:00:00.000Z',
+      positionQuantityAfter: 10,
+      positionCostAfter: 10_015,
+    }
+    const parsed = validateBackupData({
+      ...data,
+      tradeFills: [
+        { ...fill, cashAssetId: 'cash-1', cashDelta: -10_015 },
+        { ...fill, id: 'fill-2' },
+      ],
+    })
+
+    expect(parsed.tradeFills[0]).toMatchObject({
+      cashAssetId: 'cash-1',
+      cashDelta: -10_015,
+    })
+    expect(parsed.tradeFills[1]).not.toHaveProperty('cashAssetId')
+  })
+
   it('rejects malformed json', async () => {
     expect(await errorCode(Promise.resolve().then(() => parseEnvelope('{')))).toBe('not-a-backup')
   })

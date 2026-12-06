@@ -191,6 +191,9 @@ function isTradeFill(value: unknown): value is StockTradeFill {
     typeof value.positionCostAfter === 'number' &&
     Number.isSafeInteger(value.positionCostAfter) &&
     value.positionCostAfter >= 0 &&
+    (value.cashAssetId === undefined || typeof value.cashAssetId === 'string') &&
+    (value.cashDelta === undefined || Number.isSafeInteger(value.cashDelta)) &&
+    (value.cashAssetId === undefined) === (value.cashDelta === undefined) &&
     typeof value.createdAt === 'string'
   )
 }

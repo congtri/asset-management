@@ -23,12 +23,13 @@ The primary navigation has six sections:
 | Assets | Asset records, liabilities, and supported quote refreshes |
 | Activity | Income, expenses, interest, dividends, and principal repayments |
 | Reports | Dated/quarterly snapshots, net-worth bridge, trend chart, and PDF export |
-| Tools | Utility tools, including Pre-Earnings |
+| Tools | Pre-Earnings, stock trade journal, portfolio risk, and gold prices |
 | Settings | Preferences, backup/restore, encryption settings, and local data operations |
 
 On desktop, navigation sits in a fixed sidebar. At widths up to 900px, the sidebar is hidden and
-the app uses a compact sticky header plus a fixed bottom tab bar. The mobile tab bar is a floating,
-translucent Liquid Glass-style surface and accounts for device safe-area insets.
+the app uses a compact sticky header plus a fixed bottom tab bar with five sections; Settings stays
+available from the header. The mobile tab bar is a floating, translucent surface and accounts for
+device safe-area insets.
 
 ## Visual system
 
@@ -37,16 +38,20 @@ framework.
 
 | Token | Light theme | Dark theme | Usage |
 | --- | --- | --- | --- |
-| Background | `#f5f6f2` | `#0d1310` | App canvas |
+| Background | `#f5f7f3` | `#0b120f` | App canvas |
 | Surface | `#ffffff` | `#141c18` | Cards, forms, navigation |
 | Primary accent | `#0f6b4f` | `#5cc99d` | Primary actions and selected state |
-| Text | `#14201b` | `#e8f0ea` | Main content |
-| Muted text | `#69786f` | `#9aab9f` | Secondary labels |
+| Text | `#14201a` | `#eef4ef` | Main content |
+| Muted text | `#66736b` | `#93a39a` | Secondary labels |
 | Warning/gold | `#b8862b` | `#e0b45a` | Caution and gold-related values |
 
 The theme follows `prefers-color-scheme`. Cards use rounded corners and restrained shadows;
 positive and negative financial changes have distinct semantic colors. `IBM Plex Sans` is used for
 numbers with tabular figures, while `Be Vietnam Pro` is the primary text face.
+
+On macOS, the PWA icons and Apple touch icon are resized from `scripts/assets/app-icon.png`.
+Other platforms use the built-in icon renderer because the source-image conversion uses `sips`.
+The in-app brand mark follows the same three-bar motif.
 
 ## Layout and responsive behavior
 

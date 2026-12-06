@@ -635,3 +635,91 @@ test('exports a PDF report for the full history', async ({ page }) => {
   expect(readFileSync(path).subarray(0, 5).toString()).toBe('%PDF-')
   await expect(page.getByRole('dialog')).toBeHidden()
 })
+
+test('shows live gold prices in the selected unit and keeps mobile navigation compact', async ({
+  page,
+}) => {
+  await page.route('https://www.vang.today/api/prices', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        timestamp: 1_798_000_000,
+        prices: {
+          SJL1L10: { buy: 129_500_000, sell: 136_000_000, currency: 'VND' },
+          SJ9999: { buy: 130_800_000, sell: 135_800_000, currency: 'VND' },
+        },
+      }),
+    }),
+  )
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await page.getByRole('link', { name: /Gold prices/ }).click()
+  await expect(page.getByRole('heading', { name: 'Gold prices' })).toBeVisible()
+  await expect(page.locator('.gold-price-row')).toHaveCount(2)
+  await expect(page.locator('.gold-price-row').first()).toContainText('129,500,000')
+  await expect(page.locator('.tabbar .tab')).toHaveCount(5)
+  await expect(page.locator('.mobile-settings')).toHaveAttribute('href', '#/settings')
+
+  await page.getByRole('button', { name: 'chỉ' }).click()
+  await expect(page.locator('.gold-price-row').first()).toContainText('12,950,000')
+  await expect(page.locator('.gold-price-row').first()).toContainText('13,600,000')
+})
+
+test('confirms trade cash settlement and reverses it when undoing the latest fill', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Assets', exact: true }).click()
+
+  await page.getByRole('button', { name: 'Add asset' }).first().click()
+  await page.getByLabel('Name', { exact: true }).fill('Bank account')
+  await page.getByLabel('Value', { exact: true }).fill('5000000')
+  await page.getByRole('button', { name: 'Save asset' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await page.getByRole('link', { name: 'Stock trade journal' }).click()
+  await expect(page.getByRole('heading', { name: 'Stock trade journal' })).toBeVisible()
+  await expect(page.getByLabel('Fee (%)')).toHaveValue('0.15')
+
+  await page.getByLabel('Symbol').fill('FPT')
+  await page.getByLabel('Quantity (shares)').fill('10')
+  await page.getByLabel('Execution price').fill('100000')
+  await page.getByRole('button', { name: 'Save trade fill' }).click()
+
+  let dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Total cost (including fees and taxes)')
+  await expect(dialog).toContainText('1,001,500')
+  await expect(dialog.getByText('3,998,500')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Confirm and save' }).click()
+  await expect(page.getByText('Trade fill saved and assets updated.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Sell', exact: true }).click()
+  await page.getByLabel('Quantity (shares)').fill('10')
+  await page.getByLabel('Execution price').fill('110000')
+  await page.getByRole('button', { name: 'Save trade fill' }).click()
+
+  dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Net proceeds (after fees and taxes)')
+  await expect(dialog).toContainText('1,097,250')
+  await expect(dialog.locator('.trade-cash-toggle input')).toBeChecked()
+  await dialog.getByRole('button', { name: 'Confirm and save' }).click()
+
+  await page.getByRole('button', { name: 'Delete trade fill' }).click()
+  dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Undo fill' }).click()
+  await expect(page.getByText('Latest trade fill deleted and holding restored.')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Assets', exact: true }).click()
+  await expect(
+    page.locator('.asset-row').filter({ hasText: 'Bank account' }),
+  ).toContainText('3,998,500')
+  await expect(
+    page.locator('.asset-row').filter({ hasText: 'Tiền bán cổ phiếu' }),
+  ).toContainText('0')
+})

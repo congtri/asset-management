@@ -1,5 +1,6 @@
 import { deflateSync } from 'node:zlib'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -157,8 +158,21 @@ const files = [
   ['apple-touch-icon.png', 180, false],
 ]
 
+const sourceIcon = join(root, 'scripts', 'assets', 'app-icon.png')
+const canResizeSourceIcon = existsSync(sourceIcon) && process.platform === 'darwin'
+if (existsSync(sourceIcon) && !canResizeSourceIcon) {
+  console.warn('sips is only available on macOS; using the built-in icon renderer.')
+}
+
 for (const [name, size, maskable] of files) {
-  writeFileSync(join(outDir, name), render(size, { maskable }))
+  const destination = join(outDir, name)
+  if (canResizeSourceIcon) {
+    execFileSync('sips', ['-z', String(size), String(size), sourceIcon, '--out', destination], {
+      stdio: 'ignore',
+    })
+  } else {
+    writeFileSync(destination, render(size, { maskable }))
+  }
   console.log(`wrote public/${name}`)
 }
 
@@ -166,13 +180,14 @@ writeFileSync(
   join(outDir, 'favicon.svg'),
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#0f6b4f"/><stop offset="1" stop-color="#093628"/>
+    <stop offset="0" stop-color="#168765"/><stop offset="1" stop-color="#0d7959"/>
   </linearGradient></defs>
-  <rect width="64" height="64" rx="14" fill="url(#g)"/>
-  <rect x="15" y="38" width="8" height="12" rx="2" fill="#f7f4e9"/>
-  <rect x="28" y="31" width="8" height="19" rx="2" fill="#f7f4e9"/>
-  <rect x="41" y="23" width="8" height="27" rx="2" fill="#f7f4e9"/>
-  <circle cx="45" cy="17" r="4.5" fill="#e8b84b"/>
+  <rect width="64" height="64" fill="url(#g)"/>
+  <circle cx="19" cy="10" r="29" fill="#79c5a5" opacity=".22"/>
+  <circle cx="47" cy="56" r="27" fill="#55bd91" opacity=".2"/>
+  <rect x="22" y="33" width="5" height="13" rx="2.5" fill="#f7faf8"/>
+  <rect x="30" y="29" width="5" height="21" rx="2.5" fill="#f7faf8"/>
+  <rect x="38" y="24" width="5" height="28" rx="2.5" fill="#f7faf8"/>
 </svg>
 `,
 )

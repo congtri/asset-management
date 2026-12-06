@@ -48,6 +48,16 @@ export function ToolsPage() {
           </span>
           <span className="tool-card-open">{t('Open tool')}</span>
         </Link>
+        <Link className="tool-card" to="/tools/gold-prices">
+          <span className="tool-card-icon">
+            <Icon name="chart" size={22} />
+          </span>
+          <span className="tool-card-body">
+            <strong>{t('Gold prices')}</strong>
+            <span>{t('Buy and sell prices for gold bars and rings, converted by weight.')}</span>
+          </span>
+          <span className="tool-card-open">{t('Open tool')}</span>
+        </Link>
       </div>
 
       <Card>

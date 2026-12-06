@@ -20,6 +20,8 @@ const NAV: NavItem[] = [
   { to: '/settings', label: 'Settings', icon: 'sliders' },
 ]
 
+const MOBILE_NAV = NAV.filter((item) => item.to !== '/settings')
+
 function Brand() {
   return (
     <div className="brand">
@@ -69,10 +71,20 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <header className="mobile-top">
         <Brand />
-        <span className={`security-chip ${encrypted ? 'is-on' : ''}`}>
-          <Icon name={encrypted ? 'lock' : 'shield'} size={15} />
-          <span>{t(encrypted ? 'Encrypted' : 'Local only')}</span>
-        </span>
+        <div className="mobile-top-actions">
+          <span className={`security-chip ${encrypted ? 'is-on' : ''}`}>
+            <Icon name={encrypted ? 'lock' : 'shield'} size={15} />
+            <span>{t(encrypted ? 'Encrypted' : 'Local only')}</span>
+          </span>
+          <NavLink
+            to="/settings"
+            className={({ isActive }) => `mobile-settings ${isActive ? 'is-active' : ''}`}
+            aria-label={t('Settings')}
+            title={t('Settings')}
+          >
+            <Icon name="sliders" size={19} />
+          </NavLink>
+        </div>
       </header>
 
       <main className="main" id="main">
@@ -80,7 +92,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
 
       <nav className="tabbar" aria-label={t('Main navigation')}>
-        {NAV.map((item) => (
+        {MOBILE_NAV.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}

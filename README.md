@@ -255,20 +255,25 @@ handle may need permission again after a browser restart; Settings offers **Reco
 
 ## Investment toolkit
 
-The **Tools** page contains a pre-earnings position simulator, a stock trade journal, and a
-portfolio concentration and stress-test view. The simulator covers the current position, trim plan,
-post-earnings outcomes, costs, break-even, sensitivity and chart, scenario expected value, heatmap,
-floor/ceiling locks with T+, and the comparison and reconciliation tables. Its inputs are stored in
-`localStorage` under `asset-ledger.preEarnings.v1`.
+The **Tools** page contains a pre-earnings position simulator, a stock trade journal, a portfolio
+concentration and stress-test view, and a live gold price board. The board converts buy/sell prices
+for gold bars and rings to tael, chỉ, or grams and keeps the latest quotes available offline. The
+simulator covers the current position, trim plan, post-earnings outcomes, costs, break-even,
+sensitivity and chart, scenario expected value, heatmap, floor/ceiling locks with T+, and the
+comparison and reconciliation tables. Its inputs are stored in `localStorage` under
+`asset-ledger.preEarnings.v1`.
 
 The trade journal records each buy or sell fill and updates the matching tracked stock holding. Buy
 fees and taxes are included in weighted-average cost basis; sell fees and taxes are deducted when
-calculating realized P&L. It does not update cash balances. Existing holdings are the starting
-position, so do not re-enter trades already reflected in their quantity and cost basis. A ticker must
-have no more than one active tracked holding to synchronize fills safely. Stock sectors are entered
-manually and drive the concentration view. Portfolio stress scenarios change stock values only and
-leave other assets and liabilities unchanged. The latest fill for a ticker can be undone when the
-tracked quantity and cost basis have not changed since that fill.
+calculating realized P&L. On confirmation, a sale can add net proceeds to the `Tiền bán cổ phiếu`
+cash asset; a purchase can deduct its total cost from a chosen cash or savings asset, or use an
+external source without changing assets. Cash movements are recorded with the fill and reversed
+when the latest fill is undone. Existing holdings are the starting position, so do not re-enter
+trades already reflected in their quantity and cost basis. A ticker must have no more than one
+active tracked holding to synchronize fills safely. Stock sectors are entered manually and drive the
+concentration view. Portfolio stress scenarios change stock values only and leave other assets and
+liabilities unchanged. The latest fill for a ticker can be undone when the tracked quantity and cost
+basis have not changed since that fill.
 
 These tools are planning aids, not investment advice. Trade fills are included in version 3 backups;
 older version 1 and 2 backups restore with an empty trade journal.

@@ -27,6 +27,25 @@ export class TradeFillError extends Error {
   }
 }
 
+export class TradeCashError extends Error {
+  readonly code = 'cash-asset-missing' as const
+
+  constructor() {
+    super('The selected money source no longer exists.')
+    this.name = 'TradeCashError'
+  }
+}
+
+export type TradeCashMovement =
+  | { target: 'external' }
+  | { target: 'sale-proceeds'; delta: number }
+  | { target: 'asset'; assetId: string; delta: number }
+
+const SALE_PROCEEDS_ASSET = {
+  name: 'Tiền bán cổ phiếu',
+  note: 'Tự động từ nhật ký giao dịch',
+} as const
+
 export interface RecordTradeFillInput {
   symbol: string
   date: string
@@ -66,6 +85,7 @@ function costBasisOf(asset: Asset): number | null {
 export async function recordStockTradeFill(
   input: RecordTradeFillInput,
   database: AssetLedgerDB = db,
+  cashMovement: TradeCashMovement = { target: 'external' },
 ): Promise<StockTradeFill> {
   const symbol = input.symbol.trim().toUpperCase()
   if (!/^[A-Z0-9.-]{1,20}$/.test(symbol)) {
@@ -88,6 +108,12 @@ export async function recordStockTradeFill(
 
   const grossAmount = input.quantity * input.price
   if (!Number.isSafeInteger(grossAmount)) throw new TradeFillError('invalid-fill')
+  if (
+    cashMovement.target !== 'external' &&
+    !Number.isSafeInteger(cashMovement.delta)
+  ) {
+    throw new TradeFillError('invalid-fill')
+  }
 
   return database.transaction('rw', database.assets, database.tradeFills, async () => {
     const [allAssets, symbolFills] = await Promise.all([
@@ -225,6 +251,56 @@ export async function recordStockTradeFill(
       }
     }
 
+    let cashAssetId: string | undefined
+    let cashDelta: number | undefined
+    if (cashMovement.target === 'sale-proceeds' && cashMovement.delta !== 0) {
+      let saleAsset = allAssets.find(
+        (candidate) =>
+          candidate.group === 'cash' && candidate.name === SALE_PROCEEDS_ASSET.name,
+      )
+      if (!saleAsset) {
+        saleAsset = {
+          id: crypto.randomUUID(),
+          name: SALE_PROCEEDS_ASSET.name,
+          group: 'cash',
+          value: 0,
+          note: SALE_PROCEEDS_ASSET.note,
+          archived: false,
+          createdAt: now,
+          updatedAt: now,
+        }
+      }
+      const nextValue = saleAsset.value + cashMovement.delta
+      if (!Number.isFinite(nextValue)) throw new TradeFillError('invalid-fill')
+      saleAsset = {
+        ...saleAsset,
+        value: nextValue,
+        updatedAt: now,
+      }
+      await database.assets.put(saleAsset)
+      cashAssetId = saleAsset.id
+      cashDelta = cashMovement.delta
+    } else if (cashMovement.target === 'asset' && cashMovement.delta !== 0) {
+      const source = allAssets.find((candidate) => candidate.id === cashMovement.assetId)
+      if (
+        !source ||
+        source.archived ||
+        (source.group !== 'cash' && source.group !== 'savings')
+      ) {
+        throw new TradeCashError()
+      }
+      const nextValue = source.value + cashMovement.delta
+      if (!Number.isFinite(nextValue)) throw new TradeFillError('invalid-fill')
+      const updatedSource = {
+        ...source,
+        value: nextValue,
+        updatedAt: now,
+      }
+      await database.assets.put(updatedSource)
+      cashAssetId = source.id
+      cashDelta = cashMovement.delta
+    }
+
     const fill: StockTradeFill = {
       id: crypto.randomUUID(),
       assetId: asset.id,
@@ -242,6 +318,7 @@ export async function recordStockTradeFill(
       ...(input.note?.trim() ? { note: input.note.trim() } : {}),
       positionQuantityAfter: asset.quantity ?? 0,
       positionCostAfter: asset.buyTotal ?? 0,
+      ...(cashAssetId !== undefined && cashDelta !== undefined ? { cashAssetId, cashDelta } : {}),
       ...(costBasisRemoved !== undefined ? { costBasisRemoved } : {}),
       ...(realizedPnl !== undefined ? { realizedPnl } : {}),
     }
@@ -306,6 +383,28 @@ export async function deleteLatestStockTradeFill(
       !isSafeNonNegativeAmount(restoredValue)
     ) {
       throw new TradeFillError('position-changed')
+    }
+
+    if ((fill.cashAssetId === undefined) !== (fill.cashDelta === undefined)) {
+      throw new TradeCashError()
+    }
+    if (fill.cashAssetId && fill.cashDelta !== undefined) {
+      const cashAsset = await database.assets.get(fill.cashAssetId)
+      if (
+        !cashAsset ||
+        (cashAsset.group !== 'cash' && cashAsset.group !== 'savings')
+      ) {
+        throw new TradeCashError()
+      }
+      const restoredCashValue = cashAsset.value - fill.cashDelta
+      if (!Number.isFinite(restoredCashValue)) {
+        throw new TradeFillError('invalid-fill')
+      }
+      await database.assets.put({
+        ...cashAsset,
+        value: restoredCashValue,
+        updatedAt: new Date().toISOString(),
+      })
     }
 
     await database.assets.put({

@@ -542,6 +542,18 @@ export const vi: Record<string, string> = {
   // Tools
   Tools: 'Công cụ',
   'Investment tools that run on this device.': 'Bộ công cụ đầu tư chạy trên thiết bị này.',
+  'Gold prices': 'Giá vàng',
+  'Buy and sell prices for gold bars and rings, converted by weight.':
+    'Giá mua và bán vàng miếng, vàng nhẫn được quy đổi theo đơn vị khối lượng.',
+  'Loading gold prices…': 'Đang tải giá vàng…',
+  'No gold quotes available.': 'Chưa có báo giá vàng.',
+  'Updated at': 'Cập nhật lúc',
+  Spread: 'Chênh lệch',
+  'Using saved prices.': 'Đang dùng giá đã lưu.',
+  'Could not load gold prices.': 'Không tải được giá vàng.',
+  'Could not cache live gold prices for offline use.':
+    'Không thể lưu giá vàng trực tuyến để dùng khi ngoại tuyến.',
+  'Reference prices from vang.today.': 'Giá tham khảo từ vang.today.',
   'Pre-earnings simulator': 'Mô phỏng trước BCTC',
   'Size a trim before earnings, stress-test the result and reconcile the plan with actual prices.':
     'Tính mức hạ tỷ trọng trước BCTC, kiểm tra rủi ro và đối chiếu kế hoạch với giá thực tế.',
@@ -561,12 +573,14 @@ export const vi: Record<string, string> = {
   'Record a fill': 'Ghi lần khớp lệnh',
   'Costs are included in weighted-average cost basis.':
     'Phí và thuế được tính vào giá vốn bình quân gia quyền.',
-  'This updates stock holdings only, not cash balances. Existing holdings are treated as the starting position; do not re-enter trades already included in their quantity and cost basis.':
-    'Công cụ chỉ cập nhật lượng cổ phiếu, không cập nhật số dư tiền mặt. Số cổ phiếu hiện có được xem là số dư ban đầu; không nhập lại giao dịch đã được tính trong số lượng và giá vốn hiện tại.',
+  'This updates stock holdings. You can also move money in a cash or savings asset when saving; nothing changes until you confirm. Existing holdings are treated as the starting position; do not re-enter trades already included in their quantity and cost basis.':
+    'Công cụ cập nhật lượng cổ phiếu. Bạn cũng có thể chuyển tiền trong tài sản tiền mặt hoặc tiết kiệm khi lưu; dữ liệu chỉ thay đổi sau khi xác nhận. Số cổ phiếu hiện có được xem là số dư ban đầu; không nhập lại giao dịch đã được tính trong số lượng và giá vốn hiện tại.',
   'Trade side': 'Loại giao dịch',
   Sell: 'Bán',
   'Quantity (shares)': 'Số lượng (cổ phiếu)',
   'Execution price': 'Giá khớp',
+  'Fee (%)': 'Phí (%)',
+  'Sell tax (%)': 'Thuế bán (%)',
   'Planned price': 'Giá dự kiến',
   Fees: 'Phí giao dịch',
   Taxes: 'Thuế',
@@ -575,8 +589,12 @@ export const vi: Record<string, string> = {
   'e.g. Banking, Technology': 'VD: Ngân hàng, Công nghệ',
   'Thesis / notes': 'Luận điểm / ghi chú',
   'Save trade fill': 'Lưu lần khớp lệnh',
+  'Fee amount': 'Tiền phí',
+  'Tax amount': 'Tiền thuế',
+  'Tax applies to sells only.': 'Thuế chỉ áp dụng cho giao dịch bán.',
   'Trade fill saved and stock holding updated.':
     'Đã lưu lần khớp lệnh và cập nhật số lượng cổ phiếu.',
+  'Trade fill saved and assets updated.': 'Đã lưu khớp lệnh và cập nhật tài sản.',
   'Recorded fills': 'Số lần khớp lệnh',
   'Realized P&L': 'Lãi/lỗ đã thực hiện',
   'Average absolute variance vs plan': 'Chênh lệch tuyệt đối trung bình so với kế hoạch',
@@ -609,8 +627,30 @@ export const vi: Record<string, string> = {
   'Could not save this trade fill.': 'Không thể lưu lần khớp lệnh này.',
   'Delete trade fill': 'Xóa lần khớp lệnh',
   'Undo latest trade fill?': 'Hoàn tác lần khớp lệnh mới nhất?',
-  'This removes the journal entry and reverses its quantity and cost-basis change. Only the latest fill can be undone.':
-    'Thao tác này xóa ghi chép và hoàn nguyên số lượng cùng giá vốn. Chỉ có thể hoàn tác lần khớp mới nhất.',
+  'This removes the journal entry, reverses its quantity and cost-basis change, and reverses any cash update. Only the latest fill can be undone.':
+    'Thao tác này xóa ghi chép, hoàn nguyên số lượng và giá vốn, đồng thời hoàn lại phần tiền đã cập nhật. Chỉ có thể hoàn tác lần khớp mới nhất.',
+  'Confirm trade': 'Xác nhận giao dịch',
+  'Trade summary': 'Tóm tắt giao dịch',
+  'Net proceeds (after fees and taxes)': 'Tiền thu về (sau phí và thuế)',
+  'Total cost (including fees and taxes)': 'Tổng chi phí (gồm phí và thuế)',
+  'Update assets': 'Cập nhật tài sản',
+  'Add proceeds to': 'Cộng tiền vào',
+  'Existing balance': 'Số dư hiện tại',
+  'Balance after trade': 'Số dư sau giao dịch',
+  'Will create this item.': 'Mục này sẽ được tạo.',
+  'Only save the journal entry, without updating assets.':
+    'Chỉ lưu nhật ký, không cập nhật tài sản.',
+  'Money source': 'Nguồn tiền',
+  'Other source (do not deduct any asset)': 'Nguồn khác (không trừ tài sản)',
+  'No cash or savings assets available.': 'Chưa có tài sản tiền mặt hoặc tiết kiệm.',
+  'No asset will be changed.': 'Không thay đổi tài sản nào.',
+  'The selected source will go negative.': 'Nguồn tiền đã chọn sẽ bị âm.',
+  "The proceeds are added to the 'Tiền bán cổ phiếu' cash asset.":
+    "Tiền thu về được cộng vào tài sản tiền mặt 'Tiền bán cổ phiếu'.",
+  'Cash and savings assets can fund the purchase. Choose another source if the money comes from outside the portfolio.':
+    'Có thể dùng tài sản tiền mặt hoặc tiết kiệm để mua. Chọn nguồn khác nếu tiền đến từ ngoài danh mục.',
+  'Confirm and save': 'Xác nhận và lưu',
+  'The selected money source no longer exists.': 'Không tìm thấy tài sản nguồn tiền đã chọn.',
   'Undo fill': 'Hoàn tác',
   'Latest trade fill deleted and holding restored.':
     'Đã xóa lần khớp lệnh và khôi phục số lượng cổ phiếu.',

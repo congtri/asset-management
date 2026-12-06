@@ -1,11 +1,11 @@
 :root {
   color-scheme: light;
-  --bg: #f5f6f2;
+  --bg: #f5f7f3;
   --surface: #ffffff;
-  --surface-2: #edf1ea;
-  --ink: #14201b;
-  --muted: #69786f;
-  --line: #dfe5dc;
+  --surface-2: #f0f3ef;
+  --ink: #14201a;
+  --muted: #66736b;
+  --line: #e3e8e2;
   --accent: #0f6b4f;
   --accent-strong: #0a523c;
   --accent-soft: #e1efe7;
@@ -26,7 +26,7 @@
   --info-ink: #2c4f9e;
   --shadow: 0 1px 2px rgba(20, 32, 27, 0.05), 0 10px 30px rgba(20, 32, 27, 0.06);
   --shadow-sm: 0 1px 2px rgba(20, 32, 27, 0.08);
-  --radius: 18px;
+  --radius: 22px;
   --radius-sm: 11px;
   --sidebar: 236px;
 }
@@ -34,11 +34,11 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #0d1310;
+    --bg: #0b120f;
     --surface: #141c18;
     --surface-2: #1b2621;
-    --ink: #e8f0ea;
-    --muted: #9aab9f;
+    --ink: #eef4ef;
+    --muted: #93a39a;
     --line: #26332c;
     --accent: #5cc99d;
     --accent-strong: #82dfb9;
@@ -59,11 +59,11 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0d1310;
+  --bg: #0b120f;
   --surface: #141c18;
   --surface-2: #1b2621;
-  --ink: #e8f0ea;
-  --muted: #9aab9f;
+  --ink: #eef4ef;
+  --muted: #93a39a;
   --line: #26332c;
   --accent: #5cc99d;
   --accent-strong: #82dfb9;
@@ -244,21 +244,21 @@ a {
 }
 
 .brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #0f6b4f, #093628);
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #0f6b4f, #16a374);
   display: inline-flex;
   align-items: flex-end;
-  gap: 2.5px;
-  padding: 7px;
+  gap: 3px;
+  padding: 10px;
   flex: none;
 }
 
 .brand-mark i {
   flex: 1;
-  background: #f7f4e9;
-  border-radius: 1.5px;
+  background: rgb(255 255 255 / 94%);
+  border-radius: 999px;
 }
 
 .brand-mark i:nth-child(1) {
@@ -274,10 +274,10 @@ a {
 }
 
 .brand-mark-lg {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  padding: 11px;
+  width: 56px;
+  height: 56px;
+  border-radius: 15px;
+  padding: 13px;
   gap: 4px;
 }
 
@@ -380,6 +380,28 @@ a {
   display: none;
 }
 
+.mobile-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobile-settings {
+  width: 36px;
+  height: 36px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 11px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.mobile-settings:hover,
+.mobile-settings.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
 .tabbar {
   display: none;
 }
@@ -428,6 +450,56 @@ a {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
+}
+
+.gold-price-updated {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.gold-price-card {
+  overflow: hidden;
+}
+
+.gold-price-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.gold-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+}
+
+.gold-price-row + .gold-price-row {
+  border-top: 1px solid var(--line);
+}
+
+.gold-price-product {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gold-price-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(116px, auto));
+  gap: 18px;
+  flex: none;
+}
+
+.gold-price-values > div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  justify-content: flex-end;
+  white-space: nowrap;
   min-width: 0;
 }
 
@@ -631,6 +703,75 @@ a {
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
   white-space: nowrap;
+}
+
+.trade-fee-preview {
+  margin-top: -6px;
+}
+
+.trade-settlement {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.trade-settlement-summary h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.trade-settlement-summary dl,
+.trade-cash-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trade-settlement-summary dl > div,
+.trade-cash-details > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.trade-settlement-summary dt,
+.trade-cash-details span {
+  color: var(--muted);
+}
+
+.trade-settlement-summary dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+
+.trade-settlement-cash {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.trade-cash-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+}
+
+.trade-cash-toggle input {
+  accent-color: var(--accent);
+}
+
+.trade-cash-details {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.trade-cash-details > p {
+  margin: 0;
 }
 
 .balance-delta svg {
@@ -2739,6 +2880,12 @@ select.input {
     padding: 0;
   }
 
+  .mobile-top .brand-mark {
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+  }
+
   .tabbar {
     display: flex;
     position: fixed;
@@ -2757,6 +2904,28 @@ select.input {
     backdrop-filter: blur(24px) saturate(180%);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
     padding: 7px;
+  }
+
+  @media (max-width: 560px) {
+    .gold-price-row {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gold-price-values {
+      width: 100%;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gold-price-values > div {
+      justify-content: flex-start;
+    }
+
+    .trade-settlement-summary dl > div,
+    .trade-cash-details > p {
+      align-items: flex-start;
+    }
   }
 
   .tabbar::before {

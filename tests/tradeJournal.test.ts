@@ -4,6 +4,7 @@ import { AssetLedgerDB } from '../src/db/db'
 import {
   deleteLatestStockTradeFill,
   recordStockTradeFill,
+  TradeCashError,
   type RecordTradeFillInput,
 } from '../src/db/tradeJournal'
 import type { Asset } from '../src/domain/types'
@@ -238,5 +239,78 @@ describe('recordStockTradeFill', () => {
       buyTotal: 0,
       archived: true,
     })
+  })
+
+  it('deducts a confirmed buy from cash and restores it when the fill is undone', async () => {
+    const database = makeDatabase()
+    await database.assets.bulkPut([
+      stockAsset(),
+      {
+        id: 'cash-1',
+        name: 'Bank account',
+        group: 'cash',
+        value: 20_000,
+        archived: false,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ])
+
+    const fill = await recordStockTradeFill(
+      buyFill({ quantity: 2, fees: 100 }),
+      database,
+      { target: 'asset', assetId: 'cash-1', delta: -2_100 },
+    )
+
+    expect(fill).toMatchObject({ cashAssetId: 'cash-1', cashDelta: -2_100 })
+    expect(await database.assets.get('cash-1')).toMatchObject({ value: 17_900 })
+
+    await deleteLatestStockTradeFill(fill.id, database)
+    expect(await database.assets.get('cash-1')).toMatchObject({ value: 20_000 })
+  })
+
+  it('creates sale-proceeds cash and reverses it when the fill is undone', async () => {
+    const database = makeDatabase()
+    await database.assets.put(stockAsset())
+
+    const fill = await recordStockTradeFill(
+      {
+        symbol: 'FPT',
+        date: '2026-01-02',
+        side: 'sell',
+        quantity: 5,
+        price: 1_500,
+        fees: 10,
+        taxes: 5,
+      },
+      database,
+      { target: 'sale-proceeds', delta: 7_485 },
+    )
+    const proceeds = await database.assets.get(fill.cashAssetId!)
+
+    expect(fill.cashDelta).toBe(7_485)
+    expect(proceeds).toMatchObject({
+      name: 'Tiền bán cổ phiếu',
+      group: 'cash',
+      value: 7_485,
+    })
+
+    await deleteLatestStockTradeFill(fill.id, database)
+    expect(await database.assets.get(proceeds!.id)).toMatchObject({ value: 0 })
+  })
+
+  it('rejects a missing cash source without partially recording a fill', async () => {
+    const database = makeDatabase()
+
+    await expect(
+      recordStockTradeFill(buyFill(), database, {
+        target: 'asset',
+        assetId: 'missing-cash',
+        delta: -10_000,
+      }),
+    ).rejects.toBeInstanceOf(TradeCashError)
+
+    expect(await database.assets.count()).toBe(0)
+    expect(await database.tradeFills.count()).toBe(0)
   })
 })

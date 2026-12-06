@@ -79,6 +79,10 @@ export interface StockTradeFill {
   positionCostAfter: number
   costBasisRemoved?: number
   realizedPnl?: number
+  /** Cash asset changed by this fill, when settlement updates the ledger. */
+  cashAssetId?: string
+  /** Signed cash delta applied to `cashAssetId`. */
+  cashDelta?: number
   createdAt: string
 }
 
