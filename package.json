@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Offline-first personal net-worth tracker (PWA)",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

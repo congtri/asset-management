@@ -354,3 +354,17 @@ React 19, TypeScript (strict), Vite, Dexie 4, vite-plugin-pwa, Vitest, Playwrigh
 - No Excel/CSV import. Past quarters are entered as per-group totals in Reports.
 - Demo prices are not real quotes.
 - Restoring or deleting data requires a page reload to re-lock encryption cleanly.
+
+## License
+
+Released under the MIT License. See [LICENSE](./LICENSE).
+
+Third-party components and the bundled font licenses are listed in
+[THIRD-PARTY-NOTICES.md](./THIRD-PARTY-NOTICES.md).
+
+## Disclaimer
+
+Asset Ledger is a personal record-keeping tool, not financial, tax, or
+investment advice. Use it at your own risk. Live stock and gold prices come from
+third-party services and may be delayed, incomplete, or unavailable. Keep
+independent backups of important data.
