@@ -723,3 +723,24 @@ test('confirms trade cash settlement and reverses it when undoing the latest fil
     page.locator('.asset-row').filter({ hasText: 'Tiền bán cổ phiếu' }),
   ).toContainText('0')
 })
+
+test('keeps the assets page aligned when switching between assets and liabilities', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Assets', exact: true }).click()
+
+  const pageBounds = async () =>
+    page.locator('.page').evaluate((element) => {
+      const { left, right } = element.getBoundingClientRect()
+      return { left, right }
+    })
+
+  await page.getByRole('button', { name: 'Liabilities', exact: true }).click()
+  const liabilitiesBounds = await pageBounds()
+  await page.getByRole('button', { name: 'Assets', exact: true }).click()
+  const assetsBounds = await pageBounds()
+
+  expect(assetsBounds).toEqual(liabilitiesBounds)
+})
