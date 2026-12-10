@@ -30,6 +30,41 @@ test('disables page zoom in mobile and standalone displays', async ({ page }) =>
   await expect(viewport).toHaveAttribute('content', /user-scalable=no/)
 })
 
+test('reduces the tabbar bottom gap only in standalone mode', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  const tabbar = page.locator('.tabbar')
+
+  await expect(tabbar).toHaveCSS('bottom', '10px')
+
+  await page.addInitScript(() => {
+    const originalMatchMedia = window.matchMedia.bind(window)
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) =>
+        query === '(display-mode: standalone)'
+          ? { matches: true }
+          : originalMatchMedia(query),
+    })
+  })
+  await page.reload()
+
+  await expect(tabbar).toHaveCSS('bottom', '7px')
+})
+
+test('removes the gray shadow below the mobile tabbar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+
+  const boxShadow = await page.locator('.tabbar').evaluate((element) =>
+    getComputedStyle(element).boxShadow,
+  )
+  expect(boxShadow).toContain('inset')
+  expect(boxShadow).not.toContain('10px 28px')
+})
+
 test('disables the context menu on all elements', async ({ page }) => {
   await page.goto('/')
   await page.locator('.welcome-actions').waitFor()
