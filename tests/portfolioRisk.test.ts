@@ -75,8 +75,18 @@ describe('stressTestPortfolio', () => {
     })
   })
 
+  it('floors stock value at zero when a price drop exceeds 100%', () => {
+    const summary = calculatePortfolioRisk([asset({ value: 100_000 })], [])
+    expect(stressTestPortfolio(summary, -300)).toEqual({
+      impact: -100_000,
+      projectedStockValue: 0,
+      projectedNetWorth: 0,
+    })
+  })
+
   it('rejects price changes outside the supported range', () => {
     const summary = calculatePortfolioRisk([], [])
-    expect(() => stressTestPortfolio(summary, -101)).toThrow(RangeError)
+    expect(() => stressTestPortfolio(summary, -301)).toThrow(RangeError)
+    expect(() => stressTestPortfolio(summary, 301)).toThrow(RangeError)
   })
 })

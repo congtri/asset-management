@@ -1,9 +1,17 @@
 import { expect, test } from '@playwright/test'
 
-test('disables page zoom only in standalone mode', async ({ page }) => {
+test('disables page zoom in mobile and standalone displays', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
 
   const viewport = page.locator('meta[name="viewport"]')
+  await expect(viewport).not.toHaveAttribute('content', /maximum-scale|user-scalable/)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(viewport).toHaveAttribute('content', /maximum-scale=1\.0/)
+  await expect(viewport).toHaveAttribute('content', /user-scalable=no/)
+
+  await page.setViewportSize({ width: 1280, height: 720 })
   await expect(viewport).not.toHaveAttribute('content', /maximum-scale|user-scalable/)
 
   await page.addInitScript(() => {
@@ -20,6 +28,38 @@ test('disables page zoom only in standalone mode', async ({ page }) => {
 
   await expect(viewport).toHaveAttribute('content', /maximum-scale=1\.0/)
   await expect(viewport).toHaveAttribute('content', /user-scalable=no/)
+})
+
+test('slides the mobile menu indicator to the selected item', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+
+  const indicator = page.locator('.tabbar-indicator')
+  const initialX = await indicator.evaluate((element) => element.getBoundingClientRect().x)
+  await page.getByRole('link', { name: 'Assets', exact: true }).click()
+  await expect(page.locator('.tab.is-active')).toContainText('Assets')
+  await expect
+    .poll(() => indicator.evaluate((element) => element.getBoundingClientRect().x))
+    .toBeGreaterThan(initialX + 20)
+})
+
+test('uses a centered +/-300% slider for stock price scenarios', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await page.getByRole('link', { name: /Portfolio concentration and stress test/ }).click()
+
+  const slider = page.locator('#portfolio-price-change')
+  await expect(slider).toHaveAttribute('type', 'range')
+  await expect(slider).toHaveAttribute('min', '-300')
+  await expect(slider).toHaveAttribute('max', '300')
+  await expect(page.locator('.portfolio-slider-scale')).toHaveText('-300%0%+300%')
+
+  await slider.press('Home')
+  await expect(slider).toHaveValue('-300')
+  await slider.press('End')
+  await expect(slider).toHaveValue('300')
 })
 
 test('first run, add assets, and see the balance sheet hierarchy on overview', async ({ page }) => {

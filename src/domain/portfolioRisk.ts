@@ -98,13 +98,15 @@ export function stressTestPortfolio(
   summary: PortfolioRiskSummary,
   priceChangePercent: number,
 ): StressTestResult {
-  if (!Number.isFinite(priceChangePercent) || priceChangePercent < -100 || priceChangePercent > 100) {
-    throw new RangeError('Price change must be between -100% and 100%.')
+  if (!Number.isFinite(priceChangePercent) || priceChangePercent < -300 || priceChangePercent > 300) {
+    throw new RangeError('Price change must be between -300% and 300%.')
   }
-  const impact = Math.round((summary.stockValue * priceChangePercent) / 100)
+  const rawImpact = Math.round((summary.stockValue * priceChangePercent) / 100)
+  const projectedStockValue = Math.max(0, summary.stockValue + rawImpact)
+  const impact = projectedStockValue - summary.stockValue
   return {
     impact,
-    projectedStockValue: summary.stockValue + impact,
+    projectedStockValue,
     projectedNetWorth: summary.netWorth + impact,
   }
 }

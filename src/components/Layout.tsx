@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { matchPath, NavLink, useLocation } from 'react-router-dom'
 import { useI18n } from '../i18n'
 import { useApp } from '../store/app'
 import { Icon, type IconName } from './icons'
@@ -38,7 +38,11 @@ function Brand() {
 export function Layout({ children }: { children: ReactNode }) {
   const { t } = useI18n()
   const { settings } = useApp()
+  const { pathname } = useLocation()
   const encrypted = Boolean(settings?.encryption)
+  const activeTabIndex = MOBILE_NAV.findIndex((item) =>
+    matchPath({ path: item.to, end: item.end ?? false }, pathname),
+  )
 
   return (
     <div className="shell">
@@ -92,6 +96,14 @@ export function Layout({ children }: { children: ReactNode }) {
       </main>
 
       <nav className="tabbar" aria-label={t('Main navigation')}>
+        <span
+          className="tabbar-indicator"
+          aria-hidden="true"
+          style={{
+            opacity: activeTabIndex === -1 ? 0 : 1,
+            transform: `translateX(${Math.max(activeTabIndex, 0) * 100}%)`,
+          }}
+        />
         {MOBILE_NAV.map((item) => (
           <NavLink
             key={item.to}

@@ -10,13 +10,18 @@
       const isStandalone =
         window.matchMedia('(display-mode: standalone)').matches ||
         window.navigator.standalone === true
+      const mobileViewport = window.matchMedia('(max-width: 900px)')
 
-      if (isStandalone) {
-        viewport?.setAttribute(
-          'content',
-          'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover',
-        )
+      const updateViewport = () => {
+        const content =
+          isStandalone || mobileViewport.matches
+            ? 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+            : 'width=device-width, initial-scale=1.0, viewport-fit=cover'
+        viewport?.setAttribute('content', content)
       }
+
+      updateViewport()
+      mobileViewport.addEventListener('change', updateViewport)
     </script>
     <meta name="theme-color" content="#0f6b4f" />
     <meta name="mobile-web-app-capable" content="yes" />

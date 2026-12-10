@@ -661,9 +661,9 @@ export const vi: Record<string, string> = {
   'Only stock values change; other assets and liabilities stay the same.':
     'Chỉ giá trị cổ phiếu thay đổi; tài sản khác và nợ giữ nguyên.',
   'Stock price change': 'Thay đổi giá cổ phiếu',
-  'Enter a percentage from -100% to +100%.': 'Nhập tỷ lệ từ -100% đến +100%.',
+  'Stock value is floored at zero for price drops below -100%.':
+    'Giá trị cổ phiếu được chặn ở 0 khi mức giảm vượt -100%.',
   'Common stress scenarios': 'Kịch bản biến động thường dùng',
-  'Enter a percentage between -100 and +100.': 'Nhập tỷ lệ từ -100 đến +100.',
   'This is a scenario calculation, not a forecast or investment recommendation. It uses current asset values and does not model correlations or liquidity.':
     'Đây là tính toán kịch bản, không phải dự báo hay khuyến nghị đầu tư. Công cụ dùng giá trị tài sản hiện tại và không mô hình hóa tương quan hay thanh khoản.',
   'Exposure by ticker': 'Phân bổ theo mã',

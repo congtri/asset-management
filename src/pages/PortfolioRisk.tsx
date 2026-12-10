@@ -68,18 +68,15 @@ export function PortfolioRiskPage() {
   const { t, locale } = useI18n()
   const assets = useLiveQuery(() => db.assets.toArray(), [], [])
   const liabilities = useLiveQuery(() => db.liabilities.toArray(), [], [])
-  const [changeInput, setChangeInput] = useState('-20')
+  const [priceChangePercent, setPriceChangePercent] = useState(-20)
   const summary = useMemo(
     () => calculatePortfolioRisk(assets, liabilities),
     [assets, liabilities],
   )
-  const priceChangePercent = Number(changeInput)
-  const validScenario =
-    changeInput.trim() !== '' &&
-    Number.isFinite(priceChangePercent) &&
-    priceChangePercent >= -100 &&
-    priceChangePercent <= 100
-  const stress = validScenario ? stressTestPortfolio(summary, priceChangePercent) : null
+  const stress = stressTestPortfolio(summary, priceChangePercent)
+  const formattedPriceChange = formatPercent(priceChangePercent / 100, locale, 0)
+  const displayedPriceChange =
+    priceChangePercent > 0 ? `+${formattedPriceChange}` : formattedPriceChange
 
   return (
     <>
@@ -102,15 +99,15 @@ export function PortfolioRiskPage() {
         <Card title={t('Scenario impact')}>
           <strong
             className={`tool-metric-value num ${
-              stress && stress.impact < 0 ? 'gain-down' : 'gain-up'
+              stress.impact < 0 ? 'gain-down' : 'gain-up'
             }`}
           >
-            {stress ? formatMoney(stress.impact, locale, { signed: true }) : '—'}
+            {formatMoney(stress.impact, locale, { signed: true })}
           </strong>
         </Card>
         <Card title={t('Net worth after scenario')}>
           <strong className="tool-metric-value num">
-            {stress ? formatMoney(stress.projectedNetWorth, locale) : '—'}
+            {formatMoney(stress.projectedNetWorth, locale)}
           </strong>
         </Card>
       </div>
@@ -121,22 +118,31 @@ export function PortfolioRiskPage() {
       >
         <div className="portfolio-scenario-controls">
           <Field
-            label={t('Stock price change')}
+            label={
+              <span className="tool-range-label">
+                {t('Stock price change')}
+                <b>{displayedPriceChange}</b>
+              </span>
+            }
             htmlFor="portfolio-price-change"
-            hint={t('Enter a percentage from -100% to +100%.')}
+            hint={t('Stock value is floored at zero for price drops below -100%.')}
+            className="portfolio-scenario-slider"
           >
-            <div className="scenario-input-wrap">
-              <input
-                id="portfolio-price-change"
-                className="input num"
-                type="number"
-                min="-100"
-                max="100"
-                step="1"
-                value={changeInput}
-                onChange={(event) => setChangeInput(event.target.value)}
-              />
-              <span aria-hidden="true">%</span>
+            <input
+              id="portfolio-price-change"
+              className="tool-range"
+              type="range"
+              min="-300"
+              max="300"
+              step="1"
+              value={priceChangePercent}
+              aria-valuetext={displayedPriceChange}
+              onChange={(event) => setPriceChangePercent(Number(event.target.value))}
+            />
+            <div className="portfolio-slider-scale" aria-hidden="true">
+              <span>-300%</span>
+              <span>0%</span>
+              <span>+300%</span>
             </div>
           </Field>
           <div className="portfolio-presets" aria-label={t('Common stress scenarios')}>
@@ -146,16 +152,13 @@ export function PortfolioRiskPage() {
                 size="sm"
                 variant={priceChangePercent === value ? 'soft' : 'ghost'}
                 aria-pressed={priceChangePercent === value}
-                onClick={() => setChangeInput(String(value))}
+                onClick={() => setPriceChangePercent(value)}
               >
                 {value}%
               </Button>
             ))}
           </div>
         </div>
-        {!validScenario ? (
-          <p className="form-error">{t('Enter a percentage between -100 and +100.')}</p>
-        ) : null}
       </Card>
 
       <p className="muted small portfolio-assumption">
