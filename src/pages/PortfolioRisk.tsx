@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Card, Field, PageHeader, Button } from '../components/ui'
+import { Card, Field, PageHeader } from '../components/ui'
 import { db } from '../db/db'
 import { formatMoney, formatPercent } from '../domain/money'
 import { calculatePortfolioRisk, stressTestPortfolio } from '../domain/portfolioRisk'
@@ -68,7 +68,7 @@ export function PortfolioRiskPage() {
   const { t, locale } = useI18n()
   const assets = useLiveQuery(() => db.assets.toArray(), [], [])
   const liabilities = useLiveQuery(() => db.liabilities.toArray(), [], [])
-  const [priceChangePercent, setPriceChangePercent] = useState(-20)
+  const [priceChangePercent, setPriceChangePercent] = useState(0)
   const summary = useMemo(
     () => calculatePortfolioRisk(assets, liabilities),
     [assets, liabilities],
@@ -106,7 +106,7 @@ export function PortfolioRiskPage() {
           </strong>
         </Card>
         <Card title={t('Net worth after scenario')}>
-          <strong className="tool-metric-value num">
+          <strong className={`tool-metric-value num ${stress.impact < 0 ? 'gain-down' : ''}`}>
             {formatMoney(stress.projectedNetWorth, locale)}
           </strong>
         </Card>
@@ -121,7 +121,9 @@ export function PortfolioRiskPage() {
             label={
               <span className="tool-range-label">
                 {t('Stock price change')}
-                <b>{displayedPriceChange}</b>
+                <b className={priceChangePercent < 0 ? 'is-negative' : undefined}>
+                  {displayedPriceChange}
+                </b>
               </span>
             }
             htmlFor="portfolio-price-change"
@@ -134,7 +136,7 @@ export function PortfolioRiskPage() {
               type="range"
               min="-300"
               max="300"
-              step="1"
+              step="10"
               value={priceChangePercent}
               aria-valuetext={displayedPriceChange}
               onChange={(event) => setPriceChangePercent(Number(event.target.value))}
@@ -145,19 +147,6 @@ export function PortfolioRiskPage() {
               <span>+300%</span>
             </div>
           </Field>
-          <div className="portfolio-presets" aria-label={t('Common stress scenarios')}>
-            {[-10, -20, -30].map((value) => (
-              <Button
-                key={value}
-                size="sm"
-                variant={priceChangePercent === value ? 'soft' : 'ghost'}
-                aria-pressed={priceChangePercent === value}
-                onClick={() => setPriceChangePercent(value)}
-              >
-                {value}%
-              </Button>
-            ))}
-          </div>
         </div>
       </Card>
 

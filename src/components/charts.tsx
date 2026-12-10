@@ -10,11 +10,13 @@ import { Field } from './ui'
 export function AllocationDonut({
   slices,
   total,
+  hideValues = false,
   size = 200,
   thickness = 26,
 }: {
   slices: AllocationSlice[]
   total: number
+  hideValues?: boolean
   size?: number
   thickness?: number
 }) {
@@ -72,7 +74,11 @@ export function AllocationDonut({
               transform={`rotate(-90 ${center} ${center})`}
               tabIndex={0}
               role="img"
-              aria-label={`${t(GROUP_META[slice.group].label)}: ${formatMoney(slice.value, locale)}, ${(slice.share * 100).toFixed(1)}%`}
+              aria-label={
+                hideValues
+                  ? t(GROUP_META[slice.group].label)
+                  : `${t(GROUP_META[slice.group].label)}: ${formatMoney(slice.value, locale)}, ${(slice.share * 100).toFixed(1)}%`
+              }
               onMouseEnter={() => setHoveredGroup(slice.group)}
               onMouseLeave={() =>
                 setHoveredGroup((current) => (current === slice.group ? null : current))
@@ -87,7 +93,9 @@ export function AllocationDonut({
       </svg>
       <div className="donut-center" aria-hidden="true">
         <span>{t('Total assets')}</span>
-        <strong className="num">{formatMoney(total, locale, { compact: true })}</strong>
+        <strong className="num">
+          {hideValues ? '***' : formatMoney(total, locale, { compact: true })}
+        </strong>
       </div>
       {activeSegment && (
         <div
@@ -104,7 +112,7 @@ export function AllocationDonut({
         >
           <strong>{t(GROUP_META[activeSegment.slice.group].label)}</strong>
           <span className="alloc-segment-tooltip-value">
-            {formatMoney(activeSegment.slice.value, locale)}
+            {hideValues ? '***' : formatMoney(activeSegment.slice.value, locale)}
           </span>
           <span className="alloc-segment-tooltip-share">
             {formatPercent(activeSegment.slice.share, locale)}
@@ -119,15 +127,22 @@ export function AllocationChart({
   slices,
   total,
   showZero = false,
+  hideValues = false,
 }: {
   slices: AllocationSlice[]
   total: number
   showZero?: boolean
+  hideValues?: boolean
 }) {
   return (
     <div className="alloc-chart">
-      <AllocationDonut slices={slices} total={total} />
-      <AllocationLegend slices={slices} total={total} showZero={showZero} />
+      <AllocationDonut slices={slices} total={total} hideValues={hideValues} />
+      <AllocationLegend
+        slices={slices}
+        total={total}
+        showZero={showZero}
+        hideValues={hideValues}
+      />
     </div>
   )
 }
@@ -136,10 +151,12 @@ export function AllocationLegend({
   slices,
   total,
   showZero = false,
+  hideValues = false,
 }: {
   slices: AllocationSlice[]
   total: number
   showZero?: boolean
+  hideValues?: boolean
 }) {
   const { locale, t } = useI18n()
   const rows = showZero ? slices : slices.filter((slice) => slice.value !== 0)
@@ -153,7 +170,9 @@ export function AllocationLegend({
             aria-hidden="true"
           />
           <span className="legend-label">{t(GROUP_META[slice.group].label)}</span>
-          <span className="legend-value num">{formatMoney(slice.value, locale)}</span>
+          <span className="legend-value num">
+            {hideValues ? '***' : formatMoney(slice.value, locale)}
+          </span>
           <span className="legend-share num">
             {total > 0 ? `${(slice.share * 100).toFixed(1)}%` : '—'}
           </span>

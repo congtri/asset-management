@@ -5,7 +5,9 @@ import {
   useEffect,
   useMemo,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from 'react'
 import {
   DEFAULT_ITERATIONS,
@@ -20,6 +22,8 @@ import { ensureSettings, updateSettings as persistSettings } from '../db/db'
 interface AppContextValue {
   ready: boolean
   settings: Settings | null
+  overviewValuesHidden: boolean
+  setOverviewValuesHidden: Dispatch<SetStateAction<boolean>>
   key: CryptoKey | null
   locked: boolean
   unlock: (password: string) => Promise<boolean>
@@ -35,6 +39,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [ready, setReady] = useState(false)
   const [key, setKey] = useState<CryptoKey | null>(null)
+  const [overviewValuesHidden, setOverviewValuesHidden] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -135,6 +140,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => ({
       ready,
       settings,
+      overviewValuesHidden,
+      setOverviewValuesHidden,
       key,
       locked: Boolean(settings?.encryption && !key),
       unlock,
@@ -143,7 +150,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       changePassword,
       saveSettings,
     }),
-    [ready, settings, key, unlock, enableEncryption, disableEncryption, changePassword, saveSettings],
+    [
+      ready,
+      settings,
+      overviewValuesHidden,
+      key,
+      unlock,
+      enableEncryption,
+      disableEncryption,
+      changePassword,
+      saveSettings,
+    ],
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

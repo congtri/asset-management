@@ -27,6 +27,8 @@ export type IconName =
   | 'restore'
   | 'tools'
   | 'chevronDown'
+  | 'eye'
+  | 'eyeOff'
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -174,6 +176,20 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   chevronDown: <path d="m6 9 6 6 6-6" />,
+  eye: (
+    <>
+      <path d="M2.5 12s3.2-7 9.5-7 9.5 7 9.5 7-3.2 7-9.5 7-9.5-7-9.5-7z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  eyeOff: (
+    <>
+      <path d="M3 3l18 18" />
+      <path d="M10.6 5.2A10.7 10.7 0 0 1 12 5c6.3 0 9.5 7 9.5 7a15.7 15.7 0 0 1-3.1 4.1" />
+      <path d="M6.2 6.2C3.9 7.8 2.5 12 2.5 12s3.2 7 9.5 7c1.2 0 2.3-.3 3.3-.7" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </>
+  ),
   tools: (
     <>
       <rect x="4" y="3" width="16" height="18" rx="2" />

@@ -340,11 +340,6 @@ export function AssetsPage() {
                       const summaryContent = (
                         <>
                           <div className="asset-ident">
-                            <span
-                              className="legend-dot"
-                              style={{ background: GROUP_META[asset.group].color }}
-                              aria-hidden="true"
-                            />
                             <div className="asset-text">
                               <span className="asset-name">
                                 {asset.name}

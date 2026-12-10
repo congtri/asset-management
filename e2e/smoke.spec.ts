@@ -86,6 +86,18 @@ test('stacks asset actions in mobile view and uses a row when there is room', as
   await page.setViewportSize({ width: 1400, height: 900 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Explore overview' }).click()
+
+  const overviewActions = page.locator('.page-actions > .btn')
+  await expect(overviewActions).toHaveCount(2)
+  const overviewButtons = await overviewActions.evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const { x, y, width } = button.getBoundingClientRect()
+      return { x: Math.round(x), y: Math.round(y), width: Math.round(width) }
+    }),
+  )
+  expect(new Set(overviewButtons.map(({ y }) => y)).size).toBe(1)
+  expect(new Set(overviewButtons.map(({ width }) => width)).size).toBe(1)
+
   await page.getByRole('link', { name: 'Assets', exact: true }).click()
 
   const actions = page.locator('.page-actions.assets-page-actions')
@@ -120,7 +132,18 @@ test('uses a centered +/-300% slider for stock price scenarios', async ({ page }
   await expect(slider).toHaveAttribute('type', 'range')
   await expect(slider).toHaveAttribute('min', '-300')
   await expect(slider).toHaveAttribute('max', '300')
+  await expect(slider).toHaveAttribute('step', '10')
+  await expect(slider).toHaveValue('0')
+  await expect(page.locator('.portfolio-presets')).toHaveCount(0)
   await expect(page.locator('.portfolio-slider-scale')).toHaveText('-300%0%+300%')
+
+  const changeLabel = page.locator('.tool-range-label b')
+  await slider.press('ArrowLeft')
+  await expect(slider).toHaveValue('-10')
+  await expect(changeLabel).toHaveClass(/is-negative/)
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveValue('0')
+  await expect(changeLabel).not.toHaveClass(/is-negative/)
 
   await slider.press('Home')
   await expect(slider).toHaveValue('-300')
@@ -186,6 +209,9 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
     /Gold/,
     /Real estate/,
   ])
+  await expect(
+    investmentGroup.locator('.balance-subgroup-head .legend-dot'),
+  ).toHaveCount(3)
   await expect(investmentGroup).toContainText('Apartment')
   await expect(balanceSheet).not.toContainText('Property and other')
   const groupTitleSize = await balanceGroups.first()
@@ -213,6 +239,62 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
 
   await page.reload()
   await expect(page.getByText(/150,000,000/).first()).toBeVisible()
+
+  const captureSnapshot = async (date?: string) => {
+    await page.getByRole('button', { name: 'Capture by date' }).click()
+    const dateInput = page.getByLabel('Snapshot date')
+    const selectedDate = date ?? (await dateInput.getAttribute('max'))
+    expect(selectedDate).not.toBeNull()
+    await dateInput.fill(selectedDate!)
+    await page.getByRole('button', { name: 'Save snapshot' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+  }
+  await captureSnapshot('2020-01-01')
+  await captureSnapshot()
+
+  const delta = page.locator('.delta')
+  await expect(delta).toBeVisible()
+  const deltaAmount = delta.locator('.delta-amount')
+  const deltaLabel = delta.locator('.delta-label')
+  const deltaFontSize = await deltaAmount.evaluate(
+    (element) => Number.parseFloat(getComputedStyle(element).fontSize),
+  )
+  expect(deltaFontSize).toBeLessThan(13 * 0.8)
+  const deltaAmountBox = await deltaAmount.boundingBox()
+  const deltaLabelBox = await deltaLabel.boundingBox()
+  expect(deltaAmountBox).not.toBeNull()
+  expect(deltaLabelBox).not.toBeNull()
+  expect(deltaLabelBox!.y).toBeGreaterThan(deltaAmountBox!.y)
+
+  await page.getByRole('button', { name: 'Hide amounts' }).click()
+  await expect(page.getByRole('button', { name: 'Show amounts' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.locator('.hero-value')).toHaveText('***')
+  await expect(page.locator('.delta-amount')).toHaveText('***')
+  await expect(page.locator('.balance-summary')).toContainText('***')
+  await expect(page.locator('.balance-column-head').nth(1)).toContainText('***')
+  await expect(page.locator('.alloc-chart')).toContainText('***')
+  await expect(page.locator('.group-grid')).toContainText('***')
+
+  await page.getByRole('link', { name: 'Assets', exact: true }).click()
+  await page.getByRole('link', { name: 'Overview', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Show amounts' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.locator('.hero-value')).toHaveText('***')
+
+  await page.getByRole('button', { name: 'Show amounts' }).click()
+  await expect(page.locator('.hero-value')).not.toHaveText('***')
+
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await page.getByRole('link', { name: /Portfolio concentration and stress test/ }).click()
+  await page.locator('#portfolio-price-change').press('ArrowLeft')
+  await expect(
+    page.locator('.portfolio-risk-summary .tool-metric-value.gain-down'),
+  ).toHaveCount(2)
 })
 
 test('shows investment price details per unit and spaces the data retention note', async ({ page }) => {
@@ -243,6 +325,9 @@ test('shows investment price details per unit and spaces the data retention note
   await page.getByLabel('Current price', { exact: true }).fill('12000000')
   await page.getByRole('button', { name: 'Save asset' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
+
+  await expect(page.locator('.assets-card .group-title .legend-dot')).toHaveCount(2)
+  await expect(page.locator('.asset-ident .legend-dot')).toHaveCount(0)
 
   const stockRow = page.locator('.asset-row').filter({ hasText: 'Test stock' })
   await stockRow.getByRole('button', { name: 'Show price details for Test stock' }).click()
@@ -298,8 +383,25 @@ test('colours balance-sheet holdings by gain and loss', async ({ page }) => {
   await expect(loser.locator('.balance-delta.is-down')).toHaveCount(1)
   await expect(winner.locator('.balance-delta')).toContainText('33.3%')
   await expect(loser.locator('.balance-delta')).toContainText('33.3%')
-  await expect(sheet.locator('.balance-group-values .balance-delta')).toHaveCount(1)
+  await expect(sheet.locator('.balance-group-values .balance-delta')).toHaveCount(2)
   await expect(sheet.locator('.balance-trend')).toHaveCount(0)
+
+  const deltaLayouts = await sheet.locator('.balance-delta').evaluateAll((deltas) =>
+    deltas.map((delta) => {
+      const value = delta.parentElement?.querySelector<HTMLElement>(':scope > .num')
+      if (!value) throw new Error('Gain/loss amount has no associated value')
+      const valueBox = value.getBoundingClientRect()
+      const deltaBox = delta.getBoundingClientRect()
+      const valueFontSize = Number.parseFloat(getComputedStyle(value).fontSize)
+      const deltaFontSize = Number.parseFloat(getComputedStyle(delta).fontSize)
+      return {
+        isBelow: deltaBox.top >= valueBox.bottom,
+        fontRatio: deltaFontSize / valueFontSize,
+      }
+    }),
+  )
+  expect(deltaLayouts.length).toBeGreaterThan(0)
+  expect(deltaLayouts.every(({ isBelow, fontRatio }) => isBelow && fontRatio < 0.8)).toBe(true)
 
   const [upColor, downColor] = await Promise.all([
     winner.locator('.balance-delta').evaluate((element) => getComputedStyle(element).color),

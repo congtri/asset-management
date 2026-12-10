@@ -49,7 +49,7 @@ function GainPill({ gain, summary = false }: { gain: GainLoss; summary?: boolean
       {trend !== 'is-flat' && (
         <Icon
           name={trend === 'is-up' ? 'arrowUpRight' : 'arrowDownRight'}
-          size={summary ? 12 : 11}
+          size={summary ? 10 : 9}
         />
       )}
       <span className="balance-delta-amount">
@@ -68,12 +68,14 @@ export function BalanceSheet({
   totalAssets,
   totalLiabilities,
   netWorth,
+  hideValues = false,
 }: {
   assets: Asset[]
   liabilities: Liability[]
   totalAssets: number
   totalLiabilities: number
   netWorth: number
+  hideValues?: boolean
 }) {
   const { t, locale } = useI18n()
 
@@ -96,8 +98,8 @@ export function BalanceSheet({
           {detail && <small>{detail}</small>}
         </div>
         <div className="balance-item-value">
-          <Money value={asset.value} />
-          {gain && <GainPill gain={gain} />}
+          <Money value={asset.value} masked={hideValues} />
+          {gain && !hideValues && <GainPill gain={gain} />}
         </div>
       </li>
     )
@@ -114,8 +116,8 @@ export function BalanceSheet({
             <header className="balance-column-head">
               <h3>{t('Assets')}</h3>
               <div className="balance-column-total">
-                <strong className="num"><Money value={totalAssets} /></strong>
-                {assetGain && <GainPill gain={assetGain} summary />}
+                <strong className="num"><Money value={totalAssets} masked={hideValues} /></strong>
+                {assetGain && !hideValues && <GainPill gain={assetGain} summary />}
               </div>
             </header>
             {ASSET_SECTIONS.map((section) => {
@@ -133,8 +135,8 @@ export function BalanceSheet({
                   <header className="balance-group-head">
                     <span>{t(section.label)}</span>
                     <span className="balance-group-values">
-                      {sectionGain && <GainPill gain={sectionGain} summary />}
-                      <strong className="num"><Money value={sectionTotal} /></strong>
+                      <strong className="num"><Money value={sectionTotal} masked={hideValues} /></strong>
+                      {sectionGain && !hideValues && <GainPill gain={sectionGain} summary />}
                     </span>
                   </header>
                   {section.splitByGroup ? (
@@ -150,10 +152,17 @@ export function BalanceSheet({
                         return (
                           <section className="balance-subgroup" key={group}>
                             <header className="balance-subgroup-head">
-                              <span>{t(GROUP_META[group].label)}</span>
+                              <span className="balance-subgroup-label">
+                                <span
+                                  className="legend-dot"
+                                  style={{ background: GROUP_META[group].color }}
+                                  aria-hidden="true"
+                                />
+                                {t(GROUP_META[group].label)}
+                              </span>
                               <span className="balance-group-values">
-                                {groupGain && <GainPill gain={groupGain} summary />}
-                                <strong className="num"><Money value={groupTotal} /></strong>
+                                <strong className="num"><Money value={groupTotal} masked={hideValues} /></strong>
+                                {groupGain && !hideValues && <GainPill gain={groupGain} summary />}
                               </span>
                             </header>
                             <ul className="balance-items">
@@ -177,7 +186,9 @@ export function BalanceSheet({
           <section className="balance-column">
             <header className="balance-column-head">
               <h3>{t('Liabilities')}</h3>
-              <strong className="num"><Money value={totalLiabilities} /></strong>
+              <strong className="num">
+                <Money value={totalLiabilities} masked={hideValues} />
+              </strong>
             </header>
             {LIABILITY_TERMS.map(({ term, label }) => {
               const termLiabilities = liabilities.filter((liability) => liability.term === term)
@@ -190,7 +201,7 @@ export function BalanceSheet({
                 <div className="balance-group" key={term}>
                   <header className="balance-group-head">
                     <span>{t(label)}</span>
-                    <strong className="num"><Money value={termTotal} /></strong>
+                    <strong className="num"><Money value={termTotal} masked={hideValues} /></strong>
                   </header>
                   <ul className="balance-items">
                     {termLiabilities.map((liability) => (
@@ -200,7 +211,7 @@ export function BalanceSheet({
                           {liability.note && <small>{liability.note}</small>}
                         </div>
                         <div className="balance-item-value">
-                          <Money value={liability.amount} />
+                          <Money value={liability.amount} masked={hideValues} />
                           <Badge tone="neutral">{t(label)}</Badge>
                         </div>
                       </li>
@@ -218,15 +229,15 @@ export function BalanceSheet({
         <footer className="balance-summary">
           <div>
             <span>{t('Total assets')}</span>
-            <strong><Money value={totalAssets} /></strong>
+            <strong><Money value={totalAssets} masked={hideValues} /></strong>
           </div>
           <div>
             <span>{t('Total liabilities')}</span>
-            <strong><Money value={totalLiabilities} /></strong>
+            <strong><Money value={totalLiabilities} masked={hideValues} /></strong>
           </div>
           <div className="balance-net-worth">
             <span>{t('Net worth')}</span>
-            <strong><Money value={netWorth} /></strong>
+            <strong><Money value={netWorth} masked={hideValues} /></strong>
           </div>
         </footer>
     </Card>

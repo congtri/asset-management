@@ -14,7 +14,7 @@ import {
   PageHeader,
 } from '../components/ui'
 import { db } from '../db/db'
-import { formatMoney, formatPercent } from '../domain/money'
+import { formatPercent } from '../domain/money'
 import {
   ACTIVITY_META,
   balanceSheetOf,
@@ -41,7 +41,11 @@ import { useApp } from '../store/app'
 
 export function OverviewPage() {
   const { t, locale } = useI18n()
-  const { settings } = useApp()
+  const {
+    settings,
+    overviewValuesHidden: hideValues,
+    setOverviewValuesHidden: setHideValues,
+  } = useApp()
   const assets = useLiveQuery(() => db.assets.toArray(), [], [])
   const liabilities = useLiveQuery(() => db.liabilities.toArray(), [], [])
   const activities = useLiveQuery(() => db.activities.toArray(), [], [])
@@ -100,14 +104,33 @@ export function OverviewPage() {
       <section className="hero card">
         <div className="hero-top">
           <div className="hero-value-wrap">
-            <p className="eyebrow">{t('Net worth')}</p>
-            <Money value={balanceSheet.netWorth} className="hero-value" />
+            <div className="hero-eyebrow">
+              <p className="eyebrow">{t('Net worth')}</p>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="overview-privacy-toggle"
+                icon={hideValues ? 'eyeOff' : 'eye'}
+                aria-label={t(hideValues ? 'Show amounts' : 'Hide amounts')}
+                aria-pressed={hideValues}
+                title={t(hideValues ? 'Show amounts' : 'Hide amounts')}
+                onClick={() => setHideValues((hidden) => !hidden)}
+              />
+            </div>
+            <Money value={balanceSheet.netWorth} className="hero-value" masked={hideValues} />
             {change ? (
-              <div className={`delta ${change.amount >= 0 ? 'is-up' : 'is-down'}`}>
+              <div
+                className={`delta ${
+                  hideValues ? '' : change.amount >= 0 ? 'is-up' : 'is-down'
+                }`}
+              >
                 <span className="delta-amount">
-                  {change.amount >= 0 ? '+' : '−'}
-                  <Money value={Math.abs(change.amount)} />
-                  {change.fraction !== null && (
+                  {!hideValues && (change.amount >= 0 ? '+' : '−')}
+                  <Money
+                    value={Math.abs(change.amount)}
+                    masked={hideValues}
+                  />
+                  {!hideValues && change.fraction !== null && (
                     <span className="delta-percent">
                       ({formatPercent(Math.abs(change.fraction), locale)})
                     </span>
@@ -187,7 +210,11 @@ export function OverviewPage() {
                 </Link>
               }
             >
-              <AllocationChart slices={allocation} total={totals.total} />
+              <AllocationChart
+                slices={allocation}
+                total={totals.total}
+                hideValues={hideValues}
+              />
             </Card>
 
             <Card title={t('By group')} subtitle={t('Current values')}>
@@ -203,9 +230,12 @@ export function OverviewPage() {
                         aria-hidden="true"
                       />
                       <span className="group-label">{t(GROUP_META[group].label)}</span>
-                      <span className="group-value num">
-                        {formatMoney(value, locale, { compact: true })}
-                      </span>
+                      <Money
+                        value={value}
+                        className="group-value"
+                        compact
+                        masked={hideValues}
+                      />
                       <span className="group-share num">{formatPercent(share, locale)}</span>
                     </div>
                   )
@@ -243,6 +273,7 @@ export function OverviewPage() {
                           className={meta.sign < 0 ? 'neg' : meta.sign > 0 ? 'pos' : ''}
                           value={activity.amount * meta.sign}
                           signed={meta.sign !== 0}
+                          masked={hideValues}
                         />
                       </li>
                     )
@@ -257,31 +288,31 @@ export function OverviewPage() {
                   <div>
                     <dt>{t('Income')}</dt>
                     <dd>
-                      <Money value={flows.income} signed />
+                      <Money value={flows.income} signed masked={hideValues} />
                     </dd>
                   </div>
                   <div>
                     <dt>{t('Expenses')}</dt>
                     <dd>
-                      <Money value={-flows.expenses} />
+                      <Money value={-flows.expenses} masked={hideValues} />
                     </dd>
                   </div>
                   <div>
                     <dt>{t('Interest paid')}</dt>
                     <dd>
-                      <Money value={-flows.interestPaid} />
+                      <Money value={-flows.interestPaid} masked={hideValues} />
                     </dd>
                   </div>
                   <div className="flow-subtotal">
                     <dt>{t('Savings')}</dt>
                     <dd>
-                      <Money value={savings} signed />
+                      <Money value={savings} signed masked={hideValues} />
                     </dd>
                   </div>
                   <div>
                     <dt>{t('Dividends and interest')}</dt>
                     <dd>
-                      <Money value={flows.passiveIncome} signed />
+                      <Money value={flows.passiveIncome} signed masked={hideValues} />
                     </dd>
                   </div>
                 </dl>
@@ -299,6 +330,7 @@ export function OverviewPage() {
         totalAssets={totals.total}
         totalLiabilities={balanceSheet.liabilities}
         netWorth={balanceSheet.netWorth}
+        hideValues={hideValues}
       />
 
       {activeAssets.length > 0 && !settings?.lastBackupAt ? (

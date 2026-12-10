@@ -4,8 +4,16 @@ import { useI18n } from '../i18n'
 export function Money({
   value,
   className = '',
+  masked = false,
   ...options
-}: { value: number; className?: string } & FormatMoneyOptions) {
-  const { locale } = useI18n()
-  return <span className={`num ${className}`.trim()}>{formatMoney(value, locale, options)}</span>
+}: { value: number; className?: string; masked?: boolean } & FormatMoneyOptions) {
+  const { locale, t } = useI18n()
+  return (
+    <span
+      className={`num ${className}`.trim()}
+      aria-label={masked ? t('Amount hidden') : undefined}
+    >
+      {masked ? '***' : formatMoney(value, locale, options)}
+    </span>
+  )
 }
