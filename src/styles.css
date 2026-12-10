@@ -982,6 +982,7 @@ a {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
+  font-size: 14px;
   font-weight: 600;
   font-family: 'IBM Plex Sans', sans-serif;
   font-variant-numeric: tabular-nums;

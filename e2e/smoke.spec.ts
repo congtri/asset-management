@@ -294,7 +294,8 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
   const deltaFontSize = await deltaAmount.evaluate(
     (element) => Number.parseFloat(getComputedStyle(element).fontSize),
   )
-  expect(deltaFontSize).toBeLessThan(13 * 0.8)
+  expect(deltaFontSize).toBe(14)
+  await expect(delta.locator('.delta-percent')).toHaveCSS('font-size', '14px')
   const deltaAmountBox = await deltaAmount.boundingBox()
   const deltaLabelBox = await deltaLabel.boundingBox()
   expect(deltaAmountBox).not.toBeNull()
