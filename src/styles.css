@@ -3062,7 +3062,7 @@ select.input {
     position: fixed;
     left: 12px;
     right: 12px;
-    bottom: calc(7px + env(safe-area-inset-bottom));
+    bottom: calc(10px + env(safe-area-inset-bottom));
     transform: translateY(6%);
     z-index: 40;
     isolation: isolate;
