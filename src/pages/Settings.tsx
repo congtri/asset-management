@@ -691,7 +691,7 @@ export function SettingsPage() {
           <Button variant="danger" icon="trash" onClick={() => setDeleteOpen(true)}>
             {t('Delete all data')}
           </Button>
-          <p className="muted small">
+          <p className="muted small data-retention-note">
             {t('This does not remove your encryption setting or backup files.')}
           </p>
         </Card>

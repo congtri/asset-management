@@ -12,10 +12,14 @@ import { Badge, Card } from './ui'
 import { Icon } from './icons'
 import { Money } from './Money'
 
-const ASSET_SECTIONS: Array<{ label: string; groups: AssetGroup[] }> = [
+const ASSET_SECTIONS: Array<{
+  label: string
+  groups: AssetGroup[]
+  splitByGroup?: boolean
+}> = [
   { label: 'Cash and savings', groups: ['cash', 'savings'] },
-  { label: 'Investments', groups: ['stocks', 'gold'] },
-  { label: 'Property and other', groups: ['realEstate', 'other'] },
+  { label: 'Investments', groups: ['stocks', 'gold', 'realEstate'], splitByGroup: true },
+  { label: 'Other assets', groups: ['other'] },
 ]
 
 const LIABILITY_TERMS: Array<{ term: LiabilityTerm; label: string }> = [
@@ -75,6 +79,29 @@ export function BalanceSheet({
 
   const gainOf = (asset: Asset) => gainLossOf(asset, realisableValue(asset))
   const assetGain = totalGainLoss(assets)
+  const renderAsset = (asset: Asset, showGroup: boolean) => {
+    const gain = gainOf(asset)
+    const detail = [
+      showGroup ? t(GROUP_META[asset.group].label) : null,
+      asset.quantity !== undefined
+        ? `${formatNumber(asset.quantity, locale, 4)}${asset.unit ? ` ${asset.unit}` : ''}`
+        : null,
+      asset.note,
+    ].filter(Boolean).join(' · ')
+
+    return (
+      <li className="balance-item" key={asset.id}>
+        <div className="balance-item-main">
+          <strong>{asset.name}</strong>
+          {detail && <small>{detail}</small>}
+        </div>
+        <div className="balance-item-value">
+          <Money value={asset.value} />
+          {gain && <GainPill gain={gain} />}
+        </div>
+      </li>
+    )
+  }
 
   return (
     <Card
@@ -110,30 +137,37 @@ export function BalanceSheet({
                       <strong className="num"><Money value={sectionTotal} /></strong>
                     </span>
                   </header>
-                  <ul className="balance-items">
-                    {sectionAssets.map((asset) => {
-                      const gain = gainOf(asset)
-                      const detail = [
-                        t(GROUP_META[asset.group].label),
-                        asset.quantity !== undefined
-                          ? `${formatNumber(asset.quantity, locale, 4)}${asset.unit ? ` ${asset.unit}` : ''}`
-                          : null,
-                        asset.note,
-                      ].filter(Boolean).join(' · ')
-                      return (
-                        <li className="balance-item" key={asset.id}>
-                          <div className="balance-item-main">
-                            <strong>{asset.name}</strong>
-                            <small>{detail}</small>
-                          </div>
-                          <div className="balance-item-value">
-                            <Money value={asset.value} />
-                            {gain && <GainPill gain={gain} />}
-                          </div>
-                        </li>
-                      )
-                    })}
-                  </ul>
+                  {section.splitByGroup ? (
+                    <div className="balance-subgroups">
+                      {section.groups.map((group) => {
+                        const groupAssets = sectionAssets.filter((asset) => asset.group === group)
+                        if (groupAssets.length === 0) return null
+                        const groupTotal = groupAssets.reduce(
+                          (sum, asset) => sum + Math.round(asset.value),
+                          0,
+                        )
+                        const groupGain = totalGainLoss(groupAssets)
+                        return (
+                          <section className="balance-subgroup" key={group}>
+                            <header className="balance-subgroup-head">
+                              <span>{t(GROUP_META[group].label)}</span>
+                              <span className="balance-group-values">
+                                {groupGain && <GainPill gain={groupGain} summary />}
+                                <strong className="num"><Money value={groupTotal} /></strong>
+                              </span>
+                            </header>
+                            <ul className="balance-items">
+                              {groupAssets.map((asset) => renderAsset(asset, false))}
+                            </ul>
+                          </section>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <ul className="balance-items">
+                      {sectionAssets.map((asset) => renderAsset(asset, true))}
+                    </ul>
+                  )}
                 </div>
               )
             })}

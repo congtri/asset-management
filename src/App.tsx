@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { ToastProvider } from './components/toast'
@@ -75,6 +76,12 @@ function AppGate() {
 }
 
 export default function App() {
+  useEffect(() => {
+    const preventContextMenu = (event: MouseEvent) => event.preventDefault()
+    document.addEventListener('contextmenu', preventContextMenu, true)
+    return () => document.removeEventListener('contextmenu', preventContextMenu, true)
+  }, [])
+
   return (
     <AppProvider>
       <ToastProvider>

@@ -57,6 +57,7 @@ export function AssetsPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [deleting, setDeleting] = useState<Asset | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
+  const [expandedPriceAssetId, setExpandedPriceAssetId] = useState<string | null>(null)
 
   const active = assets.filter((asset) => !asset.archived)
   const archived = assets.filter((asset) => asset.archived)
@@ -197,6 +198,7 @@ export function AssetsPage() {
             ? 'Everything you own, grouped and valued in VND.'
             : 'Manage your debts and repayment obligations.',
         )}
+        actionsClassName={activeTab === 'assets' ? 'assets-page-actions' : undefined}
         actions={activeTab === 'assets' ? (
           <>
             <Button variant="soft" icon="refresh" onClick={() => void refreshPrices()} loading={refreshing}>
@@ -315,6 +317,19 @@ export function AssetsPage() {
                         asset.quantity > 0
                           ? roundVnd(costTotal / asset.quantity)
                           : undefined
+                      const isInvestment = asset.priceKind === 'stock' || isGold
+                      const priceUnit = t(
+                        asset.unit?.trim() || (isGold ? 'tael' : 'share'),
+                      )
+                      const marketPrice =
+                        asset.unitPrice ??
+                        (isGold
+                          ? settings?.goldBasis === 'market'
+                            ? asset.shopSellPrice ?? asset.shopBuyPrice
+                            : asset.shopBuyPrice ?? asset.shopSellPrice
+                          : undefined)
+                      const isPriceDetailsExpanded = expandedPriceAssetId === asset.id
+                      const priceDetailsId = `asset-price-details-${asset.id}`
                       const currentForGain =
                         isGold &&
                         asset.shopBuyPrice !== undefined &&
@@ -322,13 +337,8 @@ export function AssetsPage() {
                           ? roundVnd(asset.quantity * asset.shopBuyPrice)
                           : undefined
                       const performance = gainLossOf(asset, currentForGain)
-                      const unitLabel = asset.unit ? `/${asset.unit}` : ''
-                      const showPrices =
-                        asset.quantity !== undefined &&
-                        (asset.unitPrice !== undefined ||
-                          asset.shopBuyPrice !== undefined)
-                      return (
-                        <li key={asset.id} className="asset-row">
+                      const summaryContent = (
+                        <>
                           <div className="asset-ident">
                             <span
                               className="legend-dot"
@@ -347,39 +357,6 @@ export function AssetsPage() {
                                 {meta.length > 0 && asset.note ? ' · ' : ''}
                                 {asset.note ?? ''}
                               </span>
-                              {costTotal !== undefined && (
-                                <span className="asset-cost">
-                                  {t('Cost')} {formatMoney(costTotal, locale)}
-                                  {costPerUnit !== undefined
-                                    ? ` (${formatMoney(costPerUnit, locale)}${unitLabel})`
-                                    : ''}
-                                </span>
-                              )}
-                              {showPrices && (
-                                <span className="asset-prices">
-                                  {isGold && asset.shopBuyPrice !== undefined ? (
-                                    <>
-                                      {t('Shop buy-in')}{' '}
-                                      {formatMoney(asset.shopBuyPrice, locale)}
-                                      {unitLabel}
-                                      {asset.shopSellPrice !== undefined ? (
-                                        <>
-                                          {' · '}
-                                          {t('Shop sell-out')}{' '}
-                                          {formatMoney(asset.shopSellPrice, locale)}
-                                          {unitLabel}
-                                        </>
-                                      ) : null}
-                                    </>
-                                  ) : asset.unitPrice !== undefined ? (
-                                    <>
-                                      {t('Current')}{' '}
-                                      {formatMoney(asset.unitPrice, locale)}
-                                      {unitLabel}
-                                    </>
-                                  ) : null}
-                                </span>
-                              )}
                             </div>
                           </div>
                           <div className="asset-value">
@@ -395,6 +372,38 @@ export function AssetsPage() {
                               </span>
                             )}
                           </div>
+                        </>
+                      )
+                      return (
+                        <li key={asset.id} className="asset-row">
+                          {isInvestment ? (
+                            <button
+                              type="button"
+                              className="asset-summary"
+                              aria-expanded={isPriceDetailsExpanded}
+                              aria-controls={priceDetailsId}
+                              aria-label={t(
+                                isPriceDetailsExpanded
+                                  ? 'Hide price details for {name}'
+                                  : 'Show price details for {name}',
+                                { name: asset.name },
+                              )}
+                              onClick={() =>
+                                setExpandedPriceAssetId((current) =>
+                                  current === asset.id ? null : asset.id,
+                                )
+                              }
+                            >
+                              {summaryContent}
+                              <Icon
+                                name="chevronDown"
+                                size={16}
+                                className="asset-detail-chevron"
+                              />
+                            </button>
+                          ) : (
+                            <div className="asset-summary is-static">{summaryContent}</div>
+                          )}
                           <div className="row-actions">
                             <button
                               type="button"
@@ -426,6 +435,59 @@ export function AssetsPage() {
                               <Icon name="trash" size={18} />
                             </button>
                           </div>
+                          {isInvestment && (
+                            <div
+                              id={priceDetailsId}
+                              className="asset-price-details"
+                              hidden={!isPriceDetailsExpanded}
+                            >
+                              <h3>{t('Price details')}</h3>
+                              <dl className="asset-price-list">
+                                <div>
+                                  <dt>
+                                    {t('Buy price')} <span>/ {priceUnit}</span>
+                                  </dt>
+                                  <dd>
+                                    {costPerUnit === undefined
+                                      ? '—'
+                                      : formatMoney(costPerUnit, locale)}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt>
+                                    {t('Market price')} <span>/ {priceUnit}</span>
+                                  </dt>
+                                  <dd>
+                                    {marketPrice === undefined
+                                      ? '—'
+                                      : formatMoney(marketPrice, locale)}
+                                  </dd>
+                                </div>
+                                {isGold && asset.shopBuyPrice !== undefined && (
+                                  <div>
+                                    <dt>
+                                      {t('Shop buy-in')} <span>/ {priceUnit}</span>
+                                    </dt>
+                                    <dd>{formatMoney(asset.shopBuyPrice, locale)}</dd>
+                                  </div>
+                                )}
+                                {isGold && asset.shopSellPrice !== undefined && (
+                                  <div>
+                                    <dt>
+                                      {t('Shop sell-out')} <span>/ {priceUnit}</span>
+                                    </dt>
+                                    <dd>{formatMoney(asset.shopSellPrice, locale)}</dd>
+                                  </div>
+                                )}
+                                {costTotal !== undefined && (
+                                  <div>
+                                    <dt>{t('Cost')}</dt>
+                                    <dd>{formatMoney(costTotal, locale)}</dd>
+                                  </div>
+                                )}
+                              </dl>
+                            </div>
+                          )}
                         </li>
                       )
                     })}

@@ -26,6 +26,7 @@ export type IconName =
   | 'archive'
   | 'restore'
   | 'tools'
+  | 'chevronDown'
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -172,6 +173,7 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M4 4v6h6" />
     </>
   ),
+  chevronDown: <path d="m6 9 6 6 6-6" />,
   tools: (
     <>
       <rect x="4" y="3" width="16" height="18" rx="2" />

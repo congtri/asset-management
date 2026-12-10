@@ -30,6 +30,44 @@ test('disables page zoom in mobile and standalone displays', async ({ page }) =>
   await expect(viewport).toHaveAttribute('content', /user-scalable=no/)
 })
 
+test('disables the context menu on all elements', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('.welcome-actions').waitFor()
+
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+        document.body.dispatchEvent(event)
+        return event.defaultPrevented
+      }),
+    )
+    .toBe(true)
+
+  const contextMenuResults = await page.evaluate(() =>
+    ['div', 'button', 'a', 'input', 'textarea', 'select', 'img'].map((tagName) => {
+      const element = document.createElement(tagName)
+      document.body.append(element)
+      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+      element.dispatchEvent(event)
+      const result = {
+        defaultPrevented: event.defaultPrevented,
+        touchCallout: getComputedStyle(element).getPropertyValue('-webkit-touch-callout'),
+      }
+      element.remove()
+      return result
+    }),
+  )
+  expect(contextMenuResults.every(({ defaultPrevented }) => defaultPrevented)).toBe(true)
+
+  const supportsTouchCallout = await page.evaluate(() =>
+    CSS.supports('-webkit-touch-callout', 'none'),
+  )
+  if (supportsTouchCallout) {
+    expect(contextMenuResults.every(({ touchCallout }) => touchCallout === 'none')).toBe(true)
+  }
+})
+
 test('slides the mobile menu indicator to the selected item', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
@@ -42,6 +80,34 @@ test('slides the mobile menu indicator to the selected item', async ({ page }) =
   await expect
     .poll(() => indicator.evaluate((element) => element.getBoundingClientRect().x))
     .toBeGreaterThan(initialX + 20)
+})
+
+test('stacks asset actions in mobile view and uses a row when there is room', async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Assets', exact: true }).click()
+
+  const actions = page.locator('.page-actions.assets-page-actions')
+  const refresh = page.getByRole('button', { name: 'Refresh prices' })
+  const add = page.getByRole('button', { name: 'Add asset' }).first()
+  const refreshBox = await refresh.boundingBox()
+  const addBox = await add.boundingBox()
+  expect(refreshBox).not.toBeNull()
+  expect(addBox).not.toBeNull()
+  expect(Math.abs(refreshBox!.y - addBox!.y)).toBeLessThan(2)
+  expect(addBox!.x).toBeGreaterThan(refreshBox!.x)
+  await expect(actions.locator(':scope > .btn')).toHaveCount(2)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect
+    .poll(async () => {
+      const currentRefreshBox = await refresh.boundingBox()
+      const currentAddBox = await add.boundingBox()
+      return currentRefreshBox !== null && currentAddBox !== null &&
+        currentAddBox.y > currentRefreshBox.y
+    })
+    .toBe(true)
 })
 
 test('uses a centered +/-300% slider for stock price scenarios', async ({ page }) => {
@@ -92,6 +158,21 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
   await page.getByLabel('Current price', { exact: true }).fill('5000000')
   await page.getByRole('button', { name: 'Save asset' }).click()
 
+  await page.getByRole('button', { name: 'Add asset' }).first().click()
+  await page.getByLabel('Name', { exact: true }).fill('Gold reserve')
+  await page.getByLabel('Group').selectOption('gold')
+  await page.getByLabel('Quantity', { exact: true }).fill('5')
+  await page.getByLabel('Unit', { exact: true }).fill('chỉ')
+  await page.getByLabel('Total amount paid').fill('50000000')
+  await page.getByLabel('Current price', { exact: true }).fill('12000000')
+  await page.getByRole('button', { name: 'Save asset' }).click()
+
+  await page.getByRole('button', { name: 'Add asset' }).first().click()
+  await page.getByLabel('Name', { exact: true }).fill('Apartment')
+  await page.getByLabel('Group').selectOption('realEstate')
+  await page.getByLabel('Value', { exact: true }).fill('200000000')
+  await page.getByRole('button', { name: 'Save asset' }).click()
+
   await page.getByRole('link', { name: 'Overview' }).click()
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
   await expect(page.getByText(/150,000,000/).first()).toBeVisible()
@@ -99,6 +180,14 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
   const balanceSheet = page.locator('.balance-sheet')
   const balanceGroups = balanceSheet.locator('.balance-group')
   await expect(balanceGroups).toHaveCount(2)
+  const investmentGroup = balanceGroups.nth(1)
+  await expect(investmentGroup.locator('.balance-subgroup-head')).toHaveText([
+    /Stocks/,
+    /Gold/,
+    /Real estate/,
+  ])
+  await expect(investmentGroup).toContainText('Apartment')
+  await expect(balanceSheet).not.toContainText('Property and other')
   const groupTitleSize = await balanceGroups.first()
     .locator('.balance-group-head')
     .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize))
@@ -124,6 +213,62 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
 
   await page.reload()
   await expect(page.getByText(/150,000,000/).first()).toBeVisible()
+})
+
+test('shows investment price details per unit and spaces the data retention note', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Add my first asset' }).click()
+
+  const addAsset = async () => {
+    await page.getByRole('button', { name: 'Add asset' }).first().click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+  }
+
+  await addAsset()
+  await page.getByLabel('Name', { exact: true }).fill('Test stock')
+  await page.getByLabel('Group').selectOption('stocks')
+  await page.getByLabel('Quantity', { exact: true }).fill('10')
+  await page.getByLabel('Current price', { exact: true }).fill('5000000')
+  await page.getByLabel('Buy price', { exact: true }).fill('4000000')
+  await page.getByRole('button', { name: 'Save asset' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await addAsset()
+  await page.getByLabel('Name', { exact: true }).fill('Test gold')
+  await page.getByLabel('Group').selectOption('gold')
+  await page.getByLabel('Quantity', { exact: true }).fill('5')
+  await page.getByLabel('Unit', { exact: true }).fill('chỉ')
+  await page.getByLabel('Total amount paid').fill('50000000')
+  await page.getByLabel('Current price', { exact: true }).fill('12000000')
+  await page.getByRole('button', { name: 'Save asset' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  const stockRow = page.locator('.asset-row').filter({ hasText: 'Test stock' })
+  await stockRow.getByRole('button', { name: 'Show price details for Test stock' }).click()
+  const stockDetails = stockRow.locator('.asset-price-details')
+  await expect(stockDetails).toBeVisible()
+  await expect(stockDetails).toContainText('Buy price / share')
+  await expect(stockDetails).toContainText('4,000,000')
+  await expect(stockDetails).toContainText('Market price / share')
+  await expect(stockDetails).toContainText('5,000,000')
+
+  const goldRow = page.locator('.asset-row').filter({ hasText: 'Test gold' })
+  await goldRow.getByRole('button', { name: 'Show price details for Test gold' }).click()
+  const goldDetails = goldRow.locator('.asset-price-details')
+  await expect(goldDetails).toBeVisible()
+  await expect(goldDetails).toContainText('Buy price / chỉ')
+  await expect(goldDetails).toContainText('10,000,000')
+  await expect(goldDetails).toContainText('Market price / chỉ')
+  await expect(goldDetails).toContainText('12,000,000')
+
+  await page.getByRole('link', { name: 'Settings', exact: true }).first().click()
+  const retentionNote = page.locator('.data-retention-note')
+  await expect(retentionNote).toBeVisible()
+  const marginTop = await retentionNote.evaluate(
+    (element) => Number.parseFloat(getComputedStyle(element).marginTop),
+  )
+  expect(marginTop).toBeGreaterThanOrEqual(10)
 })
 
 test('colours balance-sheet holdings by gain and loss', async ({ page }) => {
