@@ -152,6 +152,7 @@ function render(size, { maskable }) {
 }
 
 const files = [
+  ['favicon.png', 32, false],
   ['pwa-192x192.png', 192, false],
   ['pwa-512x512.png', 512, false],
   ['pwa-maskable-512x512.png', 512, true],
@@ -175,20 +176,3 @@ for (const [name, size, maskable] of files) {
   }
   console.log(`wrote public/${name}`)
 }
-
-writeFileSync(
-  join(outDir, 'favicon.svg'),
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#168765"/><stop offset="1" stop-color="#0d7959"/>
-  </linearGradient></defs>
-  <rect width="64" height="64" fill="url(#g)"/>
-  <circle cx="19" cy="10" r="29" fill="#79c5a5" opacity=".22"/>
-  <circle cx="47" cy="56" r="27" fill="#55bd91" opacity=".2"/>
-  <rect x="22" y="33" width="5" height="13" rx="2.5" fill="#f7faf8"/>
-  <rect x="30" y="29" width="5" height="21" rx="2.5" fill="#f7faf8"/>
-  <rect x="38" y="24" width="5" height="28" rx="2.5" fill="#f7faf8"/>
-</svg>
-`,
-)
-console.log('wrote public/favicon.svg')
