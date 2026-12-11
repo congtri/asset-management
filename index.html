@@ -11,6 +11,10 @@
         window.matchMedia('(display-mode: standalone)').matches ||
         window.navigator.standalone === true
       document.documentElement.classList.toggle('is-standalone', isStandalone)
+      document.documentElement.classList.toggle(
+        'is-ios-standalone',
+        isStandalone && /iPhone/.test(window.navigator.userAgent),
+      )
       const mobileViewport = window.matchMedia('(max-width: 900px)')
 
       const updateViewport = () => {

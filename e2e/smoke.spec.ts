@@ -53,6 +53,56 @@ test('reduces the tabbar bottom gap only in standalone mode', async ({ page }) =
   await expect(tabbar).toHaveCSS('bottom', '7px')
 })
 
+test('reduces the tabbar bottom gap by 50% for iOS standalone mode', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    const originalMatchMedia = window.matchMedia.bind(window)
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) =>
+        query === '(display-mode: standalone)'
+          ? { matches: true }
+          : originalMatchMedia(query),
+    })
+    Object.defineProperty(window.navigator, 'userAgent', {
+      configurable: true,
+      value:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
+    })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+
+  await expect(page.locator('.tabbar')).toHaveCSS('bottom', '3.5px')
+})
+
+test('keeps the existing gap for narrower iOS standalone devices', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.addInitScript(() => {
+    const originalMatchMedia = window.matchMedia.bind(window)
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) =>
+        query === '(display-mode: standalone)'
+          ? { matches: true }
+          : originalMatchMedia(query),
+    })
+    Object.defineProperty(window.navigator, 'userAgent', {
+      configurable: true,
+      value:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
+    })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+
+  await expect(page.locator('.tabbar')).toHaveCSS('bottom', '7px')
+})
+
 test('removes the gray shadow below the mobile tabbar', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')

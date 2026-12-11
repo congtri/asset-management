@@ -3090,6 +3090,12 @@ select.input {
     bottom: calc(7px + env(safe-area-inset-bottom));
   }
 
+  @media (min-width: 390px) {
+    .is-ios-standalone .tabbar {
+      bottom: calc(3.5px + env(safe-area-inset-bottom));
+    }
+  }
+
   .page-actions.assets-page-actions {
     grid-template-columns: 1fr;
   }
