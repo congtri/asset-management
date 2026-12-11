@@ -20,6 +20,7 @@ export const vi: Record<string, string> = {
   Note: 'Ghi chú',
   Optional: 'Không bắt buộc',
   'Optional note': 'Ghi chú (không bắt buộc)',
+  'Loading…': 'Đang tải…',
   Date: 'Ngày',
   Amount: 'Số tiền',
   Type: 'Loại',

@@ -48,8 +48,8 @@ export function AssetsPage() {
   const { t, locale } = useI18n()
   const { settings } = useApp()
   const { showToast } = useToast()
-  const assets = useLiveQuery(() => db.assets.toArray(), [], [])
-  const liabilities = useLiveQuery(() => db.liabilities.toArray(), [], [])
+  const assets = useLiveQuery(() => db.assets.toArray(), [])
+  const liabilities = useLiveQuery(() => db.liabilities.toArray(), [])
   const [activeTab, setActiveTab] = useState<'assets' | 'liabilities'>('assets')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Asset | null>(null)
@@ -59,9 +59,10 @@ export function AssetsPage() {
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [expandedPriceAssetId, setExpandedPriceAssetId] = useState<string | null>(null)
 
-  const active = assets.filter((asset) => !asset.archived)
-  const archived = assets.filter((asset) => asset.archived)
-  const visible = showArchived ? assets : active
+  const assetList = assets ?? []
+  const active = assetList.filter((asset) => !asset.archived)
+  const archived = assetList.filter((asset) => asset.archived)
+  const visible = showArchived ? assetList : active
   const priceable = active.filter(
     (asset) =>
       asset.priceKind !== undefined &&
@@ -201,7 +202,13 @@ export function AssetsPage() {
         actionsClassName={activeTab === 'assets' ? 'assets-page-actions' : undefined}
         actions={activeTab === 'assets' ? (
           <>
-            <Button variant="soft" icon="refresh" onClick={() => void refreshPrices()} loading={refreshing}>
+            <Button
+              variant="soft"
+              icon="refresh"
+              onClick={() => void refreshPrices()}
+              loading={refreshing}
+              disabled={assets === undefined}
+            >
               {t('Refresh prices')}
             </Button>
             <Button icon="plus" onClick={openAdd}>
@@ -222,7 +229,19 @@ export function AssetsPage() {
       />
 
       {activeTab === 'liabilities' ? (
-        <LiabilityManager liabilities={liabilities} />
+        liabilities === undefined ? (
+          <div className="assets-loading" role="status">
+            <span className="spinner" aria-hidden="true" />
+            <span>{t('Loading…')}</span>
+          </div>
+        ) : (
+          <LiabilityManager liabilities={liabilities} />
+        )
+      ) : assets === undefined ? (
+        <div className="assets-loading" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <span>{t('Loading…')}</span>
+        </div>
       ) : assets.length === 0 ? (
         <Card>
           <EmptyState
