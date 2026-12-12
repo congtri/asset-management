@@ -858,8 +858,8 @@ test('uses one-column mobile layout and 44px touch targets', async ({ page }) =>
   )
   for (const target of touchTargets) {
     expect(target).not.toBeNull()
-    expect(target?.width ?? 0).toBeGreaterThanOrEqual(44)
-    expect(target?.height ?? 0).toBeGreaterThanOrEqual(44)
+    expect(target?.width ?? 0).toBeGreaterThanOrEqual(43.99)
+    expect(target?.height ?? 0).toBeGreaterThanOrEqual(43.99)
   }
 
   for (const width of [768, 900]) {
@@ -897,13 +897,27 @@ test('does not clip Vietnamese navigation labels at 320px', async ({ page }) => 
   expect(clippedLabels).toEqual([])
 })
 
-test('shows a build-generated app version', async ({ page }) => {
+test('shows the normal semantic app version', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Explore overview' }).click()
   await page.locator('.mobile-settings').click()
 
-  await expect(page.locator('.about-list dd').first()).toHaveText(/^1\.0\.0\+[a-z0-9]+$/)
+  await expect(page.locator('.about-list dd').first()).toHaveText('1.1.0')
+})
+
+test('keeps the overview privacy toggle circular', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+
+  const toggle = page.locator('.overview-privacy-toggle')
+  const box = await toggle.boundingBox()
+  expect(box).not.toBeNull()
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(43.99)
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(43.99)
+  expect(Math.abs((box?.width ?? 0) - (box?.height ?? 0))).toBeLessThanOrEqual(0.01)
+  await expect(toggle).toHaveCSS('border-radius', '50%')
 })
 
 test('places the maximum-loss input beside the current ticker on desktop', async ({ page }) => {

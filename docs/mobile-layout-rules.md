@@ -100,6 +100,9 @@ screenshot disagree, the rule wins.
    when it has a 44 x 44 px invisible hit area.
 6. Keep destructive actions visually separate and use the danger style. Never make a destructive
    action the primary accent action.
+7. Any button intended to be circular must have equal width and height, `aspect-ratio: 1`, and
+   `border-radius: 50%`. Do not use a fixed width/height pair that can be overridden by a
+   component or responsive rule. Icon-only circular buttons must keep a 44 x 44 px hit area.
 
 ## 5. Cards and grids
 
@@ -202,6 +205,7 @@ screenshot disagree, the rule wins.
    - accessible names for icon-only controls;
    - skip link remains available.
 4. Touch targets, focus targets, and tap feedback must remain visible in both themes.
+   Circular icon controls must remain visually and geometrically circular at every breakpoint.
 5. Respect `prefers-reduced-motion`; animations are decorative and must never delay access to
    content.
 6. Preserve English/Vietnamese text expansion. Avoid fixed-height text containers; allow labels
