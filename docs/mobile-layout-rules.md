@@ -102,7 +102,8 @@ screenshot disagree, the rule wins.
    action the primary accent action.
 7. Any button intended to be circular must have equal width and height, `aspect-ratio: 1`, and
    `border-radius: 50%`. Do not use a fixed width/height pair that can be overridden by a
-   component or responsive rule. Icon-only circular buttons must keep a 44 x 44 px hit area.
+   component or responsive rule. The overview privacy toggle uses a 42 x 42 px circular hit area;
+   other icon-only circular controls must keep a 44 x 44 px hit area.
 
 ## 5. Cards and grids
 

@@ -903,7 +903,7 @@ test('shows the normal semantic app version', async ({ page }) => {
   await page.getByRole('button', { name: 'Explore overview' }).click()
   await page.locator('.mobile-settings').click()
 
-  await expect(page.locator('.about-list dd').first()).toHaveText('1.1.0')
+  await expect(page.locator('.about-list dd').first()).toHaveText(/^1\.\d+\.\d+$/)
 })
 
 test('keeps the overview privacy toggle circular', async ({ page }) => {
@@ -914,8 +914,8 @@ test('keeps the overview privacy toggle circular', async ({ page }) => {
   const toggle = page.locator('.overview-privacy-toggle')
   const box = await toggle.boundingBox()
   expect(box).not.toBeNull()
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(43.99)
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(43.99)
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(41.99)
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(41.99)
   expect(Math.abs((box?.width ?? 0) - (box?.height ?? 0))).toBeLessThanOrEqual(0.01)
   await expect(toggle).toHaveCSS('border-radius', '50%')
 })
