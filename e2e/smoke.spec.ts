@@ -897,6 +897,15 @@ test('does not clip Vietnamese navigation labels at 320px', async ({ page }) => 
   expect(clippedLabels).toEqual([])
 })
 
+test('shows a build-generated app version', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.locator('.mobile-settings').click()
+
+  await expect(page.locator('.about-list dd').first()).toHaveText(/^1\.0\.0\+[a-z0-9]+$/)
+})
+
 test('places the maximum-loss input beside the current ticker on desktop', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/')

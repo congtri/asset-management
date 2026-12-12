@@ -172,6 +172,11 @@ application shell, cleans obsolete application caches, and supports offline acce
 already-cached app files. External price feeds still require network access; unavailable live
 quotes have a deterministic demo fallback.
 
+The displayed application version combines the package version with a build-generated commit hash
+when Cloudflare or another supported CI provider supplies one. Local builds use a build-generated
+timestamp. This keeps the About and sidebar versions distinct across deployments without manual
+version increments.
+
 The build output is `dist/`. Netlify reads `netlify.toml` and the `netlify/functions/` adapter.
 Cloudflare Pages discovers the root `functions/` directory. Both deploy the same static build and
 serve the same browser-facing stock endpoint.

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   buildPwaUpdateId,
+  dismissPwaUpdate,
   registerPwaUpdates,
   type PwaUpdate,
 } from '../src/pwa'
@@ -9,6 +10,7 @@ function createRegistration(waiting?: ServiceWorker) {
   const listeners = new Map<string, Set<EventListener>>()
   const registration = {
     waiting,
+    active: undefined as ServiceWorker | undefined,
     installing: undefined,
     update: vi.fn().mockResolvedValue(undefined),
     addEventListener: vi.fn((type: string, listener: EventListener) => {
@@ -50,6 +52,8 @@ function installBrowserMocks(registration: ReturnType<typeof createRegistration>
     removeEventListener: vi.fn(),
     setTimeout,
     clearTimeout,
+    setInterval,
+    clearInterval,
   })
   vi.stubGlobal('document', {
     visibilityState: 'visible',
@@ -126,12 +130,18 @@ describe('PWA updates', () => {
     const registration = createRegistration(waiting)
     installBrowserMocks(registration)
     const onUpdateAvailable = vi.fn()
+    let update: PwaUpdate | undefined
 
     const cleanupFirst = registerPwaUpdates({
-      onUpdateAvailable,
+      onUpdateAvailable: (next) => {
+        update = next
+        onUpdateAvailable(next)
+      },
       onError: vi.fn(),
     })
     await vi.waitFor(() => expect(onUpdateAvailable).toHaveBeenCalledTimes(1))
+    if (!update) throw new Error('Expected a PWA update')
+    dismissPwaUpdate(update.id)
     cleanupFirst()
 
     registerPwaUpdates({
@@ -167,5 +177,27 @@ describe('PWA updates', () => {
       'controllerchange',
       expect.any(Function),
     )
+  })
+
+  it('treats an activated worker as ready when controllerchange is unavailable', async () => {
+    const waiting = {
+      state: 'activated',
+      postMessage: vi.fn(),
+    } as unknown as ServiceWorker
+    const registration = createRegistration(waiting)
+    registration.active = waiting
+    installBrowserMocks(registration)
+    let update: PwaUpdate | undefined
+
+    registerPwaUpdates({
+      onUpdateAvailable: (next) => {
+        update = next
+      },
+      onError: vi.fn(),
+    })
+
+    await vi.waitFor(() => expect(update).toBeDefined())
+    await update?.activate()
+    expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
   })
 })

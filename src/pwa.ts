@@ -43,13 +43,18 @@ export function dismissPwaUpdate(id: string): void {
   markPwaUpdateNotified(id)
 }
 
-function activateWaitingWorker(waiting: ServiceWorker): Promise<void> {
+function activateWaitingWorker(
+  registration: ServiceWorkerRegistration,
+  waiting: ServiceWorker,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     let timeoutId: number | undefined
+    let pollId: number | undefined
 
     const cleanup = () => {
       navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
       if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+      if (pollId !== undefined) window.clearInterval(pollId)
     }
 
     const onControllerChange = () => {
@@ -58,6 +63,12 @@ function activateWaitingWorker(waiting: ServiceWorker): Promise<void> {
     }
 
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange)
+    pollId = window.setInterval(() => {
+      if (registration.active === waiting || waiting.state === 'activated') {
+        cleanup()
+        resolve()
+      }
+    }, 100)
     timeoutId = window.setTimeout(() => {
       cleanup()
       reject(new Error('The new service worker did not become ready in time.'))
@@ -77,6 +88,7 @@ export function registerPwaUpdates(callbacks: PwaUpdateCallbacks): () => void {
   let registration: ServiceWorkerRegistration | undefined
   let updateCheckInFlight: Promise<void> | undefined
   let notificationInFlight: Promise<void> | undefined
+  let notifiedId: string | undefined
 
   const onError = (error: unknown) => {
     if (!disposed) callbacks.onError(error)
@@ -99,15 +111,22 @@ export function registerPwaUpdates(callbacks: PwaUpdateCallbacks): () => void {
           onError(error)
         }
 
-        try {
-          markPwaUpdateNotified(id)
-        } catch (error) {
-          onError(error)
-        }
-
+        const currentRegistration = registration
+        if (!currentRegistration) return
+        const waiting = currentRegistration.waiting
+        if (!waiting) return
+        if (notifiedId === id) return
+        notifiedId = id
         callbacks.onUpdateAvailable({
           id,
-          activate: () => activateWaitingWorker(registration?.waiting as ServiceWorker),
+          activate: async () => {
+            await activateWaitingWorker(currentRegistration, waiting)
+            try {
+              markPwaUpdateNotified(id)
+            } catch (error) {
+              onError(error)
+            }
+          },
         })
       } catch (error) {
         onError(error)

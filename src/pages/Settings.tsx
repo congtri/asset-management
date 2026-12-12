@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useToast } from '../components/toast'
+import { APP_VERSION } from '../appVersion'
 import {
   Badge,
   Button,
@@ -700,7 +701,7 @@ export function SettingsPage() {
           <dl className="about-list">
             <div>
               <dt>{t('Version')}</dt>
-              <dd>1.0.0</dd>
+              <dd>{APP_VERSION}</dd>
             </div>
             <div>
               <dt>{t('Price source')}</dt>

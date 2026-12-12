@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { matchPath, NavLink, useLocation } from 'react-router-dom'
 import { useI18n } from '../i18n'
+import { APP_VERSION } from '../appVersion'
 import { useApp } from '../store/app'
 import { Icon, type IconName } from './icons'
 
@@ -69,7 +70,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Icon name={encrypted ? 'lock' : 'shield'} size={15} />
             <span>{t(encrypted ? 'Encrypted' : 'Local only')}</span>
           </div>
-          <span className="version">v1.0.0</span>
+          <span className="version">v{APP_VERSION}</span>
         </div>
       </aside>
 

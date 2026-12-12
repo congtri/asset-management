@@ -1,8 +1,20 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import packageJson from './package.json' with { type: 'json' }
+
+const commitSha =
+  process.env.CF_PAGES_COMMIT_SHA ||
+  process.env.COMMIT_REF ||
+  process.env.GITHUB_SHA ||
+  process.env.GIT_COMMIT_SHA
+const buildId = commitSha?.slice(0, 8) || Date.now().toString(36)
+const appVersion = `${packageJson.version}+${buildId}`
 
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
+  },
   plugins: [
     react(),
     VitePWA({
