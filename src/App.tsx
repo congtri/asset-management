@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { PwaUpdateProvider } from './components/PwaUpdatePrompt'
 import { ToastProvider } from './components/toast'
 import { useI18n } from './i18n'
 import { ActivityPage } from './pages/Activity'
@@ -83,10 +84,12 @@ export default function App() {
   }, [])
 
   return (
-    <AppProvider>
-      <ToastProvider>
-        <AppGate />
-      </ToastProvider>
-    </AppProvider>
+    <PwaUpdateProvider>
+      <AppProvider>
+        <ToastProvider>
+          <AppGate />
+        </ToastProvider>
+      </AppProvider>
+    </PwaUpdateProvider>
   )
 }

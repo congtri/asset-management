@@ -510,6 +510,18 @@ export const vi: Record<string, string> = {
   'Check that this browser allows IndexedDB, then reload the app.':
     'Kiểm tra trình duyệt có cho phép IndexedDB rồi tải lại ứng dụng.',
 
+  // PWA updates
+  'A new version is available': 'Đã có phiên bản mới',
+  'Update now to use the latest version of Asset Ledger.':
+    'Cập nhật ngay để sử dụng phiên bản Asset Ledger mới nhất.',
+  'Update now': 'Cập nhật ngay',
+  Later: 'Để sau',
+  'App update unavailable': 'Không thể kiểm tra cập nhật',
+  'Could not check for app updates.': 'Không thể kiểm tra cập nhật ứng dụng.',
+  'Could not install the app update.': 'Không thể cài đặt bản cập nhật ứng dụng.',
+  'Could not postpone the app update.': 'Không thể tạm hoãn cập nhật ứng dụng.',
+  Dismiss: 'Bỏ qua',
+
   // Charts
   'Asset distribution': 'Phân bổ tài sản',
   'Net worth trend': 'Xu hướng tài sản ròng',

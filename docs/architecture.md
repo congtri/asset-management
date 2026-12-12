@@ -164,10 +164,13 @@ proxy. Neither price flow sends the user's asset database or backups to the prov
 
 ## PWA and hosting
 
-`vite-plugin-pwa` generates the web manifest, service worker, and registration script at build
-time. Workbox precaches the static application shell and supports offline access to already-cached
-app files. External price feeds still require network access; unavailable live quotes have a
-deterministic demo fallback.
+`vite-plugin-pwa` generates the web manifest and Workbox service worker at build time. The app
+registers that worker directly with `updateViaCache: "none"`, checks for updates on startup and
+foreground resume, and prompts before activating a waiting worker. A build-generated service worker
+identifier prevents repeated notifications for the same deployment. Workbox precaches the static
+application shell, cleans obsolete application caches, and supports offline access to
+already-cached app files. External price feeds still require network access; unavailable live
+quotes have a deterministic demo fallback.
 
 The build output is `dist/`. Netlify reads `netlify.toml` and the `netlify/functions/` adapter.
 Cloudflare Pages discovers the root `functions/` directory. Both deploy the same static build and

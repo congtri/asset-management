@@ -1,5 +1,26 @@
 import { expect, test } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const registration = {
+      waiting: null,
+      installing: null,
+      update: async () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }
+
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: {
+        register: async () => registration,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      },
+    })
+  })
+})
+
 test('keeps page zoom available in mobile browser and disables it only in standalone', async ({
   page,
 }) => {

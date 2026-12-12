@@ -2769,6 +2769,42 @@ select.input {
   color: var(--info);
 }
 
+.pwa-update-banner {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 190;
+  width: min(390px, calc(100vw - 40px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.pwa-update-banner strong {
+  font-size: 14px;
+}
+
+.pwa-update-banner p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.pwa-update-banner .pwa-update-error {
+  color: var(--danger);
+}
+
+.pwa-update-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;
@@ -3249,6 +3285,22 @@ select.input {
 
   .toasts {
     bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+
+  .pwa-update-banner {
+    left: calc(16px + env(safe-area-inset-left));
+    right: calc(16px + env(safe-area-inset-right));
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    width: auto;
+  }
+
+  .pwa-update-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .pwa-update-actions .btn {
+    width: 100%;
   }
 
   .page-actions,
