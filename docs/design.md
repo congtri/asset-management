@@ -65,6 +65,10 @@ The in-app brand mark follows the same three-bar motif.
 The viewport uses `width=device-width` and `viewport-fit=cover`. Pinch zoom is disabled only when
 the app runs in standalone PWA mode; normal browser pages retain zoom.
 
+For normative mobile/PWA layout requirements, use
+[Mobile/PWA layout rules](./mobile-layout-rules.md). It includes the reference captures,
+breakpoints, navigation, page templates, controls, safe-area behavior, and acceptance checklist.
+
 ## Interaction patterns
 
 - **Page headers** establish the screen title and expose primary actions.
