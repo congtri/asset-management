@@ -3041,7 +3041,10 @@ select.input {
 
   .main {
     margin-left: 0;
-    padding: 18px 16px calc(92px + env(safe-area-inset-bottom));
+    padding:
+      18px calc(16px + env(safe-area-inset-right))
+      calc(92px + env(safe-area-inset-bottom))
+      calc(16px + env(safe-area-inset-left));
   }
 
   .mobile-top {
@@ -3049,7 +3052,11 @@ select.input {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 12px 16px;
+    padding:
+      calc(12px + env(safe-area-inset-top))
+      calc(16px + env(safe-area-inset-right))
+      12px
+      calc(16px + env(safe-area-inset-left));
     border-bottom: 1px solid var(--line);
     background: var(--surface);
     position: sticky;
@@ -3067,11 +3074,18 @@ select.input {
     padding: 8px;
   }
 
+  .mobile-settings {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    flex: 0 0 44px;
+  }
+
   .tabbar {
     display: flex;
     position: fixed;
-    left: 12px;
-    right: 12px;
+    left: calc(12px + env(safe-area-inset-left));
+    right: calc(12px + env(safe-area-inset-right));
     bottom: calc(10px + env(safe-area-inset-bottom));
     transform: translateY(6%);
     z-index: 40;
@@ -3186,8 +3200,10 @@ select.input {
 
   .tab span {
     max-width: 100%;
-    overflow: hidden;
-    white-space: nowrap;
+    overflow: visible;
+    white-space: normal;
+    line-height: 1.1;
+    text-align: center;
   }
 
   .tab.is-active {
@@ -3200,11 +3216,11 @@ select.input {
   }
 
   .hero-foot {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
 
   .report-hero {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr;
   }
 
   .report-change {
@@ -3216,8 +3232,8 @@ select.input {
   }
 
   .report-actions {
-    grid-row: 1;
-    grid-column: 2;
+    grid-row: auto;
+    grid-column: auto;
   }
 
   .welcome-main {
@@ -3233,6 +3249,93 @@ select.input {
 
   .toasts {
     bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+
+  .page-actions,
+  .page-actions:has(> .btn ~ .btn) {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .page-actions .btn {
+    width: 100%;
+  }
+
+  .group-grid,
+  .count-grid,
+  .about-list,
+  .filters,
+  .form-grid,
+  .form-grid-3,
+  .snapshot-groups,
+  .trade-summary-grid,
+  .portfolio-risk-summary,
+  .portfolio-exposure-grid,
+  .tool-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .settings-row .segmented,
+  .preferences-card .settings-row .segmented {
+    align-self: stretch;
+    width: 100%;
+  }
+
+  .settings-row .segmented .segment {
+    flex: 1;
+  }
+
+  .portfolio-scenario-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .portfolio-scenario-controls > .field {
+    width: 100%;
+  }
+
+  .tool-scenario-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .tool-scenario-name {
+    min-width: 0;
+  }
+
+  .tool-inline-number {
+    width: 100%;
+  }
+
+  .tool-inline-number .input {
+    flex: 1;
+    width: 100%;
+  }
+
+  .btn,
+  .segment,
+  .input,
+  .icon-btn,
+  .tool-extra-input,
+  .tool-inline-number .input {
+    min-height: 44px;
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .tool-extra-toolbar--holdings .tool-extra-input,
+  .tool-extra-toolbar--holdings .tool-number .input {
+    height: 44px;
   }
 }
 
@@ -3327,7 +3430,7 @@ select.input {
   }
 
   .group-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
 
   .form-grid,
@@ -3345,11 +3448,11 @@ select.input {
   }
 
   .count-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
 
   .about-list {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
 
   .settings-row {

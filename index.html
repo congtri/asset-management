@@ -15,18 +15,14 @@
         'is-ios-standalone',
         isStandalone && /iPhone/.test(window.navigator.userAgent),
       )
-      const mobileViewport = window.matchMedia('(max-width: 900px)')
-
       const updateViewport = () => {
-        const content =
-          isStandalone || mobileViewport.matches
-            ? 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
-            : 'width=device-width, initial-scale=1.0, viewport-fit=cover'
+        const content = isStandalone
+          ? 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+          : 'width=device-width, initial-scale=1.0, viewport-fit=cover'
         viewport?.setAttribute('content', content)
       }
 
       updateViewport()
-      mobileViewport.addEventListener('change', updateViewport)
     </script>
     <meta name="theme-color" content="#0f6b4f" />
     <meta name="mobile-web-app-capable" content="yes" />

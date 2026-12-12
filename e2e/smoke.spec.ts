@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-test('disables page zoom in mobile and standalone displays', async ({ page }) => {
+test('keeps page zoom available in mobile browser and disables it only in standalone', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
 
@@ -8,8 +10,7 @@ test('disables page zoom in mobile and standalone displays', async ({ page }) =>
   await expect(viewport).not.toHaveAttribute('content', /maximum-scale|user-scalable/)
 
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(viewport).toHaveAttribute('content', /maximum-scale=1\.0/)
-  await expect(viewport).toHaveAttribute('content', /user-scalable=no/)
+  await expect(viewport).not.toHaveAttribute('content', /maximum-scale|user-scalable/)
 
   await page.setViewportSize({ width: 1280, height: 720 })
   await expect(viewport).not.toHaveAttribute('content', /maximum-scale|user-scalable/)
@@ -803,18 +804,76 @@ test('allows replacing a cleared number in the pre-earnings simulator', async ({
   await expect(sharesInput).toHaveValue('12.345')
 })
 
-test('keeps the pre-earnings page within the mobile viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+test('keeps the pre-earnings page within every required mobile viewport', async ({
+  page,
+}) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
 
-  const viewport = page.viewportSize()
-  const documentWidth = await page.locator('html').evaluate((element) => element.scrollWidth)
+  for (const width of [320, 390, 430, 768, 900]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/#/tools/pre-earnings')
+    await page.waitForLoadState('networkidle')
 
-  expect(viewport).not.toBeNull()
-  expect(documentWidth).toBeLessThanOrEqual(viewport?.width ?? 390)
+    const documentWidth = await page.locator('html').evaluate((element) => element.scrollWidth)
+    expect(documentWidth).toBeLessThanOrEqual(width)
+  }
+})
+
+test('uses one-column mobile layout and 44px touch targets', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.locator('.mobile-settings').click()
+  await page.locator('.settings-row').first().waitFor()
+
+  const touchTargets = await page.evaluate(() =>
+    ['.mobile-settings', '.segment', '.btn', '.input'].map((selector) => {
+      const element = document.querySelector(selector)
+      if (!element) return null
+      const rect = element.getBoundingClientRect()
+      return { width: rect.width, height: rect.height }
+    }),
+  )
+  for (const target of touchTargets) {
+    expect(target).not.toBeNull()
+    expect(target?.width ?? 0).toBeGreaterThanOrEqual(44)
+    expect(target?.height ?? 0).toBeGreaterThanOrEqual(44)
+  }
+
+  for (const width of [768, 900]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.locator('.mobile-settings').click()
+    await page.locator('.settings-row').first().waitFor()
+
+    const settingsDirection = await page.locator('.settings-row').first().evaluate(
+      (element) => getComputedStyle(element).flexDirection,
+    )
+    expect(settingsDirection).toBe('column')
+
+    await page.locator('.tabbar').getByRole('link', { name: 'Overview', exact: true }).click()
+    await page.locator('.page-actions').waitFor()
+    const actionColumns = await page.locator('.page-actions').evaluate(
+      (element) => getComputedStyle(element).gridTemplateColumns,
+    )
+    expect(actionColumns.split(' ').length).toBe(1)
+  }
+})
+
+test('does not clip Vietnamese navigation labels at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.addInitScript(() => {
+    window.localStorage.setItem('asset-app.locale', 'vi')
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+
+  const clippedLabels = await page.locator('.tab span').evaluateAll((elements) =>
+    elements.filter((element) => element.scrollWidth > element.clientWidth).map(
+      (element) => element.textContent,
+    ),
+  )
+  expect(clippedLabels).toEqual([])
 })
 
 test('places the maximum-loss input beside the current ticker on desktop', async ({ page }) => {
