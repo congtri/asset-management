@@ -138,6 +138,10 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
   await page.getByRole('button', { name: 'Apply illustrative preset' }).click()
   await page.getByRole('button', { name: 'Save setup inputs' }).click()
   await page.waitForTimeout(400)
+  await page.getByRole('button', { name: 'View results' }).click()
+  await expect(
+    page.getByText('Bull, Base and Bear projection', { exact: true }),
+  ).toBeVisible()
 
   await page.getByRole('button', { name: 'Allocation', exact: true }).click()
   for (const group of ['Savings', 'Gold', 'Other']) {

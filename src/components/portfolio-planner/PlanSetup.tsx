@@ -39,6 +39,7 @@ export function PlanSetup({
   onBaselinePolicy,
   onRefreshBaseline,
   onApplyTemplate,
+  onViewResults,
 }: {
   plan: PortfolioPlan
   baseline: PortfolioBaseline
@@ -50,13 +51,14 @@ export function PlanSetup({
     assumptions: PortfolioScenarioAssumptions,
     details: { name: string; description: string },
     advanced: AdvancedPlanningAssumptions,
-  ) => void
+  ) => Promise<void> | void
   onBaselinePolicy: (
     assetId: string,
     patch: Partial<Pick<PlanningBaselineAsset, 'investable' | 'liquidity' | 'exclusionNote'>>,
   ) => void
   onRefreshBaseline: () => void
   onApplyTemplate: (id: PlanningRiskProfileName) => void
+  onViewResults: () => void
 }) {
   const { t, locale } = useI18n()
   const pct = (label: string) => `${label} (%)`
@@ -166,6 +168,21 @@ export function PlanSetup({
       const [groupA, groupB] = key.split('|') as [AssetGroup, AssetGroup]
       return { ...current, correlations: [...rest, { groupA, groupB, correlation: value }] }
     })
+  }
+
+  const submitSetup = () =>
+    onSaveInputs(
+      objective,
+      riskProfile,
+      assumptions,
+      { name: name.trim(), description: description.trim() },
+      advanced,
+    )
+
+  const viewResults = async () => {
+    if (!name.trim()) return
+    await submitSetup()
+    onViewResults()
   }
 
   return (
@@ -810,17 +827,16 @@ export function PlanSetup({
       />
 
       <div className="planner-sticky-actions">
-        <Button
-          icon="check"
-          loading={busy}
-          onClick={() =>
-            onSaveInputs(objective, riskProfile, assumptions, {
-              name: name.trim(),
-              description: description.trim(),
-            }, advanced)
-          }
-        >
+        <Button icon="check" loading={busy} onClick={() => void submitSetup()}>
           {t('Save setup inputs')}
+        </Button>
+        <Button
+          icon="chart"
+          variant="soft"
+          disabled={busy}
+          onClick={() => void viewResults()}
+        >
+          {t('View results')}
         </Button>
         <span className="muted small">
           {t('Saved results are recalculated when setup inputs change.')}

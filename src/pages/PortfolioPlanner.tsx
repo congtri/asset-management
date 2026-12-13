@@ -447,6 +447,7 @@ export function PortfolioPlannerPage() {
               onBaselinePolicy={handleBaselinePolicy}
               onRefreshBaseline={handleRefreshBaseline}
               onApplyTemplate={handleApplyTemplate}
+              onViewResults={() => setTab('simulation')}
             />
           ) : null}
           {tab === 'allocation' ? (

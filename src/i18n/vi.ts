@@ -1133,4 +1133,5 @@ export const vi: Record<string, string> = {
     'Tập trung cổ phiếu làm tăng rủi ro theo ngành và từng mã.',
   'A long holding period and high drawdown tolerance are required.':
     'Cần thời gian nắm giữ dài và khả năng chịu sụt giảm lớn.',
+  'View results': 'Xem kết quả',
 }
