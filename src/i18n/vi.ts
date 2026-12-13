@@ -729,11 +729,18 @@ export const vi: Record<string, string> = {
   'This is not a maximum drawdown, a probability, or a forecast.':
     'Đây không phải mức sụt giảm tối đa, xác suất hay dự báo.',
   'Expected return (%/year)': 'Lợi nhuận kỳ vọng (%/năm)',
+  'Desired return (%/year)': 'Lợi nhuận mong muốn (%/năm)',
+  'Return per year': 'Lợi nhuận/năm',
+  'Expected return for {group}': 'Lợi nhuận kỳ vọng cho {group}',
   'Explain expected return': 'Giải thích lợi nhuận kỳ vọng',
   'This is the annual return you hope to earn. The tool compares it with the return the current allocation is expected to produce.':
     'Đây là mức lợi nhuận hằng năm bạn mong muốn. Công cụ sẽ so sánh với mức lợi nhuận mà phân bổ hiện tại được kỳ vọng tạo ra.',
   "Used to rate the scenario as neutral or risky. Projections still use the selected scenario's return.":
     'Dùng để đánh giá kịch bản là trung tính hay rủi ro. Phần dự phóng vẫn dùng lợi nhuận của kịch bản đã chọn.',
+  'Used to rate the plan as neutral or risky. Projections use the return you set for each group.':
+    'Dùng để đánh giá kế hoạch là trung tính hay rủi ro. Phần dự phóng dùng mức lợi nhuận bạn đặt cho từng nhóm.',
+  'Projected net worth': 'Tài sản ròng dự phóng',
+  'Expected projection': 'Dự phóng kỳ vọng',
   'Risk profile': 'Hồ sơ rủi ro',
   Risky: 'Rủi ro',
   Neutral: 'Trung tính',
@@ -765,6 +772,8 @@ export const vi: Record<string, string> = {
   'With this allocation and these assumptions, the target is not met.':
     'Với phân bổ và các giả định này, mục tiêu chưa đạt được.',
   'Total allocation must be 100%.': 'Tổng phân bổ phải đạt 100%.',
+  'Total allocation is {value}, above 100%. Reduce at least one slider.':
+    'Tổng phân bổ đang là {value}, vượt quá 100%. Hãy giảm ít nhất một thanh trượt.',
   'Allocation reached 100%.': 'Đã đạt 100% phân bổ.',
   '{value} is not allocated yet and is treated as cash.':
     'Còn {value} chưa được phân bổ và được tính như tiền mặt.',

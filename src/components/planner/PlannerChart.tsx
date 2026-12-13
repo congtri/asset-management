@@ -1,31 +1,22 @@
 import type { ProjectionPoint } from '../../domain/planner'
 import { formatMoney } from '../../domain/money'
-import type { PlannerScenario } from '../../domain/types'
 import { useI18n } from '../../i18n'
 
 const WIDTH = 720
 const HEIGHT = 280
 const PADDING = { top: 18, right: 18, bottom: 34, left: 78 }
 
-const SCENARIO_LABEL: Record<PlannerScenario, string> = {
-  bear: 'Bearish',
-  base: 'Base',
-  bull: 'Bullish',
-}
-
 export function PlannerChart({
-  series,
+  points,
   target,
   years,
-  selected,
 }: {
-  series: Array<{ scenario: PlannerScenario; points: ProjectionPoint[] }>
+  points: ProjectionPoint[]
   target: number
   years: number
-  selected: PlannerScenario
 }) {
   const { t, locale } = useI18n()
-  const values = series.flatMap((entry) => entry.points.map((point) => point.value))
+  const values = points.map((point) => point.value)
   if (values.length === 0) {
     return <p className="tool-note">{t('Not enough data to calculate.')}</p>
   }
@@ -53,9 +44,9 @@ export function PlannerChart({
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
-        aria-label={t('Projected net worth by scenario')}
+        aria-label={t('Projected net worth')}
       >
-        <title>{t('Projected net worth by scenario')}</title>
+        <title>{t('Projected net worth')}</title>
         {ticks.map((tick) => (
           <g key={tick.value}>
             <line
@@ -99,29 +90,19 @@ export function PlannerChart({
           {t('Target')}
         </text>
 
-        {series.map((entry) => (
-          <polyline
-            key={entry.scenario}
-            className={`planner-chart-series is-${entry.scenario} ${
-              entry.scenario === selected ? 'is-selected' : 'is-faded'
-            }`}
-            points={entry.points
-              .map((point) => `${x(point.year).toFixed(1)},${y(point.value).toFixed(1)}`)
-              .join(' ')}
-          />
-        ))}
+        <polyline
+          className="planner-chart-series is-expected"
+          points={points
+            .map((point) => `${x(point.year).toFixed(1)},${y(point.value).toFixed(1)}`)
+            .join(' ')}
+        />
       </svg>
 
       <ul className="planner-chart-legend">
-        {series.map((entry) => (
-          <li
-            key={entry.scenario}
-            className={entry.scenario === selected ? 'is-selected' : undefined}
-          >
-            <span className={`planner-chart-key is-${entry.scenario}`} aria-hidden="true" />
-            {t(SCENARIO_LABEL[entry.scenario])}
-          </li>
-        ))}
+        <li className="is-selected">
+          <span className="planner-chart-key is-expected" aria-hidden="true" />
+          {t('Expected projection')}
+        </li>
         <li>
           <span className="planner-chart-key is-target" aria-hidden="true" />
           {t('Target')}

@@ -79,9 +79,13 @@ test('plans toward a target without changing ledger data', async ({ page }) => {
   await expect(other).toHaveValue('0')
   await expect(reached).toBeVisible()
 
+  // Sliders are independent: a share may exceed the old remaining headroom.
   await setRange(stocks, 60)
-  await expect(stocks).toHaveValue('40')
-  await expect(reached).toBeVisible()
+  await expect(stocks).toHaveValue('60')
+  await expect(
+    page.getByText('Tổng phân bổ đang là 120%, vượt quá 100%. Hãy giảm ít nhất một thanh trượt.'),
+  ).toBeVisible()
+  await expect(page.getByText('Tổng phân bổ phải đạt 100%.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Đặt lại theo sổ tài sản' }).click()
   await expect(cash).toHaveValue('100')
@@ -108,6 +112,14 @@ test('plans toward a target without changing ledger data', async ({ page }) => {
   await expect(reached).toBeVisible()
   await expect(expectedMetric.locator('strong')).toHaveText('4,1%')
 
+  // Each group has its own expected return that drives the projection.
+  const stocksReturn = page.locator('#planner-return-stocks')
+  await expect(stocksReturn).toHaveValue('9')
+  await stocksReturn.fill('20')
+  await expect(expectedMetric.locator('strong')).toHaveText('8,5%')
+  await stocksReturn.fill('9')
+  await expect(expectedMetric.locator('strong')).toHaveText('4,1%')
+
   const riskMetric = page.locator('.planner-metric').filter({ hasText: 'Hồ sơ rủi ro' })
   const expectedInput = page.locator('#planner-expected-return')
   await expectedInput.fill('12')
@@ -115,13 +127,17 @@ test('plans toward a target without changing ledger data', async ({ page }) => {
   await expectedInput.fill('4')
   await expect(riskMetric.locator('strong')).toHaveText('Trung tính')
 
-  await page.getByRole('button', { name: 'Tăng', exact: true }).click()
-  await expect(expectedMetric.locator('strong')).toHaveText('6,3%')
+  // The scenario buttons were removed; the chart shows one expected projection.
+  await expect(page.getByRole('button', { name: 'Giảm', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Cơ sở', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Tăng', exact: true })).toHaveCount(0)
+  await stocksReturn.fill('12')
+  await expect(expectedMetric.locator('strong')).toHaveText('5,3%')
   await expect(cash).toHaveValue('50')
   await expect(stocks).toHaveValue('40')
   await expect(other).toHaveValue('10')
-  await expect(page.locator('.planner-chart-series')).toHaveCount(3)
-  await expect(page.locator('.planner-chart-series.is-selected.is-bull')).toHaveCount(1)
+  await expect(page.locator('.planner-chart-series')).toHaveCount(1)
+  await expect(page.locator('.planner-chart-series.is-expected')).toHaveCount(1)
   await expect(page.getByText('Giả định nâng cao')).toHaveCount(0)
 
   await page.waitForTimeout(400)
@@ -130,8 +146,9 @@ test('plans toward a target without changing ledger data', async ({ page }) => {
   await expect(page.locator('#planner-share-cash')).toHaveValue('50')
   await expect(page.locator('#planner-share-stocks')).toHaveValue('40')
   await expect(page.locator('#planner-share-other')).toHaveValue('10')
+  await expect(page.locator('#planner-return-stocks')).toHaveValue('12')
   await expect(page.locator('#planner-expected-return')).toHaveValue('4')
-  await expect(expectedMetric.locator('strong')).toHaveText('6,3%')
+  await expect(expectedMetric.locator('strong')).toHaveText('5,3%')
   await expect(riskMetric.locator('strong')).toHaveText('Trung tính')
 
   await page.locator('#planner-current-nav').fill('200000000')

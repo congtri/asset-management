@@ -4,7 +4,7 @@ import {
   type PlannerConfig,
   type PlannerConfigRecord,
 } from '../domain/types'
-import { normalizeAllocation, scenarioReturns } from '../domain/planner'
+import { normalizeAllocation, normalizeReturns } from '../domain/planner'
 
 export function toPlannerConfig(record: PlannerConfigRecord): PlannerConfig {
   const { id, ...config } = record
@@ -16,7 +16,7 @@ export function toPlannerConfig(record: PlannerConfigRecord): PlannerConfig {
     ...config,
     scenario: custom ? 'base' : config.scenario,
     allocation: normalizeAllocation(config.allocation),
-    returns: custom ? scenarioReturns('base') : config.returns,
+    returns: normalizeReturns(custom ? null : config.returns),
     desiredReturn:
       typeof config.desiredReturn === 'number' && Number.isFinite(config.desiredReturn)
         ? config.desiredReturn

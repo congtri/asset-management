@@ -11,9 +11,9 @@ import {
   expectedReturn,
   fullAllocation,
   ledgerAllocation,
-  maxShare,
   nominalTarget,
   normalizeAllocation,
+  normalizeReturns,
   portfolioVolatility,
   projectedNav,
   projectionSeries,
@@ -122,18 +122,11 @@ describe('allocation', () => {
     expect(allocation.other).toBeCloseTo(0.1, 10)
   })
 
-  it('caps each share at the remaining headroom', () => {
-    const allocation = {
-      gold: 0.1,
-      cash: 0.1,
-      savings: 0.1,
-      stocks: 0.1,
-      realEstate: 0.1,
-      other: 0.1,
-    }
-    expect(maxShare(allocation, 'stocks')).toBeCloseTo(0.5, 10)
-    expect(clampShare(allocation, 'stocks', 1)).toBeCloseTo(0.5, 10)
-    expect(clampShare(allocation, 'stocks', 0.2)).toBeCloseTo(0.2, 10)
+  it('clamps each share independently to 0–100%', () => {
+    expect(clampShare(1.2)).toBe(1)
+    expect(clampShare(-0.1)).toBe(0)
+    expect(clampShare(0.2)).toBeCloseTo(0.2, 10)
+    expect(clampShare(Number.NaN)).toBe(0)
   })
 })
 
@@ -301,6 +294,19 @@ describe('scenario returns', () => {
     expect(returns).toEqual(DEFAULT_RETURNS.bull)
     returns.stocks = 0
     expect(DEFAULT_RETURNS.bull.stocks).toBe(0.14)
+  })
+
+  it('normalizes per-group returns and fills missing groups from the base case', () => {
+    const returns = normalizeReturns({ stocks: 0.2, cash: Number.NaN })
+    expect(returns.stocks).toBeCloseTo(0.2, 10)
+    expect(returns.cash).toBe(0)
+    expect(returns.savings).toBeCloseTo(DEFAULT_RETURNS.base.savings, 10)
+  })
+
+  it('clamps per-group returns to a calculable range', () => {
+    const returns = normalizeReturns({ stocks: 5, cash: -5 })
+    expect(returns.stocks).toBe(1)
+    expect(returns.cash).toBe(-0.99)
   })
 })
 

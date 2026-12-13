@@ -5,18 +5,16 @@ import { savePlannerConfig, toPlannerConfig } from '../db/plannerConfig'
 import {
   currentNavOf,
   defaultPlannerConfig,
+  fullAllocation,
   ledgerAllocation,
-  scenarioReturns,
-  scenarioSeries,
+  projectionSeries,
   computePlannerResult,
   clampShare,
 } from '../domain/planner'
 import {
   PLANNER_CONFIG_ID,
-  PLANNER_SCENARIOS,
   type PlannerConfig,
   type PlannerGroup,
-  type PlannerScenario,
 } from '../domain/types'
 import { formatMoney, formatPercent } from '../domain/money'
 import { useI18n } from '../i18n'
@@ -89,16 +87,15 @@ export function PortfolioPlannerPage() {
     () => (config ? computePlannerResult(config, currentNav) : null),
     [config, currentNav],
   )
-  const chartSeries = useMemo(
-    () =>
-      config
-        ? PLANNER_SCENARIOS.map((scenario) => ({
-            scenario,
-            points: scenarioSeries(config, currentNav, scenario),
-          }))
-        : [],
-    [config, currentNav],
-  )
+  const projectionPoints = useMemo(() => {
+    if (!config || !result || result.expectedReturn === null) return []
+    return projectionSeries(
+      currentNav,
+      result.expectedReturn,
+      config.years,
+      config.monthlyContribution,
+    )
+  }, [config, result, currentNav])
 
   if (!config || !result) {
     return (
@@ -114,14 +111,10 @@ export function PortfolioPlannerPage() {
     )
   }
 
-  const chooseScenario = (scenario: PlannerScenario) => {
-    patch({ scenario, returns: scenarioReturns(scenario) })
-  }
-
   const changeShare = (group: PlannerGroup, share: number) => {
     setConfig((current) => {
       if (!current) return current
-      const next = clampShare(current.allocation, group, share)
+      const next = clampShare(share)
       if (Math.abs(next - current.allocation[group]) < 1e-12) return current
       return {
         ...current,
@@ -131,18 +124,38 @@ export function PortfolioPlannerPage() {
     })
   }
 
+  const changeReturn = (group: PlannerGroup, value: number) => {
+    const next = Math.min(1, Math.max(-0.99, value))
+    if (!Number.isFinite(next)) return
+    setConfig((current) => {
+      if (!current || Math.abs(next - current.returns[group]) < 1e-12) return current
+      return {
+        ...current,
+        returns: { ...current.returns, [group]: next },
+        updatedAt: new Date().toISOString(),
+      }
+    })
+  }
+
   const resetAllocation = () => {
     patch({ allocation: ledgerAllocation(assets ?? []) })
   }
 
-  const selectedScenario = config.scenario === 'custom' ? 'base' : config.scenario
   const targetInvalid = config.targetNav <= 0
   const navInvalid = currentNav <= 0
+  const allocationCheck = fullAllocation(config.allocation)
 
   const statusNotice =
     result.status === 'insufficient' ? (
       <InlineNotice tone="warning">
-        {t('Not enough data to calculate.')} {navInvalid ? t('Current NAV must be greater than 0.') : null}
+        {allocationCheck.ok ? (
+          <>
+            {t('Not enough data to calculate.')}{' '}
+            {navInvalid ? t('Current NAV must be greater than 0.') : null}
+          </>
+        ) : (
+          t('Total allocation must be 100%.')
+        )}
       </InlineNotice>
     ) : result.status === 'met' ? (
       <InlineNotice tone="success">
@@ -266,35 +279,20 @@ export function PortfolioPlannerPage() {
           </p>
         </Card>
 
-        <Card
-          title={t('Allocation')}
-          subtitle={t('The selected scenario changes expected returns only; it does not change the allocation.')}
-          actions={
-            <Segmented<PlannerScenario | ''>
-              ariaLabel={t('Scenario')}
-              value={selectedScenario}
-              options={[
-                { value: 'bear', label: t('Bearish') },
-                { value: 'base', label: t('Base') },
-                { value: 'bull', label: t('Bullish') },
-              ]}
-              onChange={(value) => {
-                if (value) chooseScenario(value)
-              }}
-            />
-          }
-        >
+        <Card title={t('Allocation')}>
           <AllocationSliders
             allocation={config.allocation}
+            returns={config.returns}
             currentNav={currentNav}
             onChange={changeShare}
+            onReturnChange={changeReturn}
             onReset={resetAllocation}
           />
 
           <div className="field planner-expectation">
             <div className="planner-field-head">
               <label className="field-label" htmlFor="planner-expected-return">
-                {t('Expected return (%/year)')}
+                {t('Desired return (%/year)')}
               </label>
               <span className="planner-field-tools">
                 {result.riskProfile ? (
@@ -315,7 +313,7 @@ export function PortfolioPlannerPage() {
               value={config.desiredReturn}
               allowEmpty
               onChange={(value) => patch({ desiredReturn: value })}
-              ariaLabel={t('Expected return (%/year)')}
+              ariaLabel={t('Desired return (%/year)')}
             />
             {expectedHelp ? (
               <p className="planner-help" id="planner-expected-return-help">
@@ -326,7 +324,7 @@ export function PortfolioPlannerPage() {
             ) : (
               <p className="field-hint">
                 {t(
-                  "Used to rate the scenario as neutral or risky. Projections still use the selected scenario's return.",
+                  'Used to rate the plan as neutral or risky. Projections use the return you set for each group.',
                 )}
               </p>
             )}
@@ -431,10 +429,9 @@ export function PortfolioPlannerPage() {
 
           {result.status === 'insufficient' ? null : (
             <PlannerChart
-              series={chartSeries}
+              points={projectionPoints}
               target={result.nominalTarget}
               years={config.years}
-              selected={selectedScenario}
             />
           )}
         </Card>

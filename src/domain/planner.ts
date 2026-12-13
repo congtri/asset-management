@@ -86,6 +86,21 @@ export function normalizeAllocation(
   return allocation
 }
 
+/** Fills missing or invalid per-group returns with the base-case defaults. */
+export function normalizeReturns(
+  value: Partial<Record<PlannerGroup, number>> | null | undefined,
+): Record<PlannerGroup, number> {
+  const returns = scenarioReturns('base')
+  if (!value) return returns
+  for (const group of PLANNER_GROUPS) {
+    const rate = value[group]
+    if (typeof rate === 'number' && Number.isFinite(rate)) {
+      returns[group] = Math.min(1, Math.max(-0.99, rate))
+    }
+  }
+  return returns
+}
+
 /**
  * Allocation shares derived from active (non-archived) asset values.
  * All six groups are stored explicitly; the sum is 100% when the ledger has
@@ -149,20 +164,13 @@ export function fullAllocation(allocation: PlannerAllocation): AllocationCheck {
   }
 }
 
-/** Largest share the group can take without pushing the total above 100%. */
-export function maxShare(allocation: PlannerAllocation, group: PlannerGroup): number {
-  const total = PLANNER_GROUPS.reduce((sum, entry) => sum + allocation[entry], 0)
-  const headroom = allocation[group] + (1 - total)
-  return Math.max(0, Math.min(1, headroom))
-}
-
-export function clampShare(
-  allocation: PlannerAllocation,
-  group: PlannerGroup,
-  share: number,
-): number {
+/**
+ * Clamps a single slider share to 0–100%. Sliders are independent: raising one
+ * may push the total above 100%, which is reported by `fullAllocation`.
+ */
+export function clampShare(share: number): number {
   if (!Number.isFinite(share) || share <= 0) return 0
-  return Math.min(share, maxShare(allocation, group))
+  return Math.min(1, share)
 }
 
 export type PlannerRiskProfile = 'neutral' | 'risky'

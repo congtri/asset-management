@@ -10,6 +10,7 @@ import { fullAllocation } from '../../domain/planner'
 import { formatMoney, formatPercent } from '../../domain/money'
 import { useI18n } from '../../i18n'
 import { HelpButton } from './HelpButton'
+import { PercentInput } from './inputs'
 
 const HELP_TEXT: Record<PlannerGroup, string> = {
   gold: 'Gold does not pay income and can swing with world prices.',
@@ -24,20 +25,24 @@ const HELP_TEXT: Record<PlannerGroup, string> = {
 
 export function AllocationSliders({
   allocation,
+  returns,
   currentNav,
   onChange,
+  onReturnChange,
   onReset,
 }: {
   allocation: PlannerAllocation
+  returns: Record<PlannerGroup, number>
   currentNav: number
   onChange: (group: PlannerGroup, share: number) => void
+  onReturnChange: (group: PlannerGroup, value: number) => void
   onReset: () => void
 }) {
   const { t, locale } = useI18n()
   const [openHelp, setOpenHelp] = useState<PlannerGroup | null>(null)
   const check = fullAllocation(allocation)
-  const total = check.ok ? check.total : 0
-  const unallocated = check.ok ? check.unallocated : 0
+  const total = PLANNER_GROUPS.reduce((sum, group) => sum + allocation[group], 0)
+  const unallocated = Math.max(0, 1 - total)
 
   const labelOf = (group: PlannerGroup) =>
     group === 'other' ? t('Other (incl. bonds)') : t(GROUP_META[group].label)
@@ -49,11 +54,6 @@ export function AllocationSliders({
       {PLANNER_GROUPS.map((group) => {
         const share = allocation[group]
         const label = labelOf(group)
-        const headroom = Math.max(0, 1 - (total - share))
-        const max = Math.max(
-          Math.round(share * 100),
-          Math.floor(headroom * 100 + 1e-9),
-        )
         const open = openHelp === group
         return (
           <div className="planner-slider-row" key={group}>
@@ -84,19 +84,30 @@ export function AllocationSliders({
               className="tool-range"
               type="range"
               min={0}
-              max={max}
+              max={100}
               step={1}
-              value={Math.min(Math.round(share * 100), max)}
+              value={Math.min(100, Math.round(share * 100))}
               aria-label={t('Allocation for {group}', { group: label })}
               onInput={(event) => onChange(group, Number(event.currentTarget.value) / 100)}
             />
+            <div className="planner-slider-return">
+              <label htmlFor={`planner-return-${group}`}>{t('Return per year')}</label>
+              <PercentInput
+                id={`planner-return-${group}`}
+                value={returns[group]}
+                onChange={(value) => onReturnChange(group, value ?? 0)}
+                ariaLabel={t('Expected return for {group}', { group: label })}
+              />
+            </div>
           </div>
         )
       })}
 
       {!check.ok ? (
         <InlineNotice tone="danger">
-          {t('Total allocation must be 100%.')}
+          {t('Total allocation is {value}, above 100%. Reduce at least one slider.', {
+            value: formatPercent(total, locale),
+          })}
         </InlineNotice>
       ) : unallocated <= 1e-9 ? (
         <InlineNotice tone="success">{t('Allocation reached 100%.')}</InlineNotice>
