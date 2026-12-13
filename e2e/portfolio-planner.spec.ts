@@ -303,6 +303,8 @@ test('opens the planner guide and returns to the plan', async ({ page }) => {
 
   const guideLink = page.getByRole('link', { name: 'Hướng dẫn' })
   await expect(guideLink).toBeVisible()
+  await expect(page.locator('.page-title-row > h1 + .planner-guide-link')).toBeVisible()
+  await expect(guideLink).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)')
   await guideLink.click()
 
   await expect(page).toHaveURL(/#\/tools\/portfolio-planner\/guide$/)

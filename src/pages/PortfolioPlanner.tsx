@@ -329,23 +329,21 @@ export function PortfolioPlannerPage() {
     <>
       <PageHeader
         title={t('Portfolio planner')}
+        titleAdornment={
+          <LinkButton
+            to="/tools/portfolio-planner/guide"
+            variant="ghost"
+            size="sm"
+            icon="info"
+            className="planner-guide-link"
+          >
+            {t('Guide')}
+          </LinkButton>
+        }
         subtitle={t(
           'Plan how investable assets could reach a target net worth, with explicit assumptions and risks.',
         )}
-        actions={
-          <>
-            <LinkButton
-              to="/tools/portfolio-planner/guide"
-              variant="ghost"
-              size="sm"
-              icon="info"
-              className="guide-link"
-            >
-              {t('Guide')}
-            </LinkButton>
-            {headerActions}
-          </>
-        }
+        actions={headerActions}
       />
 
       {!plan ? (

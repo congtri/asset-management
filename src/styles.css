@@ -431,6 +431,13 @@ a {
   line-height: 1.15;
 }
 
+.page-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .page-sub {
   color: var(--muted);
   font-size: 13.5px;
@@ -454,9 +461,13 @@ a {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 
-.page-actions > .guide-link {
-  width: auto;
-  justify-self: start;
+.btn.planner-guide-link {
+  border-color: transparent;
+  color: var(--accent-strong);
+}
+
+.btn.planner-guide-link:hover:not(:disabled) {
+  background: var(--surface-2);
 }
 
 .page-note {
@@ -3338,11 +3349,6 @@ select.input {
 
   .page-actions .btn {
     width: 100%;
-  }
-
-  .page-actions > .guide-link {
-    width: auto;
-    justify-self: start;
   }
 
   .count-grid {

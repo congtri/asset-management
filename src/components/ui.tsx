@@ -250,16 +250,21 @@ export function PageHeader({
   subtitle,
   actions,
   actionsClassName,
+  titleAdornment,
 }: {
   title: string
   subtitle?: ReactNode
   actions?: ReactNode
   actionsClassName?: string
+  titleAdornment?: ReactNode
 }) {
   return (
     <header className="page-head">
       <div>
-        <h1>{title}</h1>
+        <div className="page-title-row">
+          <h1>{title}</h1>
+          {titleAdornment}
+        </div>
         {subtitle && <p className="page-sub">{subtitle}</p>}
       </div>
       {actions && (
