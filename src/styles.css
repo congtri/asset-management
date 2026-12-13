@@ -538,7 +538,8 @@ a {
 }
 
 .card-padded {
-  padding: 20px;
+  /* Area boxes use 30% less vertical padding; horizontal padding is unchanged. */
+  padding: 14px 20px;
 }
 
 .card-head {
@@ -555,17 +556,17 @@ a {
 
 .card:not(.card-padded) > .card-head {
   margin-bottom: 14px;
-  padding: 18px 20px 0;
+  padding: 12px 20px 0;
 }
 
 .report-snapshots > .card-head {
   margin-bottom: 14px;
-  padding: 18px 20px 0;
+  padding: 12px 20px 0;
 }
 
 .report-snapshots.is-collapsed > .card-head {
   margin-bottom: 0;
-  padding-bottom: 18px;
+  padding-bottom: 12px;
 }
 
 .card-title {
@@ -605,7 +606,7 @@ a {
 
 .balance-sheet .card-head {
   margin: 0;
-  padding: 18px 22px 12px;
+  padding: 12px 22px 10px;
 }
 
 .balance-columns {
@@ -616,7 +617,7 @@ a {
 
 .balance-column {
   min-width: 0;
-  padding: 16px 22px 20px;
+  padding: 12px 22px 14px;
 }
 
 .balance-column + .balance-column {
@@ -936,7 +937,7 @@ a {
 /* ---------- Hero ---------- */
 
 .hero {
-  padding: 24px 26px 0;
+  padding: 16px 26px 0;
   background:
     radial-gradient(600px 260px at 100% 0%, var(--accent-soft), transparent 70%),
     var(--surface);
@@ -1400,7 +1401,7 @@ a {
 
 .assets-card .card-head,
 .activity-card .card-head {
-  padding: 16px 20px 10px;
+  padding: 12px 20px 10px;
   margin-bottom: 0;
 }
 
@@ -1808,7 +1809,7 @@ a {
   grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 24px;
   align-items: center;
-  padding: 22px 24px;
+  padding: 16px 24px;
   background:
     radial-gradient(520px 220px at 0% 0%, var(--accent-soft), transparent 70%),
     var(--surface);
@@ -2949,7 +2950,7 @@ select.input {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 24px;
-  padding: 24px;
+  padding: 16px 24px;
   box-shadow: var(--shadow);
   transform: rotate(-1.4deg);
 }
@@ -3476,7 +3477,7 @@ select.input {
   }
 
   .balance-column {
-    padding: 14px 18px 18px;
+    padding: 10px 18px 12px;
   }
 
   .balance-column + .balance-column {
@@ -3489,7 +3490,7 @@ select.input {
   }
 
   .hero {
-    padding: 20px 18px 0;
+    padding: 14px 18px 0;
   }
 
   .hero-foot {
@@ -3613,7 +3614,7 @@ select.input {
   }
 
   .report-hero {
-    padding: 18px;
+    padding: 12px 18px;
     gap: 14px;
   }
 
@@ -4175,7 +4176,7 @@ select.input {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  padding: 16px;
+  padding: 12px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
@@ -4303,16 +4304,16 @@ select.input {
 }
 
 .trade-history-card > .card-head {
-  padding: 18px 20px 0;
+  padding: 12px 20px 0;
 }
 
 .portfolio-exposure-card > .card-head {
-  padding: 18px 20px 0;
+  padding: 12px 20px 0;
 }
 
 .card:not(.card-padded) > .empty-state {
   margin: 0;
-  padding: 0 20px 20px;
+  padding: 0 20px 14px;
 }
 
 .trade-history-table {

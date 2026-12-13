@@ -176,7 +176,7 @@ export function PortfolioBuilder({
                 const targetWeight = weightFor(allocation, group)
                 return (
                   <tr key={group} className={enabled ? undefined : 'is-muted'}>
-                    <td>
+                    <td className="planner-group-cell">
                       <strong>{groupLabel(t, group)}</strong>
                       {enabled ? null : <span className="muted small"> · {t('Disabled')}</span>}
                     </td>

@@ -111,8 +111,10 @@ screenshot disagree, the rule wins.
 ## 5. Cards and grids
 
 1. Use the shared surface token, 1 px border, `--radius` (22 px), and restrained shadow.
-2. Standard mobile card padding is 20 px. Dense data cards may use 16 px, but never less than
-   16 px.
+2. Area boxes (cards and card headers) use 30% less vertical padding than the previous 20 px
+   baseline: 14 px vertical with 20 px horizontal. Dense data cards may use 12 px vertical, and
+   10 px is the minimum vertical padding. Do not apply this reduction to buttons, combo boxes,
+   dropdowns, or text inputs; those keep their own padding and the shared 38 px control height.
 3. Collapse every multi-column layout to one column at <= 900 px.
 4. Two-up summary grids are allowed only for short, equal-height metrics. On 320 px, switch to
    one column if the labels or values cannot remain readable.

@@ -191,6 +191,16 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
   await expect(page.getByRole('heading', { name: 'Kế hoạch danh mục', exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Phân bổ', exact: true }).click()
+  const allocationCard = page.locator('.card').filter({ hasText: 'Tỷ trọng mục tiêu' })
+  await expect(allocationCard.locator('tbody td').first()).toHaveCSS('white-space', 'nowrap')
+  for (const width of [320, 390, 430, 768, 900]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(1)
+    await expect(allocationCard.locator('tbody td').first()).toHaveCSS('white-space', 'nowrap')
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
   for (const group of ['Tiết kiệm', 'Vàng', 'Khác']) {
     await page.getByLabel(`Tỷ trọng mục tiêu cho ${group}`).fill('0')
   }
