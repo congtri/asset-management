@@ -895,6 +895,29 @@ test('does not clip Vietnamese navigation labels at 320px', async ({ page }) => 
   expect(clippedLabels).toEqual([])
 })
 
+test('shows two asset groups per row on the overview at every width', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Thêm tài sản đầu tiên' }).click()
+  await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
+  await page.getByLabel('Tên', { exact: true }).fill('Wallet')
+  await page.getByLabel('Giá trị', { exact: true }).fill('25000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
+  await page.getByRole('link', { name: 'Tổng quan' }).click()
+  await page.locator('.group-grid').waitFor()
+
+  for (const width of [320, 390, 430, 700, 900, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    const columns = await page
+      .locator('.group-grid')
+      .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length)
+    expect(columns).toBe(2)
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(1)
+  }
+})
+
 test('shows the normal semantic app version', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')

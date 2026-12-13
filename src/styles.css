@@ -3088,10 +3088,6 @@ select.input {
   .two-col {
     grid-template-columns: 1fr;
   }
-
-  .group-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 900px) {
@@ -3338,7 +3334,6 @@ select.input {
     width: 100%;
   }
 
-  .group-grid,
   .count-grid,
   .about-list,
   .filters,
@@ -3506,7 +3501,30 @@ select.input {
   }
 
   .group-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .group-tile {
+    grid-template-columns: 9px minmax(0, 1fr);
+    padding: 10px 11px;
+  }
+
+  .group-tile .legend-dot {
+    grid-row: span 3;
+  }
+
+  .group-label {
+    font-size: 11.5px;
+  }
+
+  .group-value {
+    grid-column: 2;
+    text-align: left;
+  }
+
+  .group-share {
+    grid-column: 2;
+    font-size: 10.5px;
   }
 
   .form-grid,
