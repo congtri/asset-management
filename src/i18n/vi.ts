@@ -1091,4 +1091,46 @@ export const vi: Record<string, string> = {
   'Year label': 'Nhãn năm',
   '{trials} simulated paths with seed {seed}.': '{trials} đường mô phỏng với seed {seed}.',
   '{year} return for {group}': 'Lợi nhuận {year} cho {group}',
+  'Apply package': 'Áp dụng gói',
+  'Apply suggested package': 'Áp dụng gói gợi ý',
+  'Apply suggested package?': 'Áp dụng gói gợi ý?',
+  'Illustrative Vietnam-market starting point. All weights and assumptions remain editable and are not investment advice.':
+    'Điểm khởi đầu minh họa cho thị trường Việt Nam. Mọi tỷ trọng và giả định đều có thể chỉnh sửa và không phải khuyến nghị đầu tư.',
+  'Manual setup': 'Tự cấu hình',
+  'Manual setup starts with blank assumptions. You can enter returns, volatility, correlations and weights yourself.':
+    'Tự cấu hình bắt đầu với giả định trống. Bạn tự nhập lợi nhuận, độ biến động, tương quan và tỷ trọng.',
+  'Possible risks': 'Rủi ro có thể xảy ra',
+  'Replaces the current allocation, assumptions and risk profile.':
+    'Thay thế phân bổ, giả định và hồ sơ rủi ro hiện tại.',
+  'Risk appetite': 'Khẩu vị rủi ro',
+  'Start from a Vietnam-market reference allocation, then adjust every value.':
+    'Bắt đầu từ phân bổ tham chiếu cho thị trường Việt Nam, sau đó điều chỉnh mọi giá trị.',
+  'Start with': 'Bắt đầu với',
+  'Suggested package': 'Gói gợi ý',
+  'This replaces the current target weights, assumptions and risk profile with the selected reference package. Your objective and baseline stay unchanged.':
+    'Thay thế tỷ trọng mục tiêu, giả định và hồ sơ rủi ro hiện tại bằng gói tham chiếu đã chọn. Mục tiêu và baseline không thay đổi.',
+  'Capital preservation: savings and gold anchor the portfolio.':
+    'Bảo toàn vốn: tiền gửi và vàng là trụ cột của danh mục.',
+  'Balanced growth with Vietnamese equities, gold and deposits.':
+    'Tăng trưởng cân bằng với cổ phiếu Việt Nam, vàng và tiền gửi.',
+  'Long-term growth with a large Vietnamese equity allocation.':
+    'Tăng trưởng dài hạn với tỷ trọng lớn cổ phiếu Việt Nam.',
+  'Real returns may lag inflation if deposit rates fall.':
+    'Lợi nhuận thực có thể thấp hơn lạm phát nếu lãi suất tiền gửi giảm.',
+  'Low stock weight limits long-term growth.':
+    'Tỷ trọng cổ phiếu thấp hạn chế tăng trưởng dài hạn.',
+  'Savings and gold still carry interest-rate and USD/VND risk.':
+    'Tiền gửi và vàng vẫn chịu rủi ro lãi suất và tỷ giá USD/VND.',
+  'Vietnamese equities can swing 20–30% within a year.':
+    'Cổ phiếu Việt Nam có thể biến động 20–30% trong một năm.',
+  'Gold moves with world prices and the USD/VND rate.':
+    'Vàng biến động theo giá thế giới và tỷ giá USD/VND.',
+  'Property stays outside the investable weights and remains illiquid.':
+    'Bất động sản nằm ngoài tỷ trọng đầu tư và vẫn kém thanh khoản.',
+  'The portfolio can fall 30–50% in a deep market drawdown.':
+    'Danh mục có thể giảm 30–50% khi thị trường giảm sâu.',
+  'Equity concentration raises sector and single-name risk.':
+    'Tập trung cổ phiếu làm tăng rủi ro theo ngành và từng mã.',
+  'A long holding period and high drawdown tolerance are required.':
+    'Cần thời gian nắm giữ dài và khả năng chịu sụt giảm lớn.',
 }

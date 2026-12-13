@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { parseMoneyInput } from '../../domain/money'
 import { todayIso } from '../../domain/periods'
 import { useI18n } from '../../i18n'
-import { Button, Field, Modal } from '../ui'
+import type { PlanningRiskProfileName } from '../../domain/types'
+import { portfolioTemplate } from '../../domain/portfolioTemplates'
+import { Button, Field, Modal, Segmented } from '../ui'
+import { TemplatePreview } from './TemplatePreview'
 
 export interface PlanFormValues {
   name: string
@@ -10,6 +13,7 @@ export interface PlanFormValues {
   targetNav: number
   targetDate: string
   monthlyContribution: number
+  templateId: PlanningRiskProfileName | null
 }
 
 export function PlanForm({
@@ -29,6 +33,8 @@ export function PlanForm({
   const [targetNav, setTargetNav] = useState('')
   const [targetDate, setTargetDate] = useState('')
   const [monthlyContribution, setMonthlyContribution] = useState('')
+  const [startMode, setStartMode] = useState<'template' | 'manual'>('template')
+  const [riskAppetite, setRiskAppetite] = useState<PlanningRiskProfileName>('moderate')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -40,6 +46,8 @@ export function PlanForm({
     nextYear.setFullYear(nextYear.getFullYear() + 10)
     setTargetDate(todayIso(nextYear))
     setMonthlyContribution('')
+    setStartMode('template')
+    setRiskAppetite('moderate')
     setError(null)
   }, [open])
 
@@ -65,6 +73,7 @@ export function PlanForm({
       targetNav: target,
       targetDate,
       monthlyContribution: contribution,
+      templateId: startMode === 'template' ? riskAppetite : null,
     })
   }
 
@@ -72,6 +81,7 @@ export function PlanForm({
     <Modal
       open={open}
       title={t('New portfolio plan')}
+      size="lg"
       onClose={onClose}
       footer={
         <>
@@ -134,6 +144,44 @@ export function PlanForm({
             onChange={(event) => setMonthlyContribution(event.target.value)}
           />
         </Field>
+        <Field label={t('Start with')} htmlFor="plan-start-mode">
+          <Segmented
+            ariaLabel={t('Start with')}
+            fullWidth
+            value={startMode}
+            options={[
+              { value: 'template', label: t('Suggested package') },
+              { value: 'manual', label: t('Manual setup') },
+            ]}
+            onChange={setStartMode}
+          />
+        </Field>
+
+        {startMode === 'template' ? (
+          <>
+            <Field label={t('Risk appetite')} htmlFor="plan-risk-appetite">
+              <Segmented
+                ariaLabel={t('Risk appetite')}
+                fullWidth
+                value={riskAppetite}
+                options={[
+                  { value: 'conservative', label: t('Conservative') },
+                  { value: 'moderate', label: t('Moderate') },
+                  { value: 'aggressive', label: t('Aggressive') },
+                ]}
+                onChange={setRiskAppetite}
+              />
+            </Field>
+            <TemplatePreview template={portfolioTemplate(riskAppetite)} />
+          </>
+        ) : (
+          <p className="muted small">
+            {t(
+              'Manual setup starts with blank assumptions. You can enter returns, volatility, correlations and weights yourself.',
+            )}
+          </p>
+        )}
+
         <p className="muted small">
           {t(
             'The plan captures a copy of your active assets and liabilities now. Your actual Asset Ledger records are never changed.',

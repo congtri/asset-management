@@ -111,10 +111,15 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
   await dialog.getByLabel('Target net worth').fill('2000000000')
   await dialog.getByLabel('Target date').fill('2036-01-01')
   await dialog.getByLabel('Monthly contribution').fill('10000000')
+  await expect(
+    dialog.getByText('Balanced growth with Vietnamese equities, gold and deposits.'),
+  ).toBeVisible()
+  await expect(dialog.getByText('Possible risks')).toBeVisible()
   await dialog.getByRole('button', { name: 'Create plan' }).click()
 
   await expect(page.getByText('Retirement')).toBeVisible()
   await expect(page.getByText('Apartment')).toBeVisible()
+  await expect(page.getByText('Suggested package', { exact: true })).toBeVisible()
 
   await page.getByLabel('Expected return for Cash').fill('3')
   await page.getByLabel('Volatility for Cash').fill('2')
@@ -135,6 +140,9 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
   await page.waitForTimeout(400)
 
   await page.getByRole('button', { name: 'Allocation', exact: true }).click()
+  for (const group of ['Savings', 'Gold', 'Other']) {
+    await page.getByLabel(`Target weight for ${group}`).fill('0')
+  }
   await page.getByLabel('Target weight for Cash').fill('60')
   await page.getByLabel('Target weight for Stocks').fill('40')
   await page.getByRole('button', { name: 'Save scenario' }).click()

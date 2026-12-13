@@ -7,6 +7,7 @@ import {
   type PlanningBaselineAsset,
   type PlanningObjective,
   type PlanningRiskProfile,
+  type PlanningRiskProfileName,
   type PortfolioBaseline,
   type PortfolioPlan,
   type PortfolioScenario,
@@ -21,9 +22,11 @@ import {
 import { formatMoney } from '../../domain/money'
 import { formatDate } from '../../domain/periods'
 import { useI18n } from '../../i18n'
-import { Button, Card, Field, InlineNotice, Segmented } from '../ui'
+import { Button, Card, ConfirmDialog, Field, InlineNotice, Segmented } from '../ui'
 import { groupLabel, liquidityLabel } from './helpers'
 import { MoneyInput, PercentInput } from './inputs'
+import { TemplatePreview } from './TemplatePreview'
+import { PORTFOLIO_TEMPLATES, portfolioTemplate } from '../../domain/portfolioTemplates'
 
 const LIQUIDITY_OPTIONS: LiquidityLevel[] = ['high', 'medium', 'low']
 
@@ -35,6 +38,7 @@ export function PlanSetup({
   onSaveInputs,
   onBaselinePolicy,
   onRefreshBaseline,
+  onApplyTemplate,
 }: {
   plan: PortfolioPlan
   baseline: PortfolioBaseline
@@ -52,6 +56,7 @@ export function PlanSetup({
     patch: Partial<Pick<PlanningBaselineAsset, 'investable' | 'liquidity' | 'exclusionNote'>>,
   ) => void
   onRefreshBaseline: () => void
+  onApplyTemplate: (id: PlanningRiskProfileName) => void
 }) {
   const { t, locale } = useI18n()
   const pct = (label: string) => `${label} (%)`
@@ -65,6 +70,10 @@ export function PlanSetup({
   const [advanced, setAdvanced] = useState<AdvancedPlanningAssumptions>(
     scenario.advanced ?? defaultAdvancedAssumptions(),
   )
+  const [templateChoice, setTemplateChoice] = useState<PlanningRiskProfileName>(
+    plan.riskProfile.profile,
+  )
+  const [pendingTemplate, setPendingTemplate] = useState<PlanningRiskProfileName | null>(null)
 
   useEffect(() => {
     setName(plan.name)
@@ -73,6 +82,7 @@ export function PlanSetup({
     setRiskProfile(plan.riskProfile)
     setAssumptions(scenario.assumptions)
     setAdvanced(scenario.advanced ?? defaultAdvancedAssumptions())
+    setTemplateChoice(plan.riskProfile.profile)
   }, [plan.id, plan.updatedAt, scenario.id, scenario.updatedAt])
 
   const enabledGroups = assumptions.assetGroups
@@ -183,6 +193,37 @@ export function PlanSetup({
               onChange={(event) => setDescription(event.target.value)}
             />
           </Field>
+        </div>
+      </Card>
+
+      <Card
+        title={t('Suggested package')}
+        subtitle={t(
+          'Start from a Vietnam-market reference allocation, then adjust every value.',
+        )}
+      >
+        <div className="planner-form-grid">
+          <Field label={t('Risk appetite')} htmlFor="planner-template-appetite">
+            <Segmented
+              ariaLabel={t('Risk appetite')}
+              fullWidth
+              value={templateChoice}
+              options={PORTFOLIO_TEMPLATES.map((template) => ({
+                value: template.id,
+                label: t(template.nameKey),
+              }))}
+              onChange={setTemplateChoice}
+            />
+          </Field>
+        </div>
+        <TemplatePreview template={portfolioTemplate(templateChoice)} />
+        <div className="planner-card-actions">
+          <Button variant="soft" onClick={() => setPendingTemplate(templateChoice)}>
+            {t('Apply suggested package')}
+          </Button>
+          <span className="muted small">
+            {t('Replaces the current allocation, assumptions and risk profile.')}
+          </span>
         </div>
       </Card>
 
@@ -747,6 +788,26 @@ export function PlanSetup({
           </Field>
         </div>
       </Card>
+
+      <ConfirmDialog
+        open={pendingTemplate !== null}
+        title={t('Apply suggested package?')}
+        body={
+          <p>
+            {t(
+              'This replaces the current target weights, assumptions and risk profile with the selected reference package. Your objective and baseline stay unchanged.',
+            )}
+          </p>
+        }
+        confirmLabel={t('Apply package')}
+        cancelLabel={t('Cancel')}
+        danger={false}
+        onClose={() => setPendingTemplate(null)}
+        onConfirm={() => {
+          if (pendingTemplate) onApplyTemplate(pendingTemplate)
+          setPendingTemplate(null)
+        }}
+      />
 
       <div className="planner-sticky-actions">
         <Button

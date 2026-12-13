@@ -5,6 +5,7 @@ import type {
   PlanningBaselineAsset,
   PlanningObjective,
   PlanningRiskProfile,
+  PlanningRiskProfileName,
   PortfolioBaseline,
   PortfolioPlan,
   PortfolioScenario,
@@ -17,6 +18,7 @@ import {
   defaultRiskProfile,
   updateBaselinePolicy as applyBaselinePolicy,
 } from '../domain/portfolioPlanning'
+import { portfolioTemplate, templateInputs } from '../domain/portfolioTemplates'
 import { db, type AssetLedgerDB } from './db'
 
 export interface CreatePortfolioPlanInput {
@@ -24,6 +26,7 @@ export interface CreatePortfolioPlanInput {
   description?: string
   objective?: Partial<PlanningObjective>
   riskProfile?: Partial<PlanningRiskProfile>
+  templateId?: PlanningRiskProfileName | null
 }
 
 export interface PlanBundle {
@@ -113,7 +116,10 @@ export async function createPortfolioPlan(
       const planId = crypto.randomUUID()
       const baseline = await capturePlanBaseline(planId, database)
       const objective = { ...defaultObjective(), ...input.objective }
-      const riskProfile = { ...defaultRiskProfile(), ...input.riskProfile }
+      const template = input.templateId ? templateInputs(portfolioTemplate(input.templateId)) : null
+      const riskProfile = template
+        ? template.riskProfile
+        : { ...defaultRiskProfile(), ...input.riskProfile }
       const now = new Date().toISOString()
       const scenario = createDefaultScenario({
         planId,
@@ -121,7 +127,12 @@ export async function createPortfolioPlan(
         objective,
         riskProfile,
         name: 'Base case',
+        ...(template ? { assetGroups: template.assumptions.assetGroups } : {}),
       })
+      if (template) {
+        scenario.assumptions = template.assumptions
+        scenario.allocation = template.allocation
+      }
       const plan: PortfolioPlan = {
         id: planId,
         name,

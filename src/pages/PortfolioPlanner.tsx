@@ -20,11 +20,13 @@ import {
   validateAllocation,
 } from '../domain/portfolioAllocation'
 import { calculateScenarioResult } from '../domain/portfolioSimulation'
+import { portfolioTemplate, templateInputs } from '../domain/portfolioTemplates'
 import type {
   AdvancedPlanningAssumptions,
   PlanningBaselineAsset,
   PlanningObjective,
   PlanningRiskProfile,
+  PlanningRiskProfileName,
   PortfolioScenario,
   PortfolioScenarioAssumptions,
   ScenarioStatus,
@@ -101,6 +103,7 @@ export function PortfolioPlannerPage() {
           targetDate: values.targetDate,
           monthlyContribution: values.monthlyContribution,
         },
+        templateId: values.templateId,
       })
       setCreateOpen(false)
       openPlan(bundle.plan.id)
@@ -172,6 +175,26 @@ export function PortfolioPlannerPage() {
         riskProfile,
         assumptions,
         advanced,
+        status: 'draft',
+        result: undefined,
+      })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleApplyTemplate = async (id: PlanningRiskProfileName) => {
+    if (!plan || !activeScenario) return
+    const inputs = templateInputs(portfolioTemplate(id))
+    setBusy(true)
+    try {
+      await updatePortfolioPlan(plan.id, { riskProfile: inputs.riskProfile })
+      await persistScenario({
+        ...activeScenario,
+        riskProfile: inputs.riskProfile,
+        assumptions: inputs.assumptions,
+        allocation: inputs.allocation,
+        advanced: activeScenario.advanced,
         status: 'draft',
         result: undefined,
       })
@@ -423,6 +446,7 @@ export function PortfolioPlannerPage() {
               onSaveInputs={handleSaveInputs}
               onBaselinePolicy={handleBaselinePolicy}
               onRefreshBaseline={handleRefreshBaseline}
+              onApplyTemplate={handleApplyTemplate}
             />
           ) : null}
           {tab === 'allocation' ? (

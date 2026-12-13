@@ -92,6 +92,31 @@ describe('plan lifecycle', () => {
     expect(property?.liquidity).toBe('low')
   })
 
+  it('applies a Vietnam-market template when creating a plan', async () => {
+    const database = makeDatabase()
+    await database.assets.put(asset({ group: 'stocks', value: 100_000_000 }))
+    const bundle = await createPortfolioPlan(
+      { name: 'Template plan', templateId: 'aggressive' },
+      database,
+    )
+
+    expect(bundle.plan.riskProfile.profile).toBe('aggressive')
+    expect(bundle.scenario.riskProfile.profile).toBe('aggressive')
+    expect(bundle.scenario.allocation).toEqual({
+      cash: 0.05,
+      savings: 0.1,
+      stocks: 0.5,
+      gold: 0.2,
+      other: 0.15,
+    })
+    expect(bundle.scenario.assumptions.correlations).toHaveLength(15)
+    const stocks = bundle.scenario.assumptions.assetGroups.find(
+      (entry) => entry.group === 'stocks',
+    )
+    expect(stocks?.expectedAnnualReturn).toBe(0.11)
+    expect(stocks?.annualVolatility).toBe(0.22)
+  })
+
   it('recomputes baseline totals when investability changes', async () => {
     const database = makeDatabase()
     await database.assets.put(asset({ group: 'cash', value: 100_000_000 }))
