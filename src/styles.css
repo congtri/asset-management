@@ -536,6 +536,11 @@ a {
   margin-bottom: 14px;
 }
 
+.card:not(.card-padded) > .card-head {
+  margin-bottom: 14px;
+  padding: 18px 20px 0;
+}
+
 .report-snapshots > .card-head {
   margin-bottom: 14px;
   padding: 18px 20px 0;

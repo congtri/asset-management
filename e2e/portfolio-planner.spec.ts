@@ -160,6 +160,12 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
 
   await page.getByRole('button', { name: 'Action plan', exact: true }).click()
   await expect(page.getByText('Target versus current', { exact: true })).toBeVisible()
+  await expect(
+    page
+      .locator('.card')
+      .filter({ hasText: 'Target versus current' })
+      .locator('.card-head'),
+  ).toHaveCSS('padding-left', '20px')
 
   await page.getByRole('button', { name: 'Advanced', exact: true }).click()
   await expect(page.getByText('Probability of reaching the goal')).toBeVisible()
