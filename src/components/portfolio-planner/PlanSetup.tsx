@@ -463,7 +463,7 @@ export function PlanSetup({
                   const someInvestable = entry.investableCount > 0
                   return (
                     <tr key={entry.group}>
-                      <td>
+                      <td className="planner-group-cell">
                         <strong>{groupLabel(t, entry.group)}</strong>
                         <span className="muted small">
                           {' · '}
@@ -573,7 +573,7 @@ export function PlanSetup({
             <tbody>
               {assumptions.assetGroups.map((entry) => (
                 <tr key={entry.group}>
-                  <td>
+                  <td className="planner-group-cell">
                     <strong>{groupLabel(t, entry.group)}</strong>
                   </td>
                   <td>
@@ -680,7 +680,7 @@ export function PlanSetup({
                 .filter((entry) => entry.enabled)
                 .map((entry) => (
                   <tr key={entry.group}>
-                    <td>
+                    <td className="planner-group-cell">
                       <strong>{groupLabel(t, entry.group)}</strong>
                     </td>
                     {(['bull', 'base', 'bear'] as const).map((market) => (

@@ -127,6 +127,10 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
   await expect(baselineCard.getByText('Apartment')).toHaveCount(0)
   await expect(baselineCard.getByText('FPT')).toHaveCount(0)
   await expect(baselineRows.first().locator('td').first()).toHaveCSS('white-space', 'nowrap')
+  const assumptionsCard = page
+    .locator('.card')
+    .filter({ hasText: 'Giả định theo nhóm tài sản' })
+  await expect(assumptionsCard.locator('tbody td').first()).toHaveCSS('white-space', 'nowrap')
   await expect(page.getByText('Gói gợi ý', { exact: true })).toBeVisible()
 
   for (const width of [320, 390, 430, 768, 900]) {

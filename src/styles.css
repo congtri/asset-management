@@ -4631,6 +4631,11 @@ input[type='date'].input {
   white-space: nowrap;
 }
 
+/* Group names stay on one line in every planner table, desktop included. */
+.planner-group-cell {
+  white-space: nowrap;
+}
+
 /* Keep the full liquidity label visible in the assumption tables. */
 .planner-liquidity-select {
   width: 100%;
