@@ -183,23 +183,6 @@ export function AssetsPage() {
             ? 'Everything you own, grouped and valued in VND.'
             : 'Manage your debts and repayment obligations.',
         )}
-        actionsClassName={activeTab === 'assets' ? 'assets-page-actions' : undefined}
-        actions={activeTab === 'assets' ? (
-          <>
-            <Button
-              variant="soft"
-              icon="refresh"
-              onClick={() => void refreshPrices()}
-              loading={refreshing}
-              disabled={assets === undefined}
-            >
-              {t('Refresh prices')}
-            </Button>
-            <Button icon="plus" onClick={openAdd}>
-              {t('Add asset')}
-            </Button>
-          </>
-        ) : undefined}
       />
 
       <Segmented
@@ -211,6 +194,23 @@ export function AssetsPage() {
         onChange={setActiveTab}
         ariaLabel={t('Assets and liabilities')}
       />
+
+      {activeTab === 'assets' ? (
+        <div className="page-actions assets-page-actions">
+          <Button
+            variant="soft"
+            icon="refresh"
+            onClick={() => void refreshPrices()}
+            loading={refreshing}
+            disabled={assets === undefined}
+          >
+            {t('Refresh prices')}
+          </Button>
+          <Button icon="plus" onClick={openAdd}>
+            {t('Add asset')}
+          </Button>
+        </div>
+      ) : null}
 
       {activeTab === 'liabilities' ? (
         liabilities === undefined ? (
