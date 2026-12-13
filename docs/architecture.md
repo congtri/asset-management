@@ -26,6 +26,8 @@ flowchart TB
   end
 
   DNSE["DNSE stock chart API"]
+  Yahoo["Yahoo Finance chart API"]
+  CafeF["CafeF price history API"]
   Gold["vang.today gold API"]
 
   UI --> State
@@ -39,6 +41,8 @@ flowchart TB
   Netlify --> Shared
   Pages --> Shared
   Shared --> DNSE
+  Shared --> Yahoo
+  Shared --> CafeF
   UI -->|"Gold quote request"| Gold
 ```
 
@@ -85,7 +89,7 @@ flowchart TD
 | `src/store/` | React application context for readiness, settings, and lock/key state |
 | `src/i18n/` | English strings, Vietnamese translations, and locale state |
 | `src/lib/` | Backup orchestration, file access, downloads, errors, and PDF support |
-| `src/server/` | Hosting-neutral DNSE stock-price proxy shared by both providers |
+| `src/server/` | Hosting-neutral stock-price proxy shared by both providers |
 | `functions/api/` | Cloudflare Pages Function adapter for `/api/stock` |
 | `netlify/functions/` | Netlify Function adapter for `/api/stock` |
 
@@ -154,10 +158,10 @@ Netlify domain does not transfer data. Use the app's backup and restore workflow
 ## Price request flow
 
 Stock requests use the same-origin route `/api/stock?symbol=...`. `src/server/stock-price.ts`
-validates and normalizes the symbol, requests recent daily candles from DNSE, converts DNSE's
-thousands-of-VND quote to whole VND, and returns a small JSON response. Transient errors are
-retried; invalid symbols and upstream failures return explicit non-success responses. The client
-report an error and leave the current asset prices unchanged.
+validates and normalizes the symbol, then tries DNSE, Yahoo Finance and CafeF in that order.
+It converts each provider's unit to whole VND and returns a small JSON response. Transient errors
+are retried; invalid symbols and complete upstream failures return explicit non-success responses.
+The client reports an error and leaves the current asset prices unchanged.
 
 Gold prices are requested by the browser directly from `vang.today`. They do not use the stock
 proxy. Neither price flow sends the user's asset database or backups to the provider.

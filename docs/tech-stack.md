@@ -16,8 +16,8 @@
 | Playwright | Desktop and mobile browser smoke tests |
 
 The app has no hosted user-data API or server database. Netlify Functions and Cloudflare Pages
-Functions only proxy DNSE stock quotes; both adapters call the same typed implementation in
-`src/server/stock-price.ts`.
+Functions proxy stock quotes from DNSE, Yahoo Finance and CafeF; both adapters call the same typed
+implementation in `src/server/stock-price.ts`.
 
 ## Data and security boundaries
 
@@ -51,10 +51,10 @@ folder backups are pruned to the newest 30, while pinned backups are retained.
 
 1. The browser requests `/api/stock?symbol=...`.
 2. The hosting platform routes it to its function adapter.
-3. The shared handler validates the symbol, calls DNSE, retries transient failures, and normalizes
-   the quote to whole VND.
+3. The shared handler validates the symbol, calls DNSE, Yahoo Finance and CafeF in sequence,
+   retries transient failures, and normalizes the quote to whole VND.
 4. The client validates the response and persists the resulting quote in IndexedDB.
-5. If the request fails, the app reports the error and keeps the current asset price.
+5. If every source fails, the app reports the error and keeps the current asset price.
 
 Gold prices are fetched directly from `https://www.vang.today/api/prices`. This call is subject to
 the external service's availability and browser CORS policy. Both live price sources are optional
@@ -87,7 +87,7 @@ content type. See [the README deployment guide](../README.md#deploy-on-cloudflar
 
 - Domain tests cover period arithmetic, money formatting, balance-sheet calculations, backup
   validation/encryption, and price parsing.
-- `tests/stock-handler.test.ts` checks the shared DNSE handler and that Cloudflare and Netlify
+- `tests/stock-handler.test.ts` checks the shared stock handler and that Cloudflare and Netlify
   adapters return the same contract.
 - Playwright smoke tests exercise complete user workflows at desktop and mobile viewport sizes.
 

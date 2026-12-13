@@ -146,7 +146,7 @@ export interface Quote {
   buyBack: number
   currency: 'VND'
   fetchedAt: string
-  source: 'dummy' | 'vang.today' | 'dnse'
+  source: 'dummy' | 'vang.today' | 'dnse' | 'yahoo' | 'cafef'
 }
 
 export interface EncryptionSettings {

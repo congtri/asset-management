@@ -43,6 +43,78 @@ describe('handleStockPrice', () => {
     expect(await response.json()).toEqual({ error: 'invalid-symbol' })
     expect(requested).toBe(false)
   })
+
+  it('falls back to Yahoo when DNSE fails', async () => {
+    const fetcher: typeof fetch = async (input) => {
+      const url = String(input)
+      if (url.includes('api.dnse.com.vn')) {
+        return new Response('', { status: 500 })
+      }
+      if (url.includes('query1.finance.yahoo.com')) {
+        return new Response(
+          JSON.stringify({
+            chart: {
+              result: [
+                {
+                  meta: { regularMarketPrice: 47_600, regularMarketTime: 1_795_744_800 },
+                },
+              ],
+            },
+          }),
+          { status: 200 },
+        )
+      }
+      return new Response('', { status: 500 })
+    }
+
+    const response = await handleStockPrice('FPT', fetcher)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      symbol: 'FPT',
+      price: 47_600,
+      time: 1_795_744_800,
+      source: 'yahoo',
+    })
+  })
+
+  it('falls back to CafeF when DNSE and Yahoo fail', async () => {
+    const fetcher: typeof fetch = async (input) => {
+      const url = String(input)
+      if (url.includes('cafef.vn')) {
+        return new Response(
+          JSON.stringify({
+            Data: { Data: [{ GiaDongCua: 47.6 }] },
+          }),
+          { status: 200 },
+        )
+      }
+      return new Response('', { status: 500 })
+    }
+
+    const response = await handleStockPrice('FPT', fetcher)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      symbol: 'FPT',
+      price: 47_600,
+      time: null,
+      source: 'cafef',
+    })
+  })
+
+  it('returns an explicit error when every stock source fails', async () => {
+    const response = await handleStockPrice(
+      'FPT',
+      async () => new Response('', { status: 500 }),
+    )
+
+    expect(response.status).toBe(502)
+    expect(await response.json()).toEqual({
+      error: 'stock-unavailable',
+      symbol: 'FPT',
+    })
+  })
 })
 
 describe('platform stock handlers', () => {

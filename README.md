@@ -16,8 +16,8 @@ choose. Small hosting functions proxy stock quotes; they do not receive asset re
   groups, with values and shares in the legend.
 - **Assets with or without prices.** Enter a plain VND value, or track quantity, the buy price you
   paid and the current price for stocks and gold, with gain/loss per holding. Gold prices come live
-  from the Vietnamese market feed vang.today; stock quotes come from DNSE through a same-origin
-  hosting function. Failed live requests keep the current price unchanged.
+  from the Vietnamese market feed vang.today; stock quotes use a same-origin hosting function with
+  DNSE, Yahoo Finance and CafeF fallbacks. Failed live requests keep the current price unchanged.
 - **Activity that explains change.** Income, expenses, interest paid, dividends, interest received
   and principal repaid. Principal repaid is memo-only and never changes net worth.
 - **Quarterly reports.** Capture the current quarter from live data, or type past group totals by
@@ -102,8 +102,8 @@ The app and its `/api/stock` Pages Function can be deployed together:
 
 For a Git-connected Pages project, select **Workers & Pages → Create application → Pages →
 Connect to Git**, then enter the build settings above. The Pages Function proxies stock quotes from
-DNSE; no API secret is required. The `_headers` file in `public/` is copied into `dist/` and sets
-the service-worker and manifest headers.
+DNSE with Yahoo Finance and CafeF fallbacks; no API secret is required. The `_headers` file in
+`public/` is copied into `dist/` and sets the service-worker and manifest headers.
 
 To deploy from Wrangler, authenticate first and run:
 
@@ -119,7 +119,7 @@ automatically; export a backup before changing hosts, then restore it on the new
 ## Deploy on Cloudflare Workers
 
 For a `workers.dev` deployment, `wrangler.jsonc` configures a Worker to serve the built `dist/`
-assets and route `/api/stock` through the DNSE proxy. In Cloudflare Workers Builds, use the
+assets and route `/api/stock` through the stock-price proxy. In Cloudflare Workers Builds, use the
 repository root, `npm run build` as the build command, and `npx wrangler deploy` as the deploy
 command. From a local checkout, run `npm run deploy:cloudflare:worker`. Use
 `npm run dev:cloudflare:worker` to test the Worker locally.
@@ -138,14 +138,15 @@ The repository includes `netlify.toml` and a Netlify Function:
 - Public endpoint: `/api/stock?symbol=ASP` (redirected to the function)
 
 Netlify reads these settings automatically. You need a free Netlify account; no credit card.
-The function only forwards stock symbols to DNSE — asset values and backups stay in the browser.
+The function forwards stock symbols to DNSE, Yahoo Finance and CafeF — asset values and backups stay
+in the browser.
 
-DNSE's chart endpoint is the same public endpoint used by their website, not a formal SLA. It
-returns the latest daily close (updated during the trading session). If it changes or blocks the
-request, refresh reports an error and keeps the current asset price unchanged.
+The handler tries DNSE's chart endpoint first, then Yahoo Finance, then CafeF. Each upstream is
+public and not a formal SLA. If all three fail, refresh reports an error and keeps the current asset
+price unchanged.
 
-The function never caches errors, retries DNSE once, and the client retries once more. When a
-symbol still fails, the toast names it and explains that the current price was kept.
+The function never caches errors and retries each upstream once. The client retries once more.
+When a symbol still fails, the toast names it and explains that the current price was kept.
 
 ### Option A: connect a Git repository
 
@@ -294,11 +295,12 @@ For gold, record the **total amount paid** (for example 124,930,000 for 8 chỉ)
 per-unit price. The app derives the cost per chỉ and compares it with the current shop buy-in price,
 so a purchase above the current buy-in shows a loss.
 
-Stock prices come from DNSE's chart API through the same-origin `/api/stock` function. Netlify
-deploys `netlify/functions/stock-price.ts`; Cloudflare Pages deploys `functions/api/stock.ts`. Both
-use the shared handler in `src/server/stock-price.ts`, normalize DNSE's thousands-of-VND quotes to
-whole VND, and keep the browser away from DNSE directly. If the function or DNSE is unavailable,
-refreshing reports an error and keeps current prices unchanged.
+Stock prices use the same-origin `/api/stock` function. Netlify deploys
+`netlify/functions/stock-price.ts`; Cloudflare Pages deploys `functions/api/stock.ts`. Both use the
+shared handler in `src/server/stock-price.ts`, which tries DNSE, Yahoo Finance and CafeF in that
+order, normalizes their response units to whole VND, and keeps the browser away from upstream
+details. If every source is unavailable, refreshing reports an error and keeps current prices
+unchanged.
 
 Refreshing prices updates `quantity × unit price` for active stock and gold assets that have a
 symbol.
@@ -330,7 +332,7 @@ src/
 functions/        Cloudflare Pages Function
 tests/            Vitest unit and integration tests
 e2e/              Playwright smoke tests
-netlify/          Netlify Function adapter for DNSE stock prices
+netlify/          Netlify Function adapter for stock prices
 scripts/          PWA icon generator
 public/           PWA icons, favicon, and shared hosting headers
 ```

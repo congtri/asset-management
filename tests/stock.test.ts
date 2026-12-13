@@ -27,6 +27,16 @@ describe('parseStockPrice', () => {
     expect(quote.market).toBe(132_000)
   })
 
+  it('preserves a Yahoo source from the proxy response', () => {
+    const quote = parseStockPrice({
+      symbol: 'FPT',
+      price: 47_600,
+      time: 1_795_744_800,
+      source: 'yahoo',
+    })
+    expect(quote.source).toBe('yahoo')
+  })
+
   it('falls back to the current time when the upstream time is missing', () => {
     const at = new Date('2026-11-28T03:00:00.000Z')
     expect(parseStockPrice({ symbol: 'ASP', price: 12_250 }, at).fetchedAt).toBe(

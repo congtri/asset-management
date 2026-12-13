@@ -9,8 +9,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * The same-origin `/api/stock` function returns whole VND and a Unix timestamp
- * in seconds. DNSE quotes prices in thousands of VND; the function normalizes
- * that so the browser never has to guess the unit.
+ * in seconds. It normalizes DNSE, Yahoo and CafeF response units so the browser
+ * never has to guess the source-specific unit.
  */
 export function parseStockPrice(payload: unknown, fallback: Date = new Date()): Quote {
   if (!isRecord(payload)) throw new Error('invalid-stock-price')
@@ -27,6 +27,11 @@ export function parseStockPrice(payload: unknown, fallback: Date = new Date()): 
       ? new Date(payload.time * 1000).toISOString()
       : fallback.toISOString()
 
+  const source =
+    payload.source === 'yahoo' || payload.source === 'cafef'
+      ? payload.source
+      : 'dnse'
+
   return {
     id: `stock:${symbol}`,
     kind: 'stock',
@@ -35,7 +40,7 @@ export function parseStockPrice(payload: unknown, fallback: Date = new Date()): 
     buyBack: Math.round(price),
     currency: 'VND',
     fetchedAt,
-    source: 'dnse',
+    source,
   }
 }
 
