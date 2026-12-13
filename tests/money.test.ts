@@ -14,11 +14,11 @@ import {
 const clean = (value: string) => value.replace(/\u00a0/g, ' ')
 
 describe('formatMoney', () => {
-  it('groups English amounts', () => {
-    expect(clean(formatMoney(1_234_567, 'en'))).toContain('1,234,567')
+  it('groups English amounts with dots', () => {
+    expect(clean(formatMoney(1_234_567, 'en'))).toContain('1.234.567')
   })
 
-  it('groups Vietnamese amounts', () => {
+  it('groups Vietnamese amounts with dots', () => {
     expect(clean(formatMoney(1_234_567, 'vi'))).toContain('1.234.567')
   })
 
@@ -37,13 +37,14 @@ describe('formatMoney', () => {
   })
 
   it('rounds fractional VND', () => {
-    expect(clean(formatMoney(1_234.6, 'en'))).toContain('1,235')
+    expect(clean(formatMoney(1_234.6, 'en'))).toContain('1.235')
   })
 })
 
 describe('formatNumber and formatPercent', () => {
-  it('keeps fractional digits for quantities', () => {
-    expect(formatNumber(1.5, 'en', 2)).toBe('1.5')
+  it('keeps fractional digits for quantities with dots and comma decimals', () => {
+    expect(formatNumber(1.5, 'en', 2)).toBe('1,5')
+    expect(formatNumber(12_345.5, 'en', 2)).toBe('12.345,5')
   })
 
   it('formats percentages', () => {

@@ -41,6 +41,7 @@ export function PortfolioBuilder({
   onSave: (next: PortfolioScenario) => void
 }) {
   const { t, locale } = useI18n()
+  const pct = (label: string) => `${label} (%)`
   const [allocation, setAllocation] = useState(scenario.allocation)
   const [mode, setMode] = useState(scenario.mode)
 
@@ -161,7 +162,7 @@ export function PortfolioBuilder({
                 <th>{t('Group')}</th>
                 <th className="right">{t('Current value')}</th>
                 <th className="right">{t('Current weight')}</th>
-                <th>{t('Target weight')}</th>
+                <th>{pct(t('Target weight'))}</th>
                 <th className="right">{t('Target value')}</th>
               </tr>
             </thead>
@@ -255,13 +256,13 @@ export function PortfolioBuilder({
       </Card>
 
       <div className="planner-metric-grid">
-        <Card title={t('Expected annual return')}>
+        <Card title={pct(t('Expected annual return'))}>
           <strong className="tool-metric-value num">
             {expected === null ? '—' : formatPercent(expected, locale)}
           </strong>
           <p className="muted small">{t('Arithmetic weighted average of the group assumptions.')}</p>
         </Card>
-        <Card title={t('Portfolio volatility')}>
+        <Card title={pct(t('Portfolio volatility'))}>
           <strong className="tool-metric-value num">
             {volatility === null ? '—' : formatPercent(volatility, locale)}
           </strong>
@@ -275,7 +276,7 @@ export function PortfolioBuilder({
             <p className="field-error">{t('Volatility is above the target.')}</p>
           ) : null}
         </Card>
-        <Card title={t('Required annual return')}>
+        <Card title={pct(t('Required annual return'))}>
           <strong className="tool-metric-value num">
             {required.requiredAnnualReturn === null
               ? '—'

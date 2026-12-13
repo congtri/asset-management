@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
-import { parseMoneyInput, parseSignedNumberInput } from '../../domain/money'
+import { formatNumber, parseMoneyInput, parseSignedNumberInput } from '../../domain/money'
 
 function displayPercent(value: number | null): string {
   if (value === null) return ''
   return String(Number((value * 100).toFixed(4)))
+}
+
+function displayMoneyInput(amount: number): string {
+  return amount === 0 ? '' : formatNumber(amount, 'vi')
 }
 
 export function PercentInput({
@@ -28,24 +32,29 @@ export function PercentInput({
   }, [value])
 
   return (
-    <input
-      id={id}
-      className="input num"
-      inputMode="decimal"
-      value={text}
-      placeholder={placeholder}
-      aria-label={ariaLabel}
-      onChange={(event) => {
-        const next = event.target.value
-        setText(next)
-        if (!next.trim()) {
-          onChange(allowEmpty ? null : 0)
-          return
-        }
-        const parsed = parseSignedNumberInput(next)
-        if (parsed !== null) onChange(parsed / 100)
-      }}
-    />
+    <span className="tool-number">
+      <input
+        id={id}
+        className="input num"
+        inputMode="decimal"
+        value={text}
+        placeholder={placeholder}
+        aria-label={ariaLabel ? `${ariaLabel} (%)` : undefined}
+        onChange={(event) => {
+          const next = event.target.value
+          setText(next)
+          if (!next.trim()) {
+            onChange(allowEmpty ? null : 0)
+            return
+          }
+          const parsed = parseSignedNumberInput(next)
+          if (parsed !== null) onChange(parsed / 100)
+        }}
+      />
+      <span className="tool-suffix" aria-hidden="true">
+        %
+      </span>
+    </span>
   )
 }
 
@@ -60,11 +69,12 @@ export function MoneyInput({
   onChange: (value: number) => void
   ariaLabel?: string
 }) {
-  const [text, setText] = useState(() => (value === 0 ? '' : String(Math.round(value))))
+  const [text, setText] = useState(() => displayMoneyInput(value))
+  const [focused, setFocused] = useState(false)
 
   useEffect(() => {
-    setText(value === 0 ? '' : String(Math.round(value)))
-  }, [value])
+    if (!focused) setText(displayMoneyInput(value))
+  }, [value, focused])
 
   return (
     <input
@@ -73,6 +83,11 @@ export function MoneyInput({
       inputMode="numeric"
       value={text}
       aria-label={ariaLabel}
+      onFocus={() => setFocused(true)}
+      onBlur={() => {
+        setFocused(false)
+        setText(displayMoneyInput(value))
+      }}
       onChange={(event) => {
         const next = event.target.value
         setText(next)

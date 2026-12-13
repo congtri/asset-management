@@ -17,6 +17,7 @@ export function ActionPlanPanel({
   scenario: PortfolioScenario
 }) {
   const { t, locale } = useI18n()
+  const pct = (label: string) => `${label} (%)`
   const [mode, setMode] = useState<RebalanceMode>('immediate')
   const [months, setMonths] = useState(12)
 
@@ -76,9 +77,9 @@ export function ActionPlanPanel({
               <tr>
                 <th>{t('Group')}</th>
                 <th className="right">{t('Current value')}</th>
-                <th className="right">{t('Current weight')}</th>
+                <th className="right">{pct(t('Current weight'))}</th>
                 <th className="right">{t('Target value')}</th>
-                <th className="right">{t('Target weight')}</th>
+                <th className="right">{pct(t('Target weight'))}</th>
                 <th className="right">{t('Adjustment')}</th>
                 <th>{t('Action')}</th>
               </tr>

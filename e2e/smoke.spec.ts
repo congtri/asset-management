@@ -305,7 +305,7 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
 
   await page.getByRole('link', { name: 'Overview' }).click()
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
-  await expect(page.getByText(/150,000,000/).first()).toBeVisible()
+  await expect(page.getByText(/150.000.000/).first()).toBeVisible()
 
   const balanceSheet = page.locator('.balance-sheet')
   const balanceGroups = balanceSheet.locator('.balance-group')
@@ -345,7 +345,7 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
     .toBe('solid')
 
   await page.reload()
-  await expect(page.getByText(/150,000,000/).first()).toBeVisible()
+  await expect(page.getByText(/150.000.000/).first()).toBeVisible()
 
   const captureSnapshot = async (date?: string) => {
     await page.getByRole('button', { name: 'Capture by date' }).click()
@@ -442,18 +442,18 @@ test('shows investment price details per unit and spaces the data retention note
   const stockDetails = stockRow.locator('.asset-price-details')
   await expect(stockDetails).toBeVisible()
   await expect(stockDetails).toContainText('Buy price / share')
-  await expect(stockDetails).toContainText('4,000,000')
+  await expect(stockDetails).toContainText('4.000.000')
   await expect(stockDetails).toContainText('Market price / share')
-  await expect(stockDetails).toContainText('5,000,000')
+  await expect(stockDetails).toContainText('5.000.000')
 
   const goldRow = page.locator('.asset-row').filter({ hasText: 'Test gold' })
   await goldRow.getByRole('button', { name: 'Show price details for Test gold' }).click()
   const goldDetails = goldRow.locator('.asset-price-details')
   await expect(goldDetails).toBeVisible()
   await expect(goldDetails).toContainText('Buy price / chỉ')
-  await expect(goldDetails).toContainText('10,000,000')
+  await expect(goldDetails).toContainText('10.000.000')
   await expect(goldDetails).toContainText('Market price / chỉ')
-  await expect(goldDetails).toContainText('12,000,000')
+  await expect(goldDetails).toContainText('12.000.000')
 
   await page.getByRole('link', { name: 'Settings', exact: true }).first().click()
   const retentionNote = page.locator('.data-retention-note')
@@ -737,7 +737,7 @@ test('opens the pre-earnings simulator from Tools', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Tools' })).toBeVisible()
   await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
   await expect(page.getByRole('heading', { name: 'Pre-earnings simulator' })).toBeVisible()
-  await expect(page.getByText(/3,000 shares/).first()).toBeVisible()
+  await expect(page.getByText(/3.000 shares/).first()).toBeVisible()
   const expectedTrimPrice = page.getByLabel('Expected trim price')
   await expect(expectedTrimPrice).toBeVisible()
   const fieldCardTitle = await expectedTrimPrice.evaluate(
@@ -1136,13 +1136,13 @@ test('shows live gold prices in the selected unit and keeps mobile navigation co
   await page.getByRole('link', { name: /Gold prices/ }).click()
   await expect(page.getByRole('heading', { name: 'Gold prices' })).toBeVisible()
   await expect(page.locator('.gold-price-row')).toHaveCount(2)
-  await expect(page.locator('.gold-price-row').first()).toContainText('129,500,000')
+  await expect(page.locator('.gold-price-row').first()).toContainText('129.500.000')
   await expect(page.locator('.tabbar .tab')).toHaveCount(5)
   await expect(page.locator('.mobile-settings')).toHaveAttribute('href', '#/settings')
 
   await page.getByRole('button', { name: 'chỉ' }).click()
-  await expect(page.locator('.gold-price-row').first()).toContainText('12,950,000')
-  await expect(page.locator('.gold-price-row').first()).toContainText('13,600,000')
+  await expect(page.locator('.gold-price-row').first()).toContainText('12.950.000')
+  await expect(page.locator('.gold-price-row').first()).toContainText('13.600.000')
 })
 
 test('confirms trade cash settlement and reverses it when undoing the latest fill', async ({
@@ -1170,8 +1170,8 @@ test('confirms trade cash settlement and reverses it when undoing the latest fil
 
   let dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Total cost (including fees and taxes)')
-  await expect(dialog).toContainText('1,001,500')
-  await expect(dialog.getByText('3,998,500')).toBeVisible()
+  await expect(dialog).toContainText('1.001.500')
+  await expect(dialog.getByText('3.998.500')).toBeVisible()
   await dialog.getByRole('button', { name: 'Confirm and save' }).click()
   await expect(page.getByText('Trade fill saved and assets updated.')).toBeVisible()
 
@@ -1182,7 +1182,7 @@ test('confirms trade cash settlement and reverses it when undoing the latest fil
 
   dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Net proceeds (after fees and taxes)')
-  await expect(dialog).toContainText('1,097,250')
+  await expect(dialog).toContainText('1.097.250')
   await expect(dialog.locator('.trade-cash-toggle input')).toBeChecked()
   await dialog.getByRole('button', { name: 'Confirm and save' }).click()
 
@@ -1194,7 +1194,7 @@ test('confirms trade cash settlement and reverses it when undoing the latest fil
   await page.getByRole('link', { name: 'Assets', exact: true }).click()
   await expect(
     page.locator('.asset-row').filter({ hasText: 'Bank account' }),
-  ).toContainText('3,998,500')
+  ).toContainText('3.998.500')
   await expect(
     page.locator('.asset-row').filter({ hasText: 'Tiền bán cổ phiếu' }),
   ).toContainText('0')

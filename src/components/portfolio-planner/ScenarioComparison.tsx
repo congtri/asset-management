@@ -43,6 +43,7 @@ export function ScenarioComparison({
   activeScenarioId?: string
 }) {
   const { t, locale } = useI18n()
+  const pct = (label: string) => `${label} (%)`
   const ordered = useMemo(
     () => [...scenarios].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     [scenarios],
@@ -138,7 +139,7 @@ export function ScenarioComparison({
       right: right?.goalStatus ?? '—',
     },
     {
-      label: t('Required annual return'),
+      label: pct(t('Required annual return')),
       left: left?.required === null || left?.required === undefined ? '—' : formatPercent(left.required, locale),
       right:
         right?.required === null || right?.required === undefined
@@ -146,7 +147,7 @@ export function ScenarioComparison({
           : formatPercent(right.required, locale),
     },
     {
-      label: t('Expected annual return'),
+      label: pct(t('Expected annual return')),
       left: left?.expected === null || left?.expected === undefined ? '—' : formatPercent(left.expected, locale),
       right:
         right?.expected === null || right?.expected === undefined
@@ -154,7 +155,7 @@ export function ScenarioComparison({
           : formatPercent(right.expected, locale),
     },
     {
-      label: t('Portfolio volatility'),
+      label: pct(t('Portfolio volatility')),
       left: left?.volatility === null || left?.volatility === undefined ? '—' : formatPercent(left.volatility, locale),
       right:
         right?.volatility === null || right?.volatility === undefined
@@ -162,7 +163,7 @@ export function ScenarioComparison({
           : formatPercent(right.volatility, locale),
     },
     {
-      label: t('Liquid target allocation'),
+      label: pct(t('Liquid target allocation')),
       left: left ? formatPercent(left.liquidWeight, locale) : '—',
       right: right ? formatPercent(right.liquidWeight, locale) : '—',
     },
@@ -234,7 +235,7 @@ export function ScenarioComparison({
             </select>
           </Field>
           <Field
-            label={t('Stocks shock for comparison')}
+            label={pct(t('Stocks shock for comparison'))}
             htmlFor="planner-compare-shock"
             hint={t('Applied to both scenarios using their own baselines.')}
           >

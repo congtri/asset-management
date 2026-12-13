@@ -736,8 +736,8 @@ export function PreEarningsExtras({
                 {planRows.map((row) => (
                   <tr key={row.key} className={row.selected ? 'hl' : undefined}>
                     <td>{row.name}</td>
-                    <td>{row.sold.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}</td>
-                    <td>{row.result.buyQty.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}</td>
+                    <td>{formatNumber(row.sold, locale)}</td>
+                    <td>{formatNumber(row.result.buyQty, locale)}</td>
                     <td><span className={`tool-delta ${row.result.vsNo > 0 ? 'is-up' : row.result.vsNo < 0 ? 'is-down' : ''}`}>{signedDelta(row.result.vsNo, locale)}</span></td>
                     <td><span className={`tool-delta ${row.result.vsCov > 0 ? 'is-up' : row.result.vsCov < 0 ? 'is-down' : ''}`}>{signedDelta(row.result.vsCov, locale)}</span></td>
                     <td>{row.expected === null ? '—' : signedDelta(row.expected, locale)}</td>
@@ -856,7 +856,7 @@ export function PreEarningsExtras({
                       <tr key={holding.id}>
                         <td>{holding.ticker || '—'}</td>
                         <td>{formatMoney(holding.shares * holding.price, locale)}</td>
-                        <td>{sold.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}</td>
+                        <td>{formatNumber(sold, locale)}</td>
                         <td>{move > 0 ? '+' : ''}{(move * 100).toFixed(1)}%</td>
                         {[outcome.dHold, outcome.dNo, outcome.dCov, outcome.vsNo, outcome.vsCov].map((value, index) => (
                           <td key={index}><span className={`tool-delta ${value > 0 ? 'is-up' : value < 0 ? 'is-down' : ''}`}>{signedDelta(value, locale)}</span></td>
@@ -964,7 +964,7 @@ export function PreEarningsExtras({
                 {journal.map((entry) => (
                   <tr key={entry.id}>
                     <td>{entry.date}</td><td>{entry.ticker}</td>
-                    <td>{entry.sold.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} / {entry.coverQty.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}</td>
+                    <td>{formatNumber(entry.sold, locale)} / {formatNumber(entry.coverQty, locale)}</td>
                     <td>{formatMoney(entry.sellPrice, locale)}</td>
                     <td>{formatMoney(entry.postPrice, locale)} ({entry.movePct > 0 ? '+' : ''}{entry.movePct.toFixed(1)}%)</td>
                     <td>{entry.coverQty > 0 ? formatMoney(entry.coverPrice, locale) : '—'}</td>

@@ -2,6 +2,12 @@ import type { Locale } from './types'
 
 const INTL_LOCALE: Record<Locale, string> = { en: 'en-US', vi: 'vi-VN' }
 
+/**
+ * Asset values are always grouped with dots and read with a comma decimal,
+ * regardless of the interface language: 1.000.000 or 10.000,32.
+ */
+const GROUPED_LOCALE = 'vi-VN'
+
 export function roundVnd(value: number): number {
   if (!Number.isFinite(value)) return 0
   return Math.round(value)
@@ -22,19 +28,26 @@ export function formatMoney(
   const { compact = false, signed = false, currency = true } = options
   const rounded = roundVnd(value)
   const safe = rounded === 0 ? 0 : rounded
-  const formatted = new Intl.NumberFormat(INTL_LOCALE[locale], {
-    style: currency ? 'currency' : 'decimal',
-    currency: 'VND',
-    maximumFractionDigits: compact ? 1 : 0,
-    notation: compact ? 'compact' : 'standard',
-    compactDisplay: 'short',
-    signDisplay: signed ? 'exceptZero' : 'auto',
-  }).format(safe)
+  const formatted = new Intl.NumberFormat(
+    compact ? INTL_LOCALE[locale] : GROUPED_LOCALE,
+    {
+      style: currency ? 'currency' : 'decimal',
+      currency: 'VND',
+      maximumFractionDigits: compact ? 1 : 0,
+      notation: compact ? 'compact' : 'standard',
+      compactDisplay: 'short',
+      signDisplay: signed ? 'exceptZero' : 'auto',
+    },
+  ).format(safe)
   return formatted
 }
 
-export function formatNumber(value: number, locale: Locale, fractionDigits = 0): string {
-  return new Intl.NumberFormat(INTL_LOCALE[locale], {
+export function formatNumber(
+  value: number,
+  _locale: Locale,
+  fractionDigits = 0,
+): string {
+  return new Intl.NumberFormat(GROUPED_LOCALE, {
     maximumFractionDigits: fractionDigits,
     minimumFractionDigits: 0,
   }).format(value)

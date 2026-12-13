@@ -42,6 +42,7 @@ export function SimulationDashboard({
   scenario: PortfolioScenario
 }) {
   const { t, locale } = useI18n()
+  const pct = (label: string) => `${label} (%)`
   const [shocks, setShocks] = useState<Partial<Record<AssetGroup, number>>>({})
 
   const calculation = useMemo(
@@ -183,7 +184,7 @@ export function SimulationDashboard({
             <dd className="num">{formatDate(plan.objective.targetDate, locale)}</dd>
           </div>
           <div>
-            <dt>{t('Required annual return')}</dt>
+            <dt>{pct(t('Required annual return'))}</dt>
             <dd className="num">
               {required.requiredAnnualReturn === null
                 ? '—'
@@ -191,11 +192,11 @@ export function SimulationDashboard({
             </dd>
           </div>
           <div>
-            <dt>{t('Expected annual return')}</dt>
+            <dt>{pct(t('Expected annual return'))}</dt>
             <dd className="num">{expected === null ? '—' : formatPercent(expected, locale)}</dd>
           </div>
           <div>
-            <dt>{t('Portfolio volatility')}</dt>
+            <dt>{pct(t('Portfolio volatility'))}</dt>
             <dd className="num">
               {result.annualVolatility === null
                 ? '—'
@@ -291,7 +292,7 @@ export function SimulationDashboard({
               <tr>
                 <th>{t('Group')}</th>
                 <th className="right">{t('Baseline value')}</th>
-                <th>{t('Shock')}</th>
+                <th>{pct(t('Shock'))}</th>
                 <th className="right">{t('Stressed value')}</th>
                 <th className="right">{t('Impact')}</th>
               </tr>

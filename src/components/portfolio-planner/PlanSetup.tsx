@@ -51,6 +51,7 @@ export function PlanSetup({
   onRefreshBaseline: () => void
 }) {
   const { t, locale } = useI18n()
+  const pct = (label: string) => `${label} (%)`
   const [name, setName] = useState(plan.name)
   const [description, setDescription] = useState(plan.description ?? '')
   const [objective, setObjective] = useState<PlanningObjective>(plan.objective)
@@ -189,7 +190,7 @@ export function PlanSetup({
             />
           </Field>
           <Field
-            label={t('Inflation rate')}
+            label={pct(t('Inflation rate'))}
             htmlFor="planner-inflation"
             hint={t('Effective annual rate used when the target is real.')}
           >
@@ -211,7 +212,7 @@ export function PlanSetup({
             />
           </Field>
           <Field
-            label={t('Contribution growth rate')}
+            label={pct(t('Contribution growth rate'))}
             htmlFor="planner-contribution-growth"
             hint={t('Effective annual growth of the contribution.')}
           >
@@ -258,7 +259,7 @@ export function PlanSetup({
               onChange={(value) => setRiskProfile(riskPreset(value))}
             />
           </Field>
-          <Field label={t('Target annual volatility')} htmlFor="planner-volatility">
+          <Field label={pct(t('Target annual volatility'))} htmlFor="planner-volatility">
             <PercentInput
               id="planner-volatility"
               value={riskProfile.targetAnnualVolatility}
@@ -267,7 +268,7 @@ export function PlanSetup({
               }
             />
           </Field>
-          <Field label={t('Maximum drawdown tolerance')} htmlFor="planner-drawdown">
+          <Field label={pct(t('Maximum drawdown tolerance'))} htmlFor="planner-drawdown">
             <PercentInput
               id="planner-drawdown"
               value={riskProfile.maximumDrawdownTolerance}
@@ -276,7 +277,7 @@ export function PlanSetup({
               }
             />
           </Field>
-          <Field label={t('Minimum liquid allocation')} htmlFor="planner-min-liquid">
+          <Field label={pct(t('Minimum liquid allocation'))} htmlFor="planner-min-liquid">
             <PercentInput
               id="planner-min-liquid"
               value={riskProfile.minimumLiquidAllocation}
@@ -286,7 +287,7 @@ export function PlanSetup({
             />
           </Field>
           <Field
-            label={t('Maximum illiquid allocation')}
+            label={pct(t('Maximum illiquid allocation'))}
             htmlFor="planner-max-illiquid"
             hint={t('Leave blank for no limit.')}
           >
@@ -429,10 +430,10 @@ export function PlanSetup({
               <tr>
                 <th>{t('Group')}</th>
                 <th>{t('Enabled')}</th>
-                <th>{t('Expected return')}</th>
-                <th>{t('Volatility')}</th>
-                <th>{t('Min weight')}</th>
-                <th>{t('Max weight')}</th>
+                <th>{pct(t('Expected return'))}</th>
+                <th>{pct(t('Volatility'))}</th>
+                <th>{pct(t('Min weight'))}</th>
+                <th>{pct(t('Max weight'))}</th>
                 <th>{t('Liquidity')}</th>
               </tr>
             </thead>
@@ -536,9 +537,9 @@ export function PlanSetup({
             <thead>
               <tr>
                 <th>{t('Group')}</th>
-                <th>{t('Bull')}</th>
-                <th>{t('Base')}</th>
-                <th>{t('Bear')}</th>
+                <th>{pct(t('Bull'))}</th>
+                <th>{pct(t('Base'))}</th>
+                <th>{pct(t('Bear'))}</th>
               </tr>
             </thead>
             <tbody>
@@ -601,7 +602,7 @@ export function PlanSetup({
             {correlationPairs.map(([a, b]) => (
               <Field
                 key={pairKey(a, b)}
-                label={`${groupLabel(t, a)} · ${groupLabel(t, b)}`}
+                label={pct(`${groupLabel(t, a)} · ${groupLabel(t, b)}`)}
                 htmlFor={`corr-${pairKey(a, b)}`}
               >
                 <PercentInput

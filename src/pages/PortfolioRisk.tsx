@@ -120,7 +120,7 @@ export function PortfolioRiskPage() {
           <Field
             label={
               <span className="tool-range-label">
-                {t('Stock price change')}
+                {t('Stock price change')} (%)
                 <b className={priceChangePercent < 0 ? 'is-negative' : undefined}>
                   {displayedPriceChange}
                 </b>

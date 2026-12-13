@@ -837,7 +837,7 @@ export function PreEarningsPage() {
                 disabled={inputs.mode === 'weight'}
               />
               <p className="tool-note">
-                {tx(locale, 'Bán', 'Sell')} {model.sold.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} {tx(locale, 'cp', 'shares')} ({plainPercent(model.sEff * 100, locale)}), {tx(locale, 'mua lại', 'buy back')} {model.buyQty.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} {tx(locale, 'cp', 'shares')}.
+                {tx(locale, 'Bán', 'Sell')} {formatNumber(model.sold, locale)} {tx(locale, 'cp', 'shares')} ({plainPercent(model.sEff * 100, locale)}), {tx(locale, 'mua lại', 'buy back')} {formatNumber(model.buyQty, locale)} {tx(locale, 'cp', 'shares')}.
                 {model.wNote === 'weight-unavailable'
                   ? ` ${tx(locale, 'Chưa đủ tổng danh mục nên tạm dùng tỷ lệ bán.', 'Portfolio value is missing or too small, so the sell percentage is used.')}`
                   : ''}
@@ -1008,18 +1008,18 @@ export function PreEarningsPage() {
               />
               <Tile
                 label={tx(locale, 'Đã bán', 'Sold')}
-                value={`${model.sold.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} ${tx(locale, 'cp', 'shares')}`}
+                value={`${formatNumber(model.sold, locale)} ${tx(locale, 'cp', 'shares')}`}
                 sub={`${tx(locale, 'Giá bán', 'Sell price')} ${formatMoney(model.Ps, locale)} · ${tx(locale, 'thu ròng', 'net proceeds')} ${formatMoney(model.proceeds, locale)}`}
               />
               <Tile
                 label={tx(locale, 'Cover', 'Covered')}
-                value={`${model.buyQty.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} ${tx(locale, 'cp', 'shares')}`}
+                value={`${formatNumber(model.buyQty, locale)} ${tx(locale, 'cp', 'shares')}`}
                 sub={`${tx(locale, 'Giá', 'Price')} ${formatMoney(model.Pc, locale)} · ${tx(locale, 'chi', 'cost')} ${formatMoney(model.buyCost, locale)}`}
               />
               <Tile
                 label={tx(locale, 'Tiền mặt còn lại', 'Cash left')}
                 value={formatMoney(model.cash, locale)}
-                sub={`${tx(locale, 'Cổ phiếu sau cover', 'Shares after cover')}: ${model.finalQty.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}`}
+                sub={`${tx(locale, 'Cổ phiếu sau cover', 'Shares after cover')}: ${formatNumber(model.finalQty, locale)}`}
                 tone={model.cash > 0 ? 'good' : model.cash < 0 ? 'bad' : undefined}
               />
               <Tile
@@ -1111,7 +1111,7 @@ export function PreEarningsPage() {
                 <p className="tool-note">
                   {tx(locale, 'Cần hạ tối thiểu', 'Trim at least')}{' '}
                   <b>{plainPercent(suggestion.requiredPct ?? 0, locale)}</b>{' '}
-                  (~{(suggestion.requiredShares ?? 0).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}{' '}
+                  (~{formatNumber(suggestion.requiredShares ?? 0, locale)}{' '}
                   {tx(locale, 'cp', 'shares')}).{' '}
                   {tx(locale, 'Giữ nguyên sẽ lỗ khoảng', 'Holding would lose about')}{' '}
                   <span className="tool-delta is-down">
@@ -1316,7 +1316,7 @@ export function PreEarningsPage() {
               <div className="tool-suggest">
                 <p>
                   {tx(locale, 'Mức hạ gợi ý theo mean-variance (ngại rủi ro =', 'Mean-variance suggestion (risk aversion =')} {inputs.lambda.toString().replace('.', ',')}):{' '}
-                  <b>{mv.pct}%</b> {tx(locale, 'vị thế', 'of the position')} (~{mv.sold.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} {tx(locale, 'cp', 'shares')}).{' '}
+                  <b>{mv.pct}%</b> {tx(locale, 'vị thế', 'of the position')} (~{formatNumber(mv.sold, locale)} {tx(locale, 'cp', 'shares')}).{' '}
                   {tx(locale, 'Đây là điểm cân bằng theo niềm tin bạn nhập, không phải khuyến nghị.', 'This balances your inputs; it is not a recommendation.')}
                 </p>
                 <Button variant="soft" size="sm" onClick={applyMv}>
@@ -1357,7 +1357,7 @@ export function PreEarningsPage() {
                   {heat.rows.map((row, rowIndex) => (
                     <tr key={row.sellPct}>
                       <td className={rowIndex === heatSelectedRow ? 'rowsel' : undefined}>
-                        {row.sellPct}% ({row.sold.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} {tx(locale, 'cp', 'shares')})
+                        {row.sellPct}% ({formatNumber(row.sold, locale)} {tx(locale, 'cp', 'shares')})
                       </td>
                       {row.values.map((value, colIndex) => (
                         <td
@@ -1398,7 +1398,7 @@ export function PreEarningsPage() {
               />
               <Tile
                 label={tx(locale, 'Cover bị khóa T+', 'Cover locked by T+')}
-                value={`${model.buyQty.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} ${tx(locale, 'cp', 'shares')}`}
+                value={`${formatNumber(model.buyQty, locale)} ${tx(locale, 'cp', 'shares')}`}
                 sub={model.buyQty > 0 ? `${formatMoney(model.buyQty * model.Pc, locale)} ${tx(locale, 'trong', 'for')} ${config.tPlus} ${tx(locale, 'phiên', 'sessions')}` : tx(locale, 'Chưa cover', 'No cover')}
               />
               <Tile
@@ -1462,7 +1462,7 @@ export function PreEarningsPage() {
                       <td><Delta value={row.dNo} locale={locale} /></td>
                       <td><Delta value={row.dCov} locale={locale} /></td>
                       <td><Delta value={row.vs} locale={locale} /></td>
-                      <td>{row.unfilled.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')} {tx(locale, 'cp', 'shares')}</td>
+                      <td>{formatNumber(row.unfilled, locale)} {tx(locale, 'cp', 'shares')}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1491,9 +1491,9 @@ export function PreEarningsPage() {
                 <tbody>
                   <tr>
                     <td>{tx(locale, 'Số cổ phiếu', 'Shares')}</td>
-                    <td>{config.N.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}</td>
-                    <td>{model.remain.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}</td>
-                    <td>{model.finalQty.toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US')}</td>
+                    <td>{formatNumber(config.N, locale)}</td>
+                    <td>{formatNumber(model.remain, locale)}</td>
+                    <td>{formatNumber(model.finalQty, locale)}</td>
                     <td>—</td>
                   </tr>
                   <tr>
