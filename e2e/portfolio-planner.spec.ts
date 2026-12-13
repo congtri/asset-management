@@ -33,7 +33,7 @@ async function seedAssets(page: import('@playwright/test').Page) {
     const assets = transaction.objectStore('assets')
     assets.put({
       id: 'cash-1',
-      name: 'Cash',
+      name: 'Tiền mặt',
       group: 'cash',
       value: 100_000_000,
       archived: false,
@@ -42,7 +42,7 @@ async function seedAssets(page: import('@playwright/test').Page) {
     })
     assets.put({
       id: 'stocks-1',
-      name: 'Stocks',
+      name: 'Cổ phiếu',
       group: 'stocks',
       value: 50_000_000,
       symbol: 'FPT',
@@ -97,33 +97,33 @@ async function readAssetValue(page: import('@playwright/test').Page, id: string)
 
 test('creates a plan, saves a manual scenario and projects it', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
   await seedAssets(page)
   await page.reload()
 
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Portfolio planner/ }).click()
-  await expect(page.getByRole('heading', { name: 'Portfolio planner' })).toBeVisible()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Kế hoạch danh mục/ }).click()
+  await expect(page.getByRole('heading', { name: 'Kế hoạch danh mục', exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: 'New plan' }).click()
+  await page.getByRole('button', { name: 'Kế hoạch mới' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Plan name').fill('Retirement')
-  await dialog.getByLabel('Target net worth').fill('2000000000')
-  await dialog.getByLabel('Target date').fill('2036-01-01')
-  await dialog.getByLabel('Monthly contribution').fill('10000000')
+  await dialog.getByLabel('Tên kế hoạch').fill('Retirement')
+  await dialog.getByLabel('Tài sản ròng mục tiêu').fill('2000000000')
+  await dialog.getByLabel('Ngày mục tiêu').fill('2036-01-01')
+  await dialog.getByLabel('Khoản góp hằng tháng').fill('10000000')
   await expect(
-    dialog.getByText('Balanced growth with Vietnamese equities, gold and deposits.'),
+    dialog.getByText('Tăng trưởng cân bằng với cổ phiếu Việt Nam, vàng và tiền gửi.'),
   ).toBeVisible()
-  await expect(dialog.getByText('Possible risks')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Create plan' }).click()
+  await expect(dialog.getByText('Rủi ro có thể xảy ra')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Tạo kế hoạch' }).click()
 
   await expect(page.getByText('Retirement')).toBeVisible()
   await expect(page.getByText('Apartment')).toBeVisible()
-  await expect(page.getByText('Suggested package', { exact: true })).toBeVisible()
+  await expect(page.getByText('Gói gợi ý', { exact: true })).toBeVisible()
 
   const baselineCard = page
     .locator('.planner-action-card')
-    .filter({ hasText: 'Baseline asset classification' })
+    .filter({ hasText: 'Phân loại tài sản tại mốc cơ sở' })
   await expect(baselineCard.locator('.card-head')).toHaveCSS('flex-wrap', 'wrap')
   const headWidth = await baselineCard
     .locator('.card-head')
@@ -133,64 +133,87 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
     .evaluate((element) => element.getBoundingClientRect().width)
   expect(Math.abs(headWidth - actionsWidth)).toBeLessThan(2)
 
-  await page.getByLabel('Expected return for Cash').fill('3')
-  await page.getByLabel('Volatility for Cash').fill('2')
-  await page.getByLabel('Expected return for Stocks').fill('10')
-  await page.getByLabel('Volatility for Stocks').fill('20')
+  await page.getByLabel('Lợi nhuận kỳ vọng cho Tiền mặt').fill('3')
+  await page.getByLabel('Độ biến động cho Tiền mặt').fill('2')
+  await page.getByLabel('Lợi nhuận kỳ vọng cho Cổ phiếu').fill('10')
+  await page.getByLabel('Độ biến động cho Cổ phiếu').fill('20')
 
   for (const [market, cash, stocks] of [
-    ['Bull', '8', '15'],
-    ['Base', '5', '8'],
-    ['Bear', '2', '-10'],
+    ['Tăng', '8', '15'],
+    ['Cơ sở', '5', '8'],
+    ['Giảm', '2', '-10'],
   ] as const) {
-    await page.getByLabel(`${market} return for Cash`).fill(cash)
-    await page.getByLabel(`${market} return for Stocks`).fill(stocks)
+    await page.getByLabel(`Lợi nhuận ${market} cho Tiền mặt`).fill(cash)
+    await page.getByLabel(`Lợi nhuận ${market} cho Cổ phiếu`).fill(stocks)
   }
 
-  await page.getByRole('button', { name: 'Apply illustrative preset' }).click()
-  await page.getByRole('button', { name: 'Save setup inputs' }).click()
+  await page.getByRole('button', { name: 'Áp dụng bộ tham số minh họa' }).click()
+  await page.getByRole('button', { name: 'Lưu thông số thiết lập' }).click()
   await page.waitForTimeout(400)
-  await page.getByRole('button', { name: 'View results' }).click()
+  await page.getByRole('button', { name: 'Xem kết quả' }).click()
   await expect(
-    page.getByText('Bull, Base and Bear projection', { exact: true }),
+    page.getByText('Dự phóng Tăng, Cơ sở và Giảm', { exact: true }),
   ).toBeVisible()
   await expect(page.locator('.planner-series')).toHaveCount(3)
-  await expect(page.getByText('Plan explanation', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Back to plan' }).click()
-  await expect(page.getByRole('heading', { name: 'Portfolio planner' })).toBeVisible()
+  await expect(page.getByText('Giải thích kế hoạch', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Quay lại kế hoạch' }).click()
+  await expect(page.getByRole('heading', { name: 'Kế hoạch danh mục', exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Allocation', exact: true }).click()
-  for (const group of ['Savings', 'Gold', 'Other']) {
-    await page.getByLabel(`Target weight for ${group}`).fill('0')
+  await page.getByRole('button', { name: 'Phân bổ', exact: true }).click()
+  for (const group of ['Tiết kiệm', 'Vàng', 'Khác']) {
+    await page.getByLabel(`Tỷ trọng mục tiêu cho ${group}`).fill('0')
   }
-  await page.getByLabel('Target weight for Cash').fill('60')
-  await page.getByLabel('Target weight for Stocks').fill('40')
-  await page.getByRole('button', { name: 'Save scenario' }).click()
+  await page.getByLabel('Tỷ trọng mục tiêu cho Tiền mặt').fill('60')
+  await page.getByLabel('Tỷ trọng mục tiêu cho Cổ phiếu').fill('40')
+  await page.getByRole('button', { name: 'Lưu kịch bản' }).click()
   await page.waitForTimeout(400)
 
-  await page.getByRole('button', { name: 'Action plan', exact: true }).click()
-  await expect(page.getByText('Target versus current', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Kế hoạch hành động', exact: true }).click()
+  await expect(page.getByText('Mục tiêu so với hiện tại', { exact: true })).toBeVisible()
   await expect(
     page
       .locator('.card')
-      .filter({ hasText: 'Target versus current' })
+      .filter({ hasText: 'Mục tiêu so với hiện tại' })
       .locator('.card-head'),
   ).toHaveCSS('padding-left', '20px')
   await expect(page.locator('.planner-control-stack')).toHaveCSS('row-gap', '14px')
 
-  await page.getByRole('button', { name: 'Advanced', exact: true }).click()
-  await expect(page.getByText('Probability of reaching the goal')).toBeVisible()
-  await expect(page.getByText('Risk contribution', { exact: true })).toBeVisible()
-  await expect(page.getByText('Stock-level allocation guidance')).toBeVisible()
-  await expect(page.getByText('Historical backtest')).toBeVisible()
+  await page.getByRole('button', { name: 'Nâng cao', exact: true }).click()
+  await expect(page.getByText('Xác suất đạt mục tiêu')).toBeVisible()
+  await expect(page.getByText('Đóng góp rủi ro', { exact: true })).toBeVisible()
+  await expect(page.getByText('Gợi ý phân bổ theo mã cổ phiếu')).toBeVisible()
+  await expect(page.getByText('Backtest lịch sử')).toBeVisible()
+
+  const backtestCard = page.locator('.card').filter({ hasText: 'Backtest lịch sử' })
+  const backtestHead = await backtestCard.locator('.card-head').boundingBox()
+  const addYear = await backtestCard.getByRole('button', { name: 'Thêm năm' }).boundingBox()
+  const saveBacktest = await backtestCard
+    .getByRole('button', { name: 'Lưu dữ liệu backtest' })
+    .boundingBox()
+  expect(backtestHead).not.toBeNull()
+  expect(addYear).not.toBeNull()
+  expect(saveBacktest).not.toBeNull()
+  if (backtestHead && addYear && saveBacktest) {
+    expect(addYear.y).toBeGreaterThanOrEqual(backtestHead.y + backtestHead.height - 1)
+    expect(saveBacktest.y).toBeGreaterThanOrEqual(backtestHead.y + backtestHead.height - 1)
+  }
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   )
   expect(overflow).toBeLessThanOrEqual(1)
 
+  for (const width of [320, 390, 430, 768, 900]) {
+    await page.setViewportSize({ width, height: 900 })
+    const rowOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    expect(rowOverflow).toBeLessThanOrEqual(1)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Portfolio planner' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Kế hoạch danh mục', exact: true })).toBeVisible()
   await expect(page.getByText('Retirement')).toBeVisible()
 
   expect(await readAssetValue(page, 'cash-1')).toBe(100_000_000)
@@ -205,17 +228,17 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
 test('keeps the new plan dialog inside a 320px viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Portfolio planner/ }).click()
-  await page.getByRole('button', { name: 'New plan' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Kế hoạch danh mục/ }).click()
+  await page.getByRole('button', { name: 'Kế hoạch mới' }).click()
 
   const overflow = await page
     .locator('.modal-body')
     .evaluate((element) => element.scrollWidth - element.clientWidth)
   expect(overflow).toBeLessThanOrEqual(1)
 
-  const date = await page.getByLabel('Target date').boundingBox()
+  const date = await page.getByLabel('Ngày mục tiêu').boundingBox()
   const body = await page.locator('.modal-body').boundingBox()
   expect(date).not.toBeNull()
   expect(body).not.toBeNull()
@@ -226,30 +249,30 @@ test('keeps the new plan dialog inside a 320px viewport', async ({ page }) => {
 
 test('reports missing assumptions instead of inventing an allocation', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Portfolio planner/ }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Kế hoạch danh mục/ }).click()
 
-  await page.getByRole('button', { name: 'New plan' }).click()
+  await page.getByRole('button', { name: 'Kế hoạch mới' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Plan name').fill('No assumptions')
-  await dialog.getByLabel('Target net worth').fill('1000000000')
-  await dialog.getByLabel('Target date').fill('2036-01-01')
-  await dialog.getByRole('button', { name: 'Create plan' }).click()
+  await dialog.getByLabel('Tên kế hoạch').fill('No assumptions')
+  await dialog.getByLabel('Tài sản ròng mục tiêu').fill('1000000000')
+  await dialog.getByLabel('Ngày mục tiêu').fill('2036-01-01')
+  await dialog.getByRole('button', { name: 'Tạo kế hoạch' }).click()
 
-  await page.getByRole('button', { name: 'Allocation', exact: true }).click()
-  await page.getByRole('button', { name: 'Generate allocation' }).click()
+  await page.getByRole('button', { name: 'Phân bổ', exact: true }).click()
+  await page.getByRole('button', { name: 'Tạo phân bổ' }).click()
   await expect(
     page.getByText(
-      'The baseline has no investable holdings yet. Classify a holding as investable first.',
+      'Mốc cơ sở chưa có tài sản nào được đánh dấu có thể đầu tư. Hãy phân loại một tài sản trước.',
     ),
   ).toBeVisible()
 })
 
 test('shows an honest empty state when no plans exist', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Portfolio planner/ }).click()
-  await expect(page.getByText('No portfolio plans yet')).toBeVisible()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Kế hoạch danh mục/ }).click()
+  await expect(page.getByText('Chưa có kế hoạch danh mục')).toBeVisible()
 })

@@ -356,26 +356,25 @@ export function AdvancedAnalytics({
         subtitle={t(
           'Compound your own annual return rows with the target weights. The app does not invent historical data.',
         )}
-        actions={
-          <div className="planner-card-actions">
-            <Button
-              size="sm"
-              variant="soft"
-              onClick={() =>
-                setHistoryRows((current) => [
-                  ...current,
-                  { label: `Year ${current.length + 1}`, returns: {} },
-                ])
-              }
-            >
-              {t('Add year')}
-            </Button>
-            <Button size="sm" loading={busy} onClick={saveHistory}>
-              {t('Save backtest data')}
-            </Button>
-          </div>
-        }
       >
+        <div className="planner-card-actions planner-actions-row">
+          <Button
+            size="sm"
+            variant="soft"
+            onClick={() =>
+              setHistoryRows((current) => [
+                ...current,
+                { label: `Năm ${current.length + 1}`, returns: {} },
+              ])
+            }
+          >
+            {t('Add year')}
+          </Button>
+          <Button size="sm" loading={busy} onClick={saveHistory}>
+            {t('Save backtest data')}
+          </Button>
+        </div>
+
         {historyRows.length === 0 ? (
           <InlineNotice tone="info">
             {t('Add at least one year with a return for every weighted group.')}

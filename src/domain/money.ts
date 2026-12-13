@@ -1,6 +1,6 @@
 import type { Locale } from './types'
 
-const INTL_LOCALE: Record<Locale, string> = { en: 'en-US', vi: 'vi-VN' }
+const INTL_LOCALE: Record<Locale, string> = { vi: 'vi-VN' }
 
 /**
  * Asset values are always grouped with dots and read with a comma decimal,

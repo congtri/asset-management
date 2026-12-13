@@ -78,15 +78,15 @@ breakpoints, navigation, page templates, controls, safe-area behavior, and accep
 - **Toasts** confirm completed actions or report recoverable issues.
 - **Empty states** explain how to create the first record or snapshot.
 - **Charts** pair visual trends with readable values and an adjacent selected-period summary.
-- **Money formatting** is centralized so displays consistently use the selected locale and VND
-  conventions.
+- **Money formatting** is centralized so displays consistently use Vietnamese conventions and VND
+  amounts.
 
 ## Accessibility and localization
 
 The UI uses semantic navigation and buttons, labeled form controls, a skip link, visible
 `:focus-visible` outlines, and accessible names for icon-only actions. Navigation and user-facing
-labels are passed through the i18n provider. English is the default dictionary and Vietnamese
-translations are maintained in `src/i18n/vi.ts`; locale preference persists in `localStorage`.
+labels are passed through the i18n provider. The interface is Vietnamese only: every user-facing
+label is translated in `src/i18n/vi.ts`, and there is no language switch.
 
 The standalone PWA's no-zoom setting is a product choice with an accessibility trade-off. The
 regular browser experience deliberately keeps user zoom available.

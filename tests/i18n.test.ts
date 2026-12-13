@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { translate, localeFromLanguage } from '../src/i18n/translate'
+import { translate } from '../src/i18n/translate'
 import { vi as dictionary } from '../src/i18n/vi'
 
 const sourceRoot = fileURLToPath(new URL('../src', import.meta.url))
@@ -64,52 +64,29 @@ describe('Vietnamese dictionary', () => {
 })
 
 describe('translate', () => {
-  it('returns the key for English', () => {
-    expect(translate('en', 'Assets')).toBe('Assets')
-  })
-
   it('translates to Vietnamese', () => {
-    expect(translate('vi', 'Assets')).toBe('Tài sản')
+    expect(translate('Assets')).toBe('Tài sản')
   })
 
   it('falls back to the key when a translation is missing', () => {
-    expect(translate('vi', 'A key that does not exist')).toBe('A key that does not exist')
+    expect(translate('A key that does not exist')).toBe('A key that does not exist')
   })
 
   it('interpolates named parameters', () => {
-    expect(translate('en', 'Backup saved as {name}', { name: 'x.json' })).toBe(
-      'Backup saved as x.json',
-    )
-  })
-
-  it('interpolates Vietnamese strings', () => {
-    expect(translate('vi', 'Backup saved as {name}', { name: 'x.json' })).toBe(
+    expect(translate('Backup saved as {name}', { name: 'x.json' })).toBe(
       'Đã lưu bản sao lưu: x.json',
     )
   })
 
   it('leaves unknown placeholders untouched', () => {
-    expect(translate('en', 'Hello {name}', {})).toBe('Hello {name}')
+    expect(translate('Hello {name}', {})).toBe('Hello {name}')
   })
 
   it('stringifies numeric parameters', () => {
-    expect(translate('en', 'Updated {count} prices', { count: 3 })).toBe('Updated 3 prices')
+    expect(translate('Updated {count} prices', { count: 3 })).toBe('Đã cập nhật 3 giá')
   })
 
   it('returns the template unchanged without parameters', () => {
-    expect(translate('en', 'Updated {count} prices')).toBe('Updated {count} prices')
-  })
-})
-
-describe('localeFromLanguage', () => {
-  it('detects Vietnamese', () => {
-    expect(localeFromLanguage('vi-VN')).toBe('vi')
-    expect(localeFromLanguage('VI')).toBe('vi')
-  })
-
-  it('defaults to English', () => {
-    expect(localeFromLanguage('en-US')).toBe('en')
-    expect(localeFromLanguage('fr-FR')).toBe('en')
-    expect(localeFromLanguage(undefined)).toBe('en')
+    expect(translate('Updated {count} prices')).toBe('Đã cập nhật {count} giá')
   })
 })

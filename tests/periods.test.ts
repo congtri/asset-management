@@ -66,8 +66,8 @@ describe('period construction', () => {
     })
 
     it('labels date snapshots as dates and keeps quarter labels', () => {
-      expect(snapshotLabel('2026-Q3', 'en')).toBe('Q3 2026')
-      expect(snapshotLabel('2026-11-28', 'en')).toContain('2026')
+      expect(snapshotLabel('2026-Q3', 'vi')).toBe('Quý 3/2026')
+      expect(snapshotLabel('2026-11-28', 'vi')).toContain('2026')
     })
 
     it('advances one calendar day', () => {
@@ -128,8 +128,8 @@ describe('period navigation', () => {
 })
 
 describe('labels and dates', () => {
-  it('labels quarters in English', () => {
-    expect(periodLabel('2026-Q3', 'en')).toBe('Q3 2026')
+  it('labels quarters', () => {
+    expect(periodLabel('2026-Q3', 'vi')).toBe('Quý 3/2026')
   })
 
   it('labels quarters in Vietnamese', () => {
@@ -152,7 +152,7 @@ describe('labels and dates', () => {
   })
 
   it('formats a readable date', () => {
-    expect(formatDate('2026-03-01', 'en')).toContain('2026')
+    expect(formatDate('2026-03-01', 'vi')).toContain('2026')
   })
 
   it('formats a compact numeric date', () => {
@@ -160,6 +160,6 @@ describe('labels and dates', () => {
   })
 
   it('formats a readable date and time', () => {
-    expect(formatDateTime('2026-03-01T10:30:00.000Z', 'en')).toContain('2026')
+    expect(formatDateTime('2026-03-01T10:30:00.000Z', 'vi')).toContain('2026')
   })
 })

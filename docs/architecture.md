@@ -14,7 +14,7 @@ flowchart TB
     Domain["Domain modules<br/>money, net worth, periods, prices, backups"]
     DB["Dexie"]
     IDB[("IndexedDB<br/>assets, liabilities, activities, snapshots,<br/>quotes, trade fills, portfolio planner, settings")]
-    LS[("localStorage<br/>locale and Pre-Earnings tool data")]
+    LS[("localStorage<br/>Pre-Earnings tool data")]
     Files["Browser file APIs<br/>backup folder or downloads"]
     SW["Service worker<br/>pre-cached app shell"]
   end
@@ -87,7 +87,7 @@ flowchart TD
 | `src/domain/` | Typed models and mostly pure calculations/validation for assets, money, periods, net worth, pricing, crypto, and backups |
 | `src/db/` | Dexie schema, settings initialization, and persistence helpers |
 | `src/store/` | React application context for readiness, settings, and lock/key state |
-| `src/i18n/` | English strings, Vietnamese translations, and locale state |
+| `src/i18n/` | Vietnamese dictionary and the translation helper |
 | `src/lib/` | Backup orchestration, file access, downloads, errors, and PDF support |
 | `src/server/` | Hosting-neutral stock-price proxy shared by both providers |
 | `functions/api/` | Cloudflare Pages Function adapter for `/api/stock` |
@@ -148,7 +148,7 @@ erDiagram
 ```
 
 Activities may optionally reference an asset; other relationships are intentionally lightweight and
-are resolved in the client. Pre-Earnings tool data and the selected locale also use `localStorage`.
+are resolved in the client. Pre-Earnings tool data also uses `localStorage`.
 The backup-folder handle is stored in IndexedDB where the browser supports the File System Access
 API.
 

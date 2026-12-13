@@ -37,7 +37,7 @@ import {
   periodLabel,
   snapshotLabel,
 } from '../domain/periods'
-import type { Snapshot } from '../domain/types'
+import type { Locale, Snapshot } from '../domain/types'
 import { useI18n } from '../i18n'
 
 function BridgeRow({
@@ -50,16 +50,17 @@ function BridgeRow({
 }: {
   label: string
   value: number | null
-  locale: 'en' | 'vi'
+  locale: Locale
   tone?: 'pos' | 'neg'
   strong?: boolean
   memo?: boolean
 }) {
+  const { t } = useI18n()
   return (
     <div className={`bridge-row ${strong ? 'is-strong' : ''}`.trim()}>
       <span className="bridge-label">
         {label}
-        {memo && <Badge tone="info">Memo</Badge>}
+        {memo && <Badge tone="info">{t('Memo')}</Badge>}
       </span>
       <span className={`num ${tone ?? ''}`.trim()}>
         {value === null ? '—' : formatMoney(value, locale, { signed: true })}

@@ -209,14 +209,14 @@ screenshot disagree, the rule wins.
    Circular icon controls must remain visually and geometrically circular at every breakpoint.
 5. Respect `prefers-reduced-motion`; animations are decorative and must never delay access to
    content.
-6. Preserve English/Vietnamese text expansion. Avoid fixed-height text containers; allow labels
+6. Preserve Vietnamese text expansion. Avoid fixed-height text containers; allow labels
    and descriptions to wrap.
 
 ## 12. Page-specific requirements
 
 | Page | Mobile requirement |
 | --- | --- |
-| Welcome | Single-column onboarding; language switch at top; primary CTA full width; preview card below |
+| Welcome | Single-column onboarding; brand at top; primary CTA full width; preview card below |
 | Unlock | Centered lock card; password field and unlock action full width; recovery warning stays visible |
 | Overview | Header actions stack; net-worth summary first; metric chips wrap; empty state before balance sheet |
 | Assets | Refresh is secondary; Add asset is primary; Assets/Liabilities segmented control full width |
@@ -241,6 +241,6 @@ Before merging a mobile/PWA change, verify:
 - [ ] All controls have 44 px touch targets and visible focus.
 - [ ] Tables/charts overflow only inside their own container.
 - [ ] Empty/loading/error states preserve layout and explain the next action.
-- [ ] English and Vietnamese labels fit without clipping.
+- [ ] Vietnamese labels fit without clipping.
 - [ ] Light/dark themes and reduced-motion mode are checked.
 - [ ] The change still works in normal browser and standalone PWA modes.

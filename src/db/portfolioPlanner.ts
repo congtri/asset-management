@@ -126,7 +126,7 @@ export async function createPortfolioPlan(
         baselineId: baseline.id,
         objective,
         riskProfile,
-        name: 'Base case',
+        name: 'Cơ sở',
         ...(template ? { assetGroups: template.assumptions.assetGroups } : {}),
       })
       if (template) {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../components/icons'
-import { Badge, Button, Segmented } from '../components/ui'
+import { Badge, Button } from '../components/ui'
 import { formatMoney } from '../domain/money'
 import { GROUP_META, type AssetGroup } from '../domain/types'
 import { useI18n } from '../i18n'
@@ -16,7 +16,7 @@ const PREVIEW: Array<{ group: AssetGroup; share: number }> = [
 ]
 
 export function WelcomePage() {
-  const { t, locale, setLocale } = useI18n()
+  const { t, locale } = useI18n()
   const { saveSettings } = useApp()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
@@ -38,15 +38,6 @@ export function WelcomePage() {
           </span>
           <span className="brand-name">Asset Ledger</span>
         </div>
-        <Segmented
-          value={locale}
-          options={[
-            { value: 'en', label: t('English') },
-            { value: 'vi', label: t('Vietnamese') },
-          ]}
-          onChange={setLocale}
-          ariaLabel={t('Language')}
-        />
       </header>
 
       <main className="welcome-main">

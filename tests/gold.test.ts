@@ -63,7 +63,7 @@ function quote(overrides: Partial<Quote> = {}): Quote {
 describe('gold product mapping', () => {
   it('keeps known API codes', () => {
     expect(goldProductCode('SJL1L10')).toBe('SJL1L10')
-    expect(goldProductName('SJL1L10')).toBe('SJC gold bar')
+    expect(goldProductName('SJL1L10')).toBe('Vàng miếng SJC')
   })
 
   it('resolves common aliases typed by people', () => {
@@ -77,7 +77,6 @@ describe('gold product mapping', () => {
     expect(goldProductLabel('SJL1L10', 'vi')).toBe('Vàng miếng SJC')
     expect(goldProductLabel('SJ9999', 'vi')).toBe('Vàng nhẫn SJC')
     expect(goldProductLabel('DOJINHTV', 'vi')).toBe('Nhẫn DOJI')
-    expect(goldProductLabel('SJL1L10', 'en')).toBe('SJC gold bar')
     expect(goldProductCategory('SJL1L10')).toBe('bar')
     expect(goldProductCategory('SJ9999')).toBe('ring')
   })

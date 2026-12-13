@@ -55,7 +55,7 @@ test('keeps page zoom available in mobile browser and disables it only in standa
 test('reduces the tabbar bottom gap only in standalone mode', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
   const tabbar = page.locator('.tabbar')
 
   await expect(tabbar).toHaveCSS('bottom', '10px')
@@ -95,7 +95,7 @@ test('reduces the tabbar bottom gap by 50% for iOS standalone mode', async ({
     })
   })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
 
   await expect(page.locator('.tabbar')).toHaveCSS('bottom', '3.5px')
 })
@@ -120,7 +120,7 @@ test('keeps the existing gap for narrower iOS standalone devices', async ({
     })
   })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
 
   await expect(page.locator('.tabbar')).toHaveCSS('bottom', '7px')
 })
@@ -128,7 +128,7 @@ test('keeps the existing gap for narrower iOS standalone devices', async ({
 test('removes the gray shadow below the mobile tabbar', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
 
   const boxShadow = await page.locator('.tabbar').evaluate((element) =>
     getComputedStyle(element).boxShadow,
@@ -178,12 +178,12 @@ test('disables the context menu on all elements', async ({ page }) => {
 test('slides the mobile menu indicator to the selected item', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
 
   const indicator = page.locator('.tabbar-indicator')
   const initialX = await indicator.evaluate((element) => element.getBoundingClientRect().x)
-  await page.getByRole('link', { name: 'Assets', exact: true }).click()
-  await expect(page.locator('.tab.is-active')).toContainText('Assets')
+  await page.getByRole('link', { name: 'Tài sản', exact: true }).click()
+  await expect(page.locator('.tab.is-active')).toContainText('Tài sản')
   await expect
     .poll(() => indicator.evaluate((element) => element.getBoundingClientRect().x))
     .toBeGreaterThan(initialX + 20)
@@ -192,7 +192,7 @@ test('slides the mobile menu indicator to the selected item', async ({ page }) =
 test('stacks asset actions in mobile view and uses a row when there is room', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
 
   const overviewActions = page.locator('.page-actions > .btn')
   await expect(overviewActions).toHaveCount(2)
@@ -205,11 +205,11 @@ test('stacks asset actions in mobile view and uses a row when there is room', as
   expect(new Set(overviewButtons.map(({ y }) => y)).size).toBe(1)
   expect(new Set(overviewButtons.map(({ width }) => width)).size).toBe(1)
 
-  await page.getByRole('link', { name: 'Assets', exact: true }).click()
+  await page.getByRole('link', { name: 'Tài sản', exact: true }).click()
 
   const actions = page.locator('.page-actions.assets-page-actions')
-  const refresh = page.getByRole('button', { name: 'Refresh prices' })
-  const add = page.getByRole('button', { name: 'Add asset' }).first()
+  const refresh = page.getByRole('button', { name: 'Cập nhật giá' })
+  const add = page.getByRole('button', { name: 'Thêm tài sản' }).first()
   const refreshBox = await refresh.boundingBox()
   const addBox = await add.boundingBox()
   expect(refreshBox).not.toBeNull()
@@ -231,9 +231,9 @@ test('stacks asset actions in mobile view and uses a row when there is room', as
 
 test('uses a centered +/-300% slider for stock price scenarios', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Portfolio concentration and stress test/ }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Phân tích tỷ trọng và kiểm tra sức chịu đựng danh mục/ }).click()
 
   const slider = page.locator('#portfolio-price-change')
   await expect(slider).toHaveAttribute('type', 'range')
@@ -261,50 +261,50 @@ test('uses a centered +/-300% slider for stock price scenarios', async ({ page }
 test('first run, add assets, and see the balance sheet hierarchy on overview', async ({ page }) => {
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { name: 'Your net worth, in one quiet place.' })).toBeVisible()
-  await page.getByRole('button', { name: 'Add my first asset' }).click()
+  await expect(page.getByRole('heading', { name: 'Quản lý tài sản ròng của bạn, dữ liệu chỉ lưu trên thiết bị của bạn.' })).toBeVisible()
+  await page.getByRole('button', { name: 'Thêm tài sản đầu tiên' }).click()
 
   await expect(page).toHaveURL(/#\/assets$/)
-  await expect(page.getByRole('heading', { name: 'Assets' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tài sản', exact: true })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Add asset' }).first().click()
+  await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await page.getByLabel('Name', { exact: true }).fill('Salary account')
-  await page.getByLabel('Value', { exact: true }).fill('150000000')
-  await page.getByRole('button', { name: 'Save asset' }).click()
+  await page.getByLabel('Tên', { exact: true }).fill('Salary account')
+  await page.getByLabel('Giá trị', { exact: true }).fill('150000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
 
   await expect(page.getByRole('dialog')).toBeHidden()
   await expect(page.getByText('Salary account')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Add asset' }).first().click()
-  await page.getByLabel('Name', { exact: true }).fill('Reserve account')
-  await page.getByLabel('Value', { exact: true }).fill('75000000')
-  await page.getByRole('button', { name: 'Save asset' }).click()
+  await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
+  await page.getByLabel('Tên', { exact: true }).fill('Reserve account')
+  await page.getByLabel('Giá trị', { exact: true }).fill('75000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
 
-  await page.getByRole('button', { name: 'Add asset' }).first().click()
-  await page.getByLabel('Name', { exact: true }).fill('Index fund')
-  await page.getByLabel('Group').selectOption('stocks')
-  await page.getByLabel('Quantity', { exact: true }).fill('10')
-  await page.getByLabel('Current price', { exact: true }).fill('5000000')
-  await page.getByRole('button', { name: 'Save asset' }).click()
+  await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
+  await page.getByLabel('Tên', { exact: true }).fill('Index fund')
+  await page.getByLabel('Nhóm').selectOption('stocks')
+  await page.getByLabel('Số lượng', { exact: true }).fill('10')
+  await page.getByLabel('Giá hiện tại', { exact: true }).fill('5000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
 
-  await page.getByRole('button', { name: 'Add asset' }).first().click()
-  await page.getByLabel('Name', { exact: true }).fill('Gold reserve')
-  await page.getByLabel('Group').selectOption('gold')
-  await page.getByLabel('Quantity', { exact: true }).fill('5')
-  await page.getByLabel('Unit', { exact: true }).fill('chỉ')
-  await page.getByLabel('Total amount paid').fill('50000000')
-  await page.getByLabel('Current price', { exact: true }).fill('12000000')
-  await page.getByRole('button', { name: 'Save asset' }).click()
+  await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
+  await page.getByLabel('Tên', { exact: true }).fill('Gold reserve')
+  await page.getByLabel('Nhóm').selectOption('gold')
+  await page.getByLabel('Số lượng', { exact: true }).fill('5')
+  await page.getByLabel('Đơn vị', { exact: true }).fill('chỉ')
+  await page.getByLabel('Tổng số tiền đã trả').fill('50000000')
+  await page.getByLabel('Giá hiện tại', { exact: true }).fill('12000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
 
-  await page.getByRole('button', { name: 'Add asset' }).first().click()
-  await page.getByLabel('Name', { exact: true }).fill('Apartment')
-  await page.getByLabel('Group').selectOption('realEstate')
-  await page.getByLabel('Value', { exact: true }).fill('200000000')
-  await page.getByRole('button', { name: 'Save asset' }).click()
+  await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
+  await page.getByLabel('Tên', { exact: true }).fill('Apartment')
+  await page.getByLabel('Nhóm').selectOption('realEstate')
+  await page.getByLabel('Giá trị', { exact: true }).fill('200000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
 
-  await page.getByRole('link', { name: 'Overview' }).click()
-  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+  await page.getByRole('link', { name: 'Tổng quan' }).click()
+  await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible()
   await expect(page.getByText(/150.000.000/).first()).toBeVisible()
 
   const balanceSheet = page.locator('.balance-sheet')
@@ -312,9 +312,9 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
   await expect(balanceGroups).toHaveCount(2)
   const investmentGroup = balanceGroups.nth(1)
   await expect(investmentGroup.locator('.balance-subgroup-head')).toHaveText([
-    /Stocks/,
-    /Gold/,
-    /Real estate/,
+    /Cổ phiếu/,
+    /Vàng/,
+    /Bất động sản/,
   ])
   await expect(
     investmentGroup.locator('.balance-subgroup-head .legend-dot'),
@@ -348,12 +348,12 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
   await expect(page.getByText(/150.000.000/).first()).toBeVisible()
 
   const captureSnapshot = async (date?: string) => {
-    await page.getByRole('button', { name: 'Capture by date' }).click()
-    const dateInput = page.getByLabel('Snapshot date')
+    await page.getByRole('button', { name: 'Chốt theo ngày' }).click()
+    const dateInput = page.getByLabel('Ngày ghi nhận')
     const selectedDate = date ?? (await dateInput.getAttribute('max'))
     expect(selectedDate).not.toBeNull()
     await dateInput.fill(selectedDate!)
-    await page.getByRole('button', { name: 'Save snapshot' }).click()
+    await page.getByRole('button', { name: 'Lưu kỳ' }).click()
     await expect(page.getByRole('dialog')).toBeHidden()
   }
   await captureSnapshot('2020-01-01')
@@ -374,8 +374,8 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
   expect(deltaLabelBox).not.toBeNull()
   expect(deltaLabelBox!.y).toBeGreaterThan(deltaAmountBox!.y)
 
-  await page.getByRole('button', { name: 'Hide amounts' }).click()
-  await expect(page.getByRole('button', { name: 'Show amounts' })).toHaveAttribute(
+  await page.getByRole('button', { name: 'Ẩn số tiền' }).click()
+  await expect(page.getByRole('button', { name: 'Hiện số tiền' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
@@ -386,19 +386,19 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
   await expect(page.locator('.alloc-chart')).toContainText('***')
   await expect(page.locator('.group-grid')).toContainText('***')
 
-  await page.getByRole('link', { name: 'Assets', exact: true }).click()
-  await page.getByRole('link', { name: 'Overview', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Show amounts' })).toHaveAttribute(
+  await page.getByRole('link', { name: 'Tài sản', exact: true }).click()
+  await page.getByRole('link', { name: 'Tổng quan', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Hiện số tiền' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
   await expect(page.locator('.hero-value')).toHaveText('***')
 
-  await page.getByRole('button', { name: 'Show amounts' }).click()
+  await page.getByRole('button', { name: 'Hiện số tiền' }).click()
   await expect(page.locator('.hero-value')).not.toHaveText('***')
 
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Portfolio concentration and stress test/ }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Phân tích tỷ trọng và kiểm tra sức chịu đựng danh mục/ }).click()
   await page.locator('#portfolio-price-change').press('ArrowLeft')
   await expect(
     page.locator('.portfolio-risk-summary .tool-metric-value.gain-down'),
@@ -408,54 +408,54 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
 test('shows investment price details per unit and spaces the data retention note', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Add my first asset' }).click()
+  await page.getByRole('button', { name: 'Thêm tài sản đầu tiên' }).click()
 
   const addAsset = async () => {
-    await page.getByRole('button', { name: 'Add asset' }).first().click()
+    await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
     await expect(page.getByRole('dialog')).toBeVisible()
   }
 
   await addAsset()
-  await page.getByLabel('Name', { exact: true }).fill('Test stock')
-  await page.getByLabel('Group').selectOption('stocks')
-  await page.getByLabel('Quantity', { exact: true }).fill('10')
-  await page.getByLabel('Current price', { exact: true }).fill('5000000')
-  await page.getByLabel('Buy price', { exact: true }).fill('4000000')
-  await page.getByRole('button', { name: 'Save asset' }).click()
+  await page.getByLabel('Tên', { exact: true }).fill('Test stock')
+  await page.getByLabel('Nhóm').selectOption('stocks')
+  await page.getByLabel('Số lượng', { exact: true }).fill('10')
+  await page.getByLabel('Giá hiện tại', { exact: true }).fill('5000000')
+  await page.getByLabel('Giá mua', { exact: true }).fill('4000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
 
   await addAsset()
-  await page.getByLabel('Name', { exact: true }).fill('Test gold')
-  await page.getByLabel('Group').selectOption('gold')
-  await page.getByLabel('Quantity', { exact: true }).fill('5')
-  await page.getByLabel('Unit', { exact: true }).fill('chỉ')
-  await page.getByLabel('Total amount paid').fill('50000000')
-  await page.getByLabel('Current price', { exact: true }).fill('12000000')
-  await page.getByRole('button', { name: 'Save asset' }).click()
+  await page.getByLabel('Tên', { exact: true }).fill('Test gold')
+  await page.getByLabel('Nhóm').selectOption('gold')
+  await page.getByLabel('Số lượng', { exact: true }).fill('5')
+  await page.getByLabel('Đơn vị', { exact: true }).fill('chỉ')
+  await page.getByLabel('Tổng số tiền đã trả').fill('50000000')
+  await page.getByLabel('Giá hiện tại', { exact: true }).fill('12000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
 
   await expect(page.locator('.assets-card .group-title .legend-dot')).toHaveCount(2)
   await expect(page.locator('.asset-ident .legend-dot')).toHaveCount(0)
 
   const stockRow = page.locator('.asset-row').filter({ hasText: 'Test stock' })
-  await stockRow.getByRole('button', { name: 'Show price details for Test stock' }).click()
+  await stockRow.getByRole('button', { name: 'Xem chi tiết giá của Test stock' }).click()
   const stockDetails = stockRow.locator('.asset-price-details')
   await expect(stockDetails).toBeVisible()
-  await expect(stockDetails).toContainText('Buy price / share')
+  await expect(stockDetails).toContainText('Giá mua / cổ phần')
   await expect(stockDetails).toContainText('4.000.000')
-  await expect(stockDetails).toContainText('Market price / share')
+  await expect(stockDetails).toContainText('Giá thị trường / cổ phần')
   await expect(stockDetails).toContainText('5.000.000')
 
   const goldRow = page.locator('.asset-row').filter({ hasText: 'Test gold' })
-  await goldRow.getByRole('button', { name: 'Show price details for Test gold' }).click()
+  await goldRow.getByRole('button', { name: 'Xem chi tiết giá của Test gold' }).click()
   const goldDetails = goldRow.locator('.asset-price-details')
   await expect(goldDetails).toBeVisible()
-  await expect(goldDetails).toContainText('Buy price / chỉ')
+  await expect(goldDetails).toContainText('Giá mua / chỉ')
   await expect(goldDetails).toContainText('10.000.000')
-  await expect(goldDetails).toContainText('Market price / chỉ')
+  await expect(goldDetails).toContainText('Giá thị trường / chỉ')
   await expect(goldDetails).toContainText('12.000.000')
 
-  await page.getByRole('link', { name: 'Settings', exact: true }).first().click()
+  await page.getByRole('link', { name: 'Cài đặt', exact: true }).first().click()
   const retentionNote = page.locator('.data-retention-note')
   await expect(retentionNote).toBeVisible()
   const marginTop = await retentionNote.evaluate(
@@ -466,31 +466,31 @@ test('shows investment price details per unit and spaces the data retention note
 
 test('colours balance-sheet holdings by gain and loss', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Add my first asset' }).click()
+  await page.getByRole('button', { name: 'Thêm tài sản đầu tiên' }).click()
 
   const addStock = async (name: string, price: string) => {
-    await page.getByRole('button', { name: 'Add asset' }).first().click()
-    await page.getByLabel('Name', { exact: true }).fill(name)
-    await page.getByLabel('Group').selectOption('stocks')
-    await page.getByLabel('Quantity', { exact: true }).fill('100')
-    await page.getByLabel('Current price', { exact: true }).fill(price)
-    await page.getByLabel('Buy price', { exact: true }).fill('30000')
-    await page.getByRole('button', { name: 'Save asset' }).click()
+    await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
+    await page.getByLabel('Tên', { exact: true }).fill(name)
+    await page.getByLabel('Nhóm').selectOption('stocks')
+    await page.getByLabel('Số lượng', { exact: true }).fill('100')
+    await page.getByLabel('Giá hiện tại', { exact: true }).fill(price)
+    await page.getByLabel('Giá mua', { exact: true }).fill('30000')
+    await page.getByRole('button', { name: 'Lưu tài sản' }).click()
     await expect(page.getByRole('dialog')).toBeHidden()
   }
 
   await addStock('Gainer', '40000')
   await addStock('Loser', '20000')
 
-  await page.getByRole('link', { name: 'Overview' }).click()
+  await page.getByRole('link', { name: 'Tổng quan' }).click()
   const sheet = page.locator('.balance-sheet')
   const winner = sheet.locator('.balance-item', { hasText: 'Gainer' })
   const loser = sheet.locator('.balance-item', { hasText: 'Loser' })
 
   await expect(winner.locator('.balance-delta.is-up')).toHaveCount(1)
   await expect(loser.locator('.balance-delta.is-down')).toHaveCount(1)
-  await expect(winner.locator('.balance-delta')).toContainText('33.3%')
-  await expect(loser.locator('.balance-delta')).toContainText('33.3%')
+  await expect(winner.locator('.balance-delta')).toContainText('33,3%')
+  await expect(loser.locator('.balance-delta')).toContainText('33,3%')
   await expect(sheet.locator('.balance-group-values .balance-delta')).toHaveCount(2)
   await expect(sheet.locator('.balance-trend')).toHaveCount(0)
 
@@ -520,34 +520,35 @@ test('colours balance-sheet holdings by gain and loss', async ({ page }) => {
 
 test('deletes an asset after confirmation', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Add my first asset' }).click()
+  await page.getByRole('button', { name: 'Thêm tài sản đầu tiên' }).click()
 
-  await page.getByRole('button', { name: 'Add asset' }).first().click()
-  await page.getByLabel('Name', { exact: true }).fill('Wallet')
-  await page.getByLabel('Value', { exact: true }).fill('25000000')
-  await page.getByRole('button', { name: 'Save asset' }).click()
+  await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
+  await page.getByLabel('Tên', { exact: true }).fill('Wallet')
+  await page.getByLabel('Giá trị', { exact: true }).fill('25000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
   await expect(page.getByText('Wallet')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Delete Wallet' }).click()
+  await page.getByRole('button', { name: 'Xóa Wallet' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('Past snapshots and journal entries are kept.')
-  await dialog.getByRole('button', { name: 'Delete' }).click()
+  await expect(dialog).toContainText('Các kỳ số liệu và nhật ký giao dịch trước đó vẫn được giữ lại.')
+  await dialog.getByRole('button', { name: 'Xóa' }).click()
 
   await expect(page.locator('.asset-row')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Add your first asset' })).toBeVisible()
-  await expect(page.getByText('Asset deleted')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Thêm tài sản đầu tiên' })).toBeVisible()
+  await expect(page.getByText('Đã xóa tài sản')).toBeVisible()
 })
 
-test('switches to Vietnamese and remembers the choice', async ({ page }) => {
+test('shows the Vietnamese interface without a language switch', async ({ page }) => {
   await page.goto('/')
 
-  await page.getByRole('button', { name: 'Vietnamese' }).click()
   await expect(
     page.getByRole('heading', {
       name: 'Quản lý tài sản ròng của bạn, dữ liệu chỉ lưu trên thiết bị của bạn.',
     }),
   ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Tiếng Anh' })).toHaveCount(0)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'vi')
 
   await page.reload()
   await expect(
@@ -560,25 +561,25 @@ test('switches to Vietnamese and remembers the choice', async ({ page }) => {
 
 test('records income and captures a quarterly snapshot', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
-  await page.getByRole('link', { name: 'Add asset' }).first().click()
-  await page.getByRole('button', { name: 'Add asset' }).first().click()
-  await page.getByLabel('Name', { exact: true }).fill('Wallet')
-  await page.getByLabel('Value', { exact: true }).fill('25000000')
-  await page.getByRole('button', { name: 'Save asset' }).click()
+  await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible()
+  await page.getByRole('link', { name: 'Thêm tài sản' }).first().click()
+  await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
+  await page.getByLabel('Tên', { exact: true }).fill('Wallet')
+  await page.getByLabel('Giá trị', { exact: true }).fill('25000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
   await expect(page.getByText('Wallet')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Activity' }).click()
-  await page.getByRole('button', { name: 'Add activity' }).first().click()
+  await page.getByRole('link', { name: 'Hoạt động' }).click()
+  await page.getByRole('button', { name: 'Thêm hoạt động' }).first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await page.getByLabel('Amount', { exact: true }).fill('5000000')
-  await page.getByRole('button', { name: 'Save activity' }).click()
+  await page.getByLabel('Số tiền', { exact: true }).fill('5000000')
+  await page.getByRole('button', { name: 'Lưu hoạt động' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
 
-  await page.getByRole('link', { name: 'Reports' }).click()
-  await expect(page.getByRole('heading', { name: 'Reports' })).toBeVisible()
+  await page.getByRole('link', { name: 'Báo cáo' }).click()
+  await expect(page.getByRole('heading', { name: 'Báo cáo' })).toBeVisible()
 
   const headerActions = page.locator('.report-header-actions > .btn')
   const emptyActions = page.locator('.report-empty-actions > .btn')
@@ -604,12 +605,12 @@ test('records income and captures a quarterly snapshot', async ({ page }) => {
     expect(new Set(emptyRows).size).toBe(1)
   }
 
-  await page.getByRole('button', { name: 'Capture current quarter' }).first().click()
-  const periodPicker = page.getByRole('combobox', { name: 'Period' })
+  await page.getByRole('button', { name: 'Chốt quý hiện tại' }).first().click()
+  const periodPicker = page.getByRole('combobox', { name: 'Kỳ' })
   await expect(periodPicker).toHaveValue(/^\d{4}-Q\d$/)
   const capturedPeriod = await periodPicker.inputValue()
   const periodLabel = page.locator('label[for="report-period"]')
-  const bridgeTitle = page.getByRole('heading', { name: 'Net worth bridge' })
+  const bridgeTitle = page.getByRole('heading', { name: 'Các yếu tố làm thay đổi tài sản ròng' })
   const [periodLabelFont, bridgeTitleFont] = await Promise.all([
     periodLabel.evaluate((element) => {
       const style = getComputedStyle(element)
@@ -635,11 +636,11 @@ test('records income and captures a quarterly snapshot', async ({ page }) => {
 
   const previousYear = Number(capturedPeriod.slice(0, 4)) - 1
   for (const quarter of [1, 2, 3]) {
-    await page.getByRole('button', { name: 'Add past period' }).click()
-    await page.getByLabel('Year').selectOption(String(previousYear))
-    await page.getByLabel('Quarter').selectOption(String(quarter))
-    await page.getByLabel('Cash', { exact: true }).fill(String(quarter * 10000000))
-    await page.getByRole('button', { name: 'Save snapshot' }).click()
+    await page.getByRole('button', { name: 'Thêm kỳ trước' }).click()
+    await page.getByLabel('Năm', { exact: true }).selectOption(String(previousYear))
+    await page.getByLabel('Quý', { exact: true }).selectOption(String(quarter))
+    await page.getByLabel('Tiền mặt', { exact: true }).fill(String(quarter * 10000000))
+    await page.getByRole('button', { name: 'Lưu kỳ' }).click()
     await expect(periodPicker.locator('option')).toHaveCount(quarter + 1)
   }
 
@@ -651,7 +652,7 @@ test('records income and captures a quarterly snapshot', async ({ page }) => {
   await periodPicker.selectOption(capturedPeriod)
   await expect(page.locator('.report-total .eyebrow')).toHaveText(capturedLabel.trim())
   const historyCard = page.locator('.report-snapshots')
-  const historyTitle = historyCard.getByRole('heading', { name: 'All snapshots' })
+  const historyTitle = historyCard.getByRole('heading', { name: 'Tất cả kỳ' })
   const [historyCardBox, historyTitleBox] = await Promise.all([
     historyCard.boundingBox(),
     historyTitle.boundingBox(),
@@ -662,7 +663,7 @@ test('records income and captures a quarterly snapshot', async ({ page }) => {
 
   const axisLabels = page.locator('.trend-chart .chart-x-label')
   await expect(axisLabels).toHaveCount(4)
-  await expect(axisLabels.nth(2)).toHaveText(`Q3 ${previousYear}`)
+  await expect(axisLabels.nth(2)).toHaveText(`Quý 3/${previousYear}`)
   await expect(page.locator('.trend-chart .chart-axis-x')).toHaveCount(1)
   const valueAxisLabels = page.locator('.trend-chart .chart-y-label')
   await expect(valueAxisLabels).toHaveCount(3)
@@ -712,10 +713,10 @@ test('records income and captures a quarterly snapshot', async ({ page }) => {
   expect(pointFocusStyle).toEqual({ outline: 'none', stroke: 'none' })
   const trendTooltip = page.locator('.trend-tooltip')
   await expect(trendTooltip).toBeVisible()
-  await expect(trendTooltip).toContainText(`Q3 ${previousYear}`)
-  await expect(trendTooltip).toContainText('Total assets')
-  await expect(trendTooltip).toContainText('Cash')
-  await expect(trendTooltip).toContainText('Change')
+  await expect(trendTooltip).toContainText(`Quý 3/${previousYear}`)
+  await expect(trendTooltip).toContainText('Tổng tài sản')
+  await expect(trendTooltip).toContainText('Tiền mặt')
+  await expect(trendTooltip).toContainText('Thay đổi')
   const [chartBox, summaryBox] = await Promise.all([
     page.locator('.trend-chart svg').boundingBox(),
     trendTooltip.boundingBox(),
@@ -727,36 +728,36 @@ test('records income and captures a quarterly snapshot', async ({ page }) => {
     expect(summaryBox.y).toBeGreaterThanOrEqual(chartBox.y + chartBox.height)
   }
   await page.mouse.move(0, 0)
-  await expect(trendTooltip).toContainText(`Q3 ${previousYear}`)
+  await expect(trendTooltip).toContainText(`Quý 3/${previousYear}`)
 })
 
 test('opens the pre-earnings simulator from Tools', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Tools' })).toBeVisible()
-  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
-  await expect(page.getByRole('heading', { name: 'Pre-earnings simulator' })).toBeVisible()
-  await expect(page.getByText(/3.000 shares/).first()).toBeVisible()
-  const expectedTrimPrice = page.getByLabel('Expected trim price')
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Công cụ' })).toBeVisible()
+  await page.getByRole('link', { name: /Mô phỏng trước BCTC/ }).click()
+  await expect(page.getByRole('heading', { name: 'Mô phỏng trước BCTC' })).toBeVisible()
+  await expect(page.getByText(/3\.000 cp/).first()).toBeVisible()
+  const expectedTrimPrice = page.getByLabel('Giá bán khi hạ tỷ trọng')
   await expect(expectedTrimPrice).toBeVisible()
   const fieldCardTitle = await expectedTrimPrice.evaluate(
     (input) => input.closest('section.card')?.querySelector('.card-title')?.textContent,
   )
-  expect(fieldCardTitle).toBe('2. Trim plan')
+  expect(fieldCardTitle).toBe('2. Kế hoạch hạ tỷ trọng')
   await expect(page.locator('#pe-cash-rate, #pe-cash-days')).toHaveCount(0)
-  await expect(page.getByText(/cash interest/i)).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Break-even' })).toBeVisible()
+  await expect(page.getByText(/lãi tiền mặt/i)).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Hòa vốn' })).toBeVisible()
 })
 
 test('keeps post-earnings result values on one line', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Mô phỏng trước BCTC/ }).click()
 
   const values = page.locator('.pre-earnings-page .tool-tiles .tool-tile .v')
-  await expect(page.getByRole('heading', { name: 'Post-earnings result' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Kết quả sau BCTC', exact: true })).toBeVisible()
   await expect(values).not.toHaveCount(0)
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 })
@@ -782,19 +783,19 @@ test('keeps post-earnings result values on one line', async ({ page }) => {
 test('adds journal input hints and widens the date field', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Mô phỏng trước BCTC/ }).click()
 
   const journal = page.locator('#pre-earnings-journal')
   await journal.scrollIntoViewIfNeeded()
   await expect(journal.locator('#pre-earnings-journal-ticker')).toHaveAttribute(
     'placeholder',
-    'e.g. FPT',
+    'VD: FPT',
   )
   await expect(journal.locator('#pre-earnings-journal-note')).toHaveAttribute(
     'placeholder',
-    'e.g. post-earnings reaction',
+    'VD: phản ứng sau BCTC',
   )
 
   const dateInput = journal.locator('#pre-earnings-journal-date')
@@ -804,11 +805,11 @@ test('adds journal input hints and widens the date field', async ({ page }) => {
 
 test('allows replacing a cleared number in the pre-earnings simulator', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Mô phỏng trước BCTC/ }).click()
 
-  const sharesInput = page.getByLabel('Shares held')
+  const sharesInput = page.getByLabel('Số cổ phiếu đang nắm giữ')
   await sharesInput.click()
   await sharesInput.press('End')
   for (let index = 0; index < 10; index += 1) {
@@ -829,7 +830,7 @@ test('keeps the pre-earnings page within every required mobile viewport', async 
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
 
   for (const width of [320, 390, 430, 768, 900]) {
     await page.setViewportSize({ width, height: 844 })
@@ -844,7 +845,7 @@ test('keeps the pre-earnings page within every required mobile viewport', async 
 test('uses one-column mobile layout and 44px touch targets', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
   await page.locator('.mobile-settings').click()
   await page.locator('.settings-row').first().waitFor()
 
@@ -872,7 +873,7 @@ test('uses one-column mobile layout and 44px touch targets', async ({ page }) =>
     )
     expect(settingsDirection).toBe('column')
 
-    await page.locator('.tabbar').getByRole('link', { name: 'Overview', exact: true }).click()
+    await page.locator('.tabbar').getByRole('link', { name: 'Tổng quan', exact: true }).click()
     await page.locator('.page-actions').waitFor()
     const actionColumns = await page.locator('.page-actions').evaluate(
       (element) => getComputedStyle(element).gridTemplateColumns,
@@ -883,9 +884,6 @@ test('uses one-column mobile layout and 44px touch targets', async ({ page }) =>
 
 test('does not clip Vietnamese navigation labels at 320px', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 })
-  await page.addInitScript(() => {
-    window.localStorage.setItem('asset-app.locale', 'vi')
-  })
   await page.goto('/')
   await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
 
@@ -900,7 +898,7 @@ test('does not clip Vietnamese navigation labels at 320px', async ({ page }) => 
 test('shows the normal semantic app version', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
   await page.locator('.mobile-settings').click()
 
   await expect(page.locator('.about-list dd').first()).toHaveText(/^1\.\d+\.\d+$/)
@@ -909,7 +907,7 @@ test('shows the normal semantic app version', async ({ page }) => {
 test('keeps the overview privacy toggle circular', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
 
   const toggle = page.locator('.overview-privacy-toggle')
   const box = await toggle.boundingBox()
@@ -923,9 +921,9 @@ test('keeps the overview privacy toggle circular', async ({ page }) => {
 test('places the maximum-loss input beside the current ticker on desktop', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Mô phỏng trước BCTC/ }).click()
 
   await page.locator('#pe-max-loss').scrollIntoViewIfNeeded()
   const alignment = await page.evaluate(() => {
@@ -962,9 +960,9 @@ test('places the maximum-loss input beside the current ticker on desktop', async
 test('formats Pre-Earnings numbers and keeps action buttons the same size', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Mô phỏng trước BCTC/ }).click()
 
   const sharesInput = page.locator('#pe-shares')
   await expect(sharesInput).toHaveValue('10.000')
@@ -1003,9 +1001,9 @@ test('formats Pre-Earnings numbers and keeps action buttons the same size', asyn
   expect(new Set(pageButtonWidths).size).toBe(1)
 
   const portfolio = page.locator('#pre-earnings-portfolio')
-  await portfolio.getByRole('button', { name: 'Add holding' }).click()
+  await portfolio.getByRole('button', { name: 'Thêm dòng' }).click()
   const holdingRow = portfolio.locator('table').first().locator('tbody tr').first()
-  const holdingShares = holdingRow.getByLabel('shares')
+  const holdingShares = holdingRow.getByLabel('Số CP')
   await holdingShares.click()
   await holdingShares.press('End')
   for (let index = 0; index < 10; index += 1) {
@@ -1049,38 +1047,38 @@ test('formats Pre-Earnings numbers and keeps action buttons the same size', asyn
 
 test('saves plans, records outcomes, and restores a simulator backup', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Pre-earnings simulator/ }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Mô phỏng trước BCTC/ }).click()
 
-  await page.getByLabel('Plan name').fill('Fallback plan')
-  await page.getByRole('button', { name: 'Save current plan' }).click()
+  await page.getByLabel('Tên kế hoạch').fill('Fallback plan')
+  await page.getByRole('button', { name: 'Lưu kế hoạch hiện tại' }).click()
   await expect(page.getByRole('cell', { name: 'Fallback plan' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Add holding' }).click()
+  await page.getByRole('button', { name: 'Thêm dòng' }).click()
   const holdingRow = page.locator('#pre-earnings-portfolio table').first().locator('tbody tr').first()
-  await holdingRow.getByLabel('Ticker').fill('XYZ')
-  await holdingRow.getByLabel('shares').fill('100')
-  await holdingRow.getByLabel('cost').fill('10000')
-  await holdingRow.getByLabel('price').fill('12000')
+  await holdingRow.getByLabel('Mã').fill('XYZ')
+  await holdingRow.getByLabel('Số CP').fill('100')
+  await holdingRow.getByLabel('Giá vốn').fill('10000')
+  await holdingRow.getByLabel('Giá hiện tại').fill('12000')
   await expect(page.locator('#pre-earnings-portfolio').getByRole('cell', { name: 'XYZ' }).last()).toBeVisible()
 
-  await page.getByLabel('Actual post-earnings price').fill('16000')
-  await page.locator('#pre-earnings-journal').getByLabel('Ticker').fill('ABC')
-  await page.getByRole('button', { name: 'Log current outcome' }).click()
+  await page.getByLabel('Giá thực tế sau BCTC').fill('16000')
+  await page.locator('#pre-earnings-journal').getByLabel('Mã').fill('ABC')
+  await page.getByRole('button', { name: 'Ghi kết quả hiện tại' }).click()
   await expect(page.getByRole('cell', { name: 'ABC' })).toBeVisible()
 
   const [backup] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Back up JSON' }).click(),
+    page.getByRole('button', { name: 'Sao lưu JSON' }).click(),
   ])
   const backupPath = await backup.path()
   expect(backupPath).not.toBeNull()
 
-  await page.locator('#pre-earnings-plans').getByRole('button', { name: 'Delete' }).click()
+  await page.locator('#pre-earnings-plans').getByRole('button', { name: 'Xóa' }).click()
   await expect(page.getByRole('cell', { name: 'Fallback plan' })).toHaveCount(0)
   await page.locator('input[type="file"]').setInputFiles(backupPath!)
-  await expect(page.getByText('Backup restored successfully.')).toBeVisible()
+  await expect(page.getByText('Đã khôi phục dữ liệu từ file.')).toBeVisible()
   await expect(page.getByRole('cell', { name: 'Fallback plan' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'ABC' })).toBeVisible()
   await expect(page.locator('#pre-earnings-portfolio').getByRole('cell', { name: 'XYZ' }).last()).toBeVisible()
@@ -1088,22 +1086,22 @@ test('saves plans, records outcomes, and restores a simulator backup', async ({ 
 
 test('exports a PDF report for the full history', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Add asset' }).first().click()
-  await page.getByRole('button', { name: 'Add asset' }).first().click()
-  await page.getByLabel('Name', { exact: true }).fill('Wallet')
-  await page.getByLabel('Value', { exact: true }).fill('25000000')
-  await page.getByRole('button', { name: 'Save asset' }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Thêm tài sản' }).first().click()
+  await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
+  await page.getByLabel('Tên', { exact: true }).fill('Wallet')
+  await page.getByLabel('Giá trị', { exact: true }).fill('25000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
   await expect(page.getByText('Wallet')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Reports', exact: true }).click()
-  await page.getByRole('button', { name: 'Export PDF' }).click()
+  await page.getByRole('link', { name: 'Báo cáo', exact: true }).click()
+  await page.getByRole('button', { name: 'Xuất PDF' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await page.getByRole('radio', { name: /Full report/ }).check()
+  await page.getByRole('radio', { name: /Báo cáo đầy đủ/ }).check()
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download PDF' }).click(),
+    page.getByRole('button', { name: 'Tải PDF' }).click(),
   ])
   expect(download.suggestedFilename()).toMatch(/^asset-report-full-\d{4}-\d{2}-\d{2}\.pdf$/)
   const path = await download.path()
@@ -1131,10 +1129,10 @@ test('shows live gold prices in the selected unit and keeps mobile navigation co
   )
 
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: /Gold prices/ }).click()
-  await expect(page.getByRole('heading', { name: 'Gold prices' })).toBeVisible()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Giá vàng/ }).click()
+  await expect(page.getByRole('heading', { name: 'Giá vàng' })).toBeVisible()
   await expect(page.locator('.gold-price-row')).toHaveCount(2)
   await expect(page.locator('.gold-price-row').first()).toContainText('129.500.000')
   await expect(page.locator('.tabbar .tab')).toHaveCount(5)
@@ -1149,49 +1147,49 @@ test('confirms trade cash settlement and reverses it when undoing the latest fil
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Assets', exact: true }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Tài sản', exact: true }).click()
 
-  await page.getByRole('button', { name: 'Add asset' }).first().click()
-  await page.getByLabel('Name', { exact: true }).fill('Bank account')
-  await page.getByLabel('Value', { exact: true }).fill('5000000')
-  await page.getByRole('button', { name: 'Save asset' }).click()
+  await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
+  await page.getByLabel('Tên', { exact: true }).fill('Bank account')
+  await page.getByLabel('Giá trị', { exact: true }).fill('5000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
 
-  await page.getByRole('link', { name: 'Tools', exact: true }).click()
-  await page.getByRole('link', { name: 'Stock trade journal' }).click()
-  await expect(page.getByRole('heading', { name: 'Stock trade journal' })).toBeVisible()
-  await expect(page.getByLabel('Fee (%)')).toHaveValue('0.15')
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: 'Nhật ký giao dịch cổ phiếu' }).click()
+  await expect(page.getByRole('heading', { name: 'Nhật ký giao dịch cổ phiếu' })).toBeVisible()
+  await expect(page.getByLabel('Phí (%)')).toHaveValue('0.15')
 
-  await page.getByLabel('Symbol').fill('FPT')
-  await page.getByLabel('Quantity (shares)').fill('10')
-  await page.getByLabel('Execution price').fill('100000')
-  await page.getByRole('button', { name: 'Save trade fill' }).click()
+  await page.getByLabel('Mã').fill('FPT')
+  await page.getByLabel('Số lượng (cổ phiếu)').fill('10')
+  await page.getByLabel('Giá khớp').fill('100000')
+  await page.getByRole('button', { name: 'Lưu khớp lệnh' }).click()
 
   let dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('Total cost (including fees and taxes)')
+  await expect(dialog).toContainText('Chi ra (gồm phí và thuế)')
   await expect(dialog).toContainText('1.001.500')
   await expect(dialog.getByText('3.998.500')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Confirm and save' }).click()
-  await expect(page.getByText('Trade fill saved and assets updated.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Xác nhận & lưu' }).click()
+  await expect(page.getByText('Đã lưu khớp lệnh và cập nhật tài sản.')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Sell', exact: true }).click()
-  await page.getByLabel('Quantity (shares)').fill('10')
-  await page.getByLabel('Execution price').fill('110000')
-  await page.getByRole('button', { name: 'Save trade fill' }).click()
+  await page.getByRole('button', { name: 'Bán', exact: true }).click()
+  await page.getByLabel('Số lượng (cổ phiếu)').fill('10')
+  await page.getByLabel('Giá khớp').fill('110000')
+  await page.getByRole('button', { name: 'Lưu khớp lệnh' }).click()
 
   dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('Net proceeds (after fees and taxes)')
+  await expect(dialog).toContainText('Thu về (sau phí và thuế)')
   await expect(dialog).toContainText('1.097.250')
   await expect(dialog.locator('.trade-cash-toggle input')).toBeChecked()
-  await dialog.getByRole('button', { name: 'Confirm and save' }).click()
+  await dialog.getByRole('button', { name: 'Xác nhận & lưu' }).click()
 
-  await page.getByRole('button', { name: 'Delete trade fill' }).click()
+  await page.getByRole('button', { name: 'Xóa lần khớp lệnh' }).click()
   dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: 'Undo fill' }).click()
-  await expect(page.getByText('Latest trade fill deleted and holding restored.')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Hoàn tác khớp lệnh' }).click()
+  await expect(page.getByText('Đã xóa khớp lệnh mới nhất và khôi phục vị thế.')).toBeVisible()
 
-  await page.getByRole('link', { name: 'Assets', exact: true }).click()
+  await page.getByRole('link', { name: 'Tài sản', exact: true }).click()
   await expect(
     page.locator('.asset-row').filter({ hasText: 'Bank account' }),
   ).toContainText('3.998.500')
@@ -1204,8 +1202,8 @@ test('keeps the assets page aligned when switching between assets and liabilitie
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Explore overview' }).click()
-  await page.getByRole('link', { name: 'Assets', exact: true }).click()
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Tài sản', exact: true }).click()
 
   const pageBounds = async () =>
     page.locator('.page').evaluate((element) => {
@@ -1213,9 +1211,9 @@ test('keeps the assets page aligned when switching between assets and liabilitie
       return { left, right }
     })
 
-  await page.getByRole('button', { name: 'Liabilities', exact: true }).click()
+  await page.getByRole('button', { name: 'Nợ', exact: true }).click()
   const liabilitiesBounds = await pageBounds()
-  await page.getByRole('button', { name: 'Assets', exact: true }).click()
+  await page.getByRole('button', { name: 'Tài sản', exact: true }).click()
   const assetsBounds = await pageBounds()
 
   expect(assetsBounds).toEqual(liabilitiesBounds)

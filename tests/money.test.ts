@@ -14,8 +14,8 @@ import {
 const clean = (value: string) => value.replace(/\u00a0/g, ' ')
 
 describe('formatMoney', () => {
-  it('groups English amounts with dots', () => {
-    expect(clean(formatMoney(1_234_567, 'en'))).toContain('1.234.567')
+  it('groups amounts with dots', () => {
+    expect(clean(formatMoney(1_234_567, 'vi'))).toContain('1.234.567')
   })
 
   it('groups Vietnamese amounts with dots', () => {
@@ -23,36 +23,36 @@ describe('formatMoney', () => {
   })
 
   it('renders compact notation', () => {
-    expect(clean(formatMoney(1_500_000, 'en', { compact: true }))).toMatch(/1[.,]5M/)
+    expect(clean(formatMoney(1_500_000, 'vi', { compact: true }))).toMatch(/1,5 Tr/)
   })
 
   it('adds a plus sign for positive signed amounts', () => {
-    expect(clean(formatMoney(1_000, 'en', { signed: true }))).toContain('+')
+    expect(clean(formatMoney(1_000, 'vi', { signed: true }))).toContain('+')
   })
 
   it('does not sign zero', () => {
-    const formatted = clean(formatMoney(-0, 'en', { signed: true }))
+    const formatted = clean(formatMoney(-0, 'vi', { signed: true }))
     expect(formatted.startsWith('+')).toBe(false)
     expect(formatted.startsWith('-')).toBe(false)
   })
 
   it('rounds fractional VND', () => {
-    expect(clean(formatMoney(1_234.6, 'en'))).toContain('1.235')
+    expect(clean(formatMoney(1_234.6, 'vi'))).toContain('1.235')
   })
 })
 
 describe('formatNumber and formatPercent', () => {
   it('keeps fractional digits for quantities with dots and comma decimals', () => {
-    expect(formatNumber(1.5, 'en', 2)).toBe('1,5')
-    expect(formatNumber(12_345.5, 'en', 2)).toBe('12.345,5')
+    expect(formatNumber(1.5, 'vi', 2)).toBe('1,5')
+    expect(formatNumber(12_345.5, 'vi', 2)).toBe('12.345,5')
   })
 
   it('formats percentages', () => {
-    expect(formatPercent(0.1234, 'en')).toBe('12.3%')
+    expect(formatPercent(0.1234, 'vi')).toBe('12,3%')
   })
 
   it('returns zero percent for invalid shares', () => {
-    expect(formatPercent(Number.NaN, 'en')).toBe('0%')
+    expect(formatPercent(Number.NaN, 'vi')).toBe('0%')
   })
 })
 

@@ -26,17 +26,10 @@ import { downloadBlob } from '../lib/download'
 import { PreEarningsExtras } from '../components/PreEarningsExtras'
 
 const STORAGE_KEY = 'asset-ledger.preEarnings.v1'
-const SCENARIO_NAMES = {
-  vi: ['Tốt', 'Trung tính', 'Xấu'],
-  en: ['Bull', 'Base', 'Bear'],
-} as const
+const SCENARIO_NAMES = ['Tốt', 'Trung tính', 'Xấu'] as const
 
-function tx(locale: Locale, vi: string, en: string): string {
-  return locale === 'vi' ? vi : en
-}
-
-function signedPercent(value: number, locale: Locale, digits = 1): string {
-  return new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+function signedPercent(value: number, _locale: Locale, digits = 1): string {
+  return new Intl.NumberFormat('vi-VN', {
     style: 'percent',
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
@@ -44,8 +37,8 @@ function signedPercent(value: number, locale: Locale, digits = 1): string {
   }).format(value / 100)
 }
 
-function plainPercent(value: number, locale: Locale, digits = 1): string {
-  return new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+function plainPercent(value: number, _locale: Locale, digits = 1): string {
+  return new Intl.NumberFormat('vi-VN', {
     style: 'percent',
     maximumFractionDigits: digits,
     minimumFractionDigits: 0,
@@ -364,11 +357,7 @@ function PreEarningsChart({
         viewBox={`0 0 ${width} ${height}`}
         className="tool-chart"
         role="img"
-        aria-label={tx(
-          locale,
-          'Đường thay đổi tài sản theo biến động giá sau BCTC',
-          'Change in wealth by post-earnings price move',
-        )}
+        aria-label={'Đường thay đổi tài sản theo biến động giá sau BCTC'}
       >
         {band < 40 ? (
           <>
@@ -410,7 +399,7 @@ function PreEarningsChart({
                 compact: unit === 1_000_000,
                 currency: false,
               })}
-              {unit === 1_000_000 ? tx(locale, ' tr', 'm') : ''}
+              {unit === 1_000_000 ? ' tr' : ''}
             </text>
           </g>
         ))}
@@ -469,17 +458,17 @@ function PreEarningsChart({
       </svg>
       <div className="tool-legend">
         <span>
-          <i style={{ background: '#3f6fd1' }} /> {tx(locale, 'Giữ nguyên', 'Hold')}
+          <i style={{ background: '#3f6fd1' }} /> {'Giữ nguyên'}
         </span>
         <span>
-          <i style={{ background: '#1f8a65' }} /> {tx(locale, 'Hạ chưa cover', 'Trim')}
+          <i style={{ background: '#1f8a65' }} /> {'Hạ chưa cover'}
         </span>
         <span>
-          <i style={{ background: '#a06a1f' }} /> {tx(locale, 'Hạ + cover', 'Trim + cover')}
+          <i style={{ background: '#a06a1f' }} /> {'Hạ + cover'}
         </span>
         {bePct != null ? (
           <span>
-            <i className="dash" /> {tx(locale, 'Hòa vốn', 'Break-even')}
+            <i className="dash" /> {'Hòa vốn'}
           </span>
         ) : null}
       </div>
@@ -494,27 +483,19 @@ function pStarText(
   label: string,
 ): string {
   if (result.type === 'zero') {
-    return tx(locale, `${label}: gần như bằng nhau ở mọi kịch bản.`, `${label}: roughly equal in every scenario.`)
+    return `${label}: gần như bằng nhau ở mọi kịch bản.`
   }
   if (result.type === 'always') {
-    return tx(locale, `${label}: có lợi ở mọi kịch bản đã nhập.`, `${label}: better in every scenario entered.`)
+    return `${label}: có lợi ở mọi kịch bản đã nhập.`
   }
   if (result.type === 'never') {
-    return tx(locale, `${label}: không có lợi ở kịch bản nào đã nhập.`, `${label}: not better in any scenario entered.`)
+    return `${label}: không có lợi ở kịch bản nào đã nhập.`
   }
   if (result.type === 'above') {
-    return tx(
-      locale,
-      `${label}: chỉ có lợi nếu xác suất kịch bản xấu vượt ${plainPercent(result.threshold, locale)} (đang ${plainPercent(badProbability, locale)}).`,
-      `${label}: better only if the bear probability is above ${plainPercent(result.threshold, locale)} (currently ${plainPercent(badProbability, locale)}).`,
-    )
+    return `${label}: chỉ có lợi nếu xác suất kịch bản xấu vượt ${plainPercent(result.threshold, locale)} (đang ${plainPercent(badProbability, locale)}).`
   }
   if (result.type === 'below') {
-    return tx(
-      locale,
-      `${label}: chỉ có lợi nếu xác suất kịch bản xấu thấp hơn ${plainPercent(result.threshold, locale)} (đang ${plainPercent(badProbability, locale)}).`,
-      `${label}: better only if the bear probability is below ${plainPercent(result.threshold, locale)} (currently ${plainPercent(badProbability, locale)}).`,
-    )
+    return `${label}: chỉ có lợi nếu xác suất kịch bản xấu thấp hơn ${plainPercent(result.threshold, locale)} (đang ${plainPercent(badProbability, locale)}).`
   }
   return ''
 }
@@ -728,19 +709,15 @@ export function PreEarningsPage() {
   return (
     <div className="pre-earnings-page">
       <PageHeader
-        title={tx(locale, 'Mô phỏng trước BCTC', 'Pre-earnings simulator')}
-        subtitle={tx(
-          locale,
-          'Đo rủi ro tăng/giảm sau báo cáo tài chính để quyết định hạ hay giữ tỷ trọng, rồi tính lại kết quả sau khi có giá thực tế.',
-          'Measure upside and downside around earnings before trimming, then reconcile the outcome with actual prices.',
-        )}
+        title={'Mô phỏng trước BCTC'}
+        subtitle={'Đo rủi ro tăng/giảm sau báo cáo tài chính để quyết định hạ hay giữ tỷ trọng, rồi tính lại kết quả sau khi có giá thực tế.'}
         actions={
           <>
             <Button variant="soft" icon="refresh" onClick={reset}>
-              {tx(locale, 'Khôi phục mặc định', 'Reset defaults')}
+              {'Khôi phục mặc định'}
             </Button>
             <Button variant="soft" icon="download" onClick={exportCsv}>
-              {tx(locale, 'Xuất CSV', 'Export CSV')}
+              {'Xuất CSV'}
             </Button>
           </>
         }
@@ -748,20 +725,20 @@ export function PreEarningsPage() {
 
       <div className="tool-layout">
         <aside className="tool-inputs">
-          <Card title={tx(locale, '1. Vị thế hiện tại', '1. Current position')}>
+          <Card title={'1. Vị thế hiện tại'}>
             <div className="tool-stack">
               <NumberField
                 id="pe-shares"
-                label={tx(locale, 'Số cổ phiếu đang nắm giữ', 'Shares held')}
+                label={'Số cổ phiếu đang nắm giữ'}
                 value={inputs.shares}
                 min={0}
                 step={100}
-                suffix={tx(locale, 'cp', 'shares')}
+                suffix={'cp'}
                 onChange={(value) => set('shares', value)}
               />
               <NumberField
                 id="pe-cost"
-                label={tx(locale, 'Giá vốn TB', 'Average cost')}
+                label={'Giá vốn TB'}
                 value={inputs.cost}
                 min={0}
                 step={100}
@@ -770,12 +747,8 @@ export function PreEarningsPage() {
               />
               <NumberField
                 id="pe-nav"
-                label={tx(locale, 'Tổng giá trị danh mục', 'Total portfolio value')}
-                hint={tx(
-                  locale,
-                  'Gồm cổ phiếu này và tiền mặt. Cần nhập nếu dùng chế độ tỷ trọng mục tiêu.',
-                  'Includes this stock and cash. Needed for target-weight mode.',
-                )}
+                label={'Tổng giá trị danh mục'}
+                hint={'Gồm cổ phiếu này và tiền mặt. Cần nhập nếu dùng chế độ tỷ trọng mục tiêu.'}
                 value={inputs.nav}
                 min={0}
                 step={1_000_000}
@@ -785,28 +758,24 @@ export function PreEarningsPage() {
             </div>
           </Card>
 
-          <Card title={tx(locale, '2. Kế hoạch hạ tỷ trọng', '2. Trim plan')}>
+          <Card title={'2. Kế hoạch hạ tỷ trọng'}>
             <div className="tool-stack">
-              <Field label={tx(locale, 'Cách xác định mức hạ', 'How to size the trim')}>
+              <Field label={'Cách xác định mức hạ'}>
                 <Segmented
                   value={inputs.mode}
                   options={[
-                    { value: 'pct', label: tx(locale, 'Tỷ lệ bán', 'Sell %') },
-                    { value: 'weight', label: tx(locale, 'Tỷ trọng mục tiêu', 'Target weight') },
+                    { value: 'pct', label: 'Tỷ lệ bán' },
+                    { value: 'weight', label: 'Tỷ trọng mục tiêu' },
                   ]}
                   onChange={(value) => set('mode', value)}
-                  ariaLabel={tx(locale, 'Cách xác định mức hạ', 'Trim sizing method')}
+                  ariaLabel={'Cách xác định mức hạ'}
                   fullWidth
                 />
               </Field>
               <NumberField
                 id="pe-price"
-                label={tx(locale, 'Giá bán khi hạ tỷ trọng', 'Expected trim price')}
-                hint={tx(
-                  locale,
-                  'Dùng làm giá bán dự kiến và mốc tính biến động sau BCTC.',
-                  'Used as the expected trim price and the baseline for post-earnings moves.',
-                )}
+                label={'Giá bán khi hạ tỷ trọng'}
+                hint={'Dùng làm giá bán dự kiến và mốc tính biến động sau BCTC.'}
                 value={inputs.price}
                 min={0}
                 step={100}
@@ -816,7 +785,7 @@ export function PreEarningsPage() {
               {inputs.mode === 'weight' ? (
                 <NumberField
                   id="pe-target-weight"
-                  label={tx(locale, 'Tỷ trọng mục tiêu sau khi hạ', 'Target weight after trim')}
+                  label={'Tỷ trọng mục tiêu sau khi hạ'}
                   value={inputs.targetWeightPct}
                   min={0}
                   max={100}
@@ -827,7 +796,7 @@ export function PreEarningsPage() {
               ) : null}
               <RangeField
                 id="pe-sell"
-                label={tx(locale, 'Tỷ lệ bán trước BCTC', 'Sell before earnings')}
+                label={'Tỷ lệ bán trước BCTC'}
                 value={inputs.sellPct}
                 min={0}
                 max={100}
@@ -837,9 +806,9 @@ export function PreEarningsPage() {
                 disabled={inputs.mode === 'weight'}
               />
               <p className="tool-note">
-                {tx(locale, 'Bán', 'Sell')} {formatNumber(model.sold, locale)} {tx(locale, 'cp', 'shares')} ({plainPercent(model.sEff * 100, locale)}), {tx(locale, 'mua lại', 'buy back')} {formatNumber(model.buyQty, locale)} {tx(locale, 'cp', 'shares')}.
+                {'Bán'} {formatNumber(model.sold, locale)} {'cp'} ({plainPercent(model.sEff * 100, locale)}), {'mua lại'} {formatNumber(model.buyQty, locale)} {'cp'}.
                 {model.wNote === 'weight-unavailable'
-                  ? ` ${tx(locale, 'Chưa đủ tổng danh mục nên tạm dùng tỷ lệ bán.', 'Portfolio value is missing or too small, so the sell percentage is used.')}`
+                  ? ` ${'Chưa đủ tổng danh mục nên tạm dùng tỷ lệ bán.'}`
                   : ''}
               </p>
               <label className="check">
@@ -849,12 +818,12 @@ export function PreEarningsPage() {
                   onChange={(event) => set('lot', event.target.checked)}
                 />
                 <span>
-                  <strong>{tx(locale, 'Làm tròn lô 100 cổ phiếu', 'Round down to 100-share lots')}</strong>
+                  <strong>{'Làm tròn lô 100 cổ phiếu'}</strong>
                 </span>
               </label>
               <RangeField
                 id="pe-cover"
-                label={tx(locale, 'Tỷ lệ cover (mua lại)', 'Cover ratio (buy back)')}
+                label={'Tỷ lệ cover (mua lại)'}
                 value={inputs.coverPct}
                 min={0}
                 max={100}
@@ -865,11 +834,11 @@ export function PreEarningsPage() {
             </div>
           </Card>
 
-          <Card title={tx(locale, '3. Kết quả sau BCTC', '3. Post-earnings outcome')}>
+          <Card title={'3. Kết quả sau BCTC'}>
             <div className="tool-stack">
               <RangeField
                 id="pe-move"
-                label={tx(locale, 'Biến động giá sau BCTC', 'Post-earnings price move')}
+                label={'Biến động giá sau BCTC'}
                 value={inputs.movePct}
                 min={-40}
                 max={40}
@@ -882,8 +851,8 @@ export function PreEarningsPage() {
               />
               <NumberField
                 id="pe-post-price"
-                label={tx(locale, 'Giá thực tế sau BCTC', 'Actual post-earnings price')}
-                hint={tx(locale, 'Để trống nếu chỉ mô phỏng.', 'Leave empty to simulate.')}
+                label={'Giá thực tế sau BCTC'}
+                hint={'Để trống nếu chỉ mô phỏng.'}
                 value={inputs.postPrice}
                 min={0}
                 step={100}
@@ -892,7 +861,7 @@ export function PreEarningsPage() {
               />
               <RangeField
                 id="pe-after"
-                label={tx(locale, 'Biến động tiếp theo sau khi cover', 'Move after covering')}
+                label={'Biến động tiếp theo sau khi cover'}
                 value={inputs.afterPct}
                 min={-30}
                 max={30}
@@ -903,7 +872,7 @@ export function PreEarningsPage() {
               <div className="tool-grid-2">
                 <NumberField
                   id="pe-sell-price"
-                  label={tx(locale, 'Giá bán thực tế', 'Actual sell price')}
+                  label={'Giá bán thực tế'}
                   value={inputs.sellPrice}
                   min={0}
                   step={100}
@@ -912,7 +881,7 @@ export function PreEarningsPage() {
                 />
                 <NumberField
                   id="pe-cover-price"
-                  label={tx(locale, 'Giá cover thực tế', 'Actual cover price')}
+                  label={'Giá cover thực tế'}
                   value={inputs.coverPrice}
                   min={0}
                   step={100}
@@ -921,20 +890,16 @@ export function PreEarningsPage() {
                 />
               </div>
               <p className="tool-note">
-                {tx(
-                  locale,
-                  'Để trống giá bán = giá hiện tại; để trống giá cover = giá sau BCTC.',
-                  'Empty sell price uses the current price; empty cover price uses the post-earnings price.',
-                )}
+                {'Để trống giá bán = giá hiện tại; để trống giá cover = giá sau BCTC.'}
               </p>
             </div>
           </Card>
 
-          <Card title={tx(locale, '4. Chi phí và điều kiện thị trường', '4. Costs and market conditions')}>
+          <Card title={'4. Chi phí và điều kiện thị trường'}>
             <div className="tool-grid-2">
               <NumberField
                 id="pe-fee"
-                label={tx(locale, 'Phí mỗi chiều', 'Fee per side')}
+                label={'Phí mỗi chiều'}
                 value={inputs.feePct}
                 min={0}
                 step={0.01}
@@ -943,7 +908,7 @@ export function PreEarningsPage() {
               />
               <NumberField
                 id="pe-tax"
-                label={tx(locale, 'Thuế bán', 'Sell tax')}
+                label={'Thuế bán'}
                 value={inputs.taxPct}
                 min={0}
                 step={0.01}
@@ -952,7 +917,7 @@ export function PreEarningsPage() {
               />
               <NumberField
                 id="pe-band"
-                label={tx(locale, 'Biên độ giá/phiên', 'Daily price band')}
+                label={'Biên độ giá/phiên'}
                 value={inputs.bandPct}
                 min={0.1}
                 max={50}
@@ -962,16 +927,16 @@ export function PreEarningsPage() {
               />
               <NumberField
                 id="pe-tplus"
-                label={tx(locale, 'T+ (ngày làm việc)', 'T+ settlement days')}
+                label={'T+ (ngày làm việc)'}
                 value={inputs.tPlus}
                 min={0}
                 step={1}
-                suffix={tx(locale, 'ngày', 'days')}
+                suffix={'ngày'}
                 onChange={(value) => set('tPlus', value)}
               />
               <NumberField
                 id="pe-fill"
-                label={tx(locale, 'Khớp được khi kẹt giá', 'Fill rate when limit-locked')}
+                label={'Khớp được khi kẹt giá'}
                 value={inputs.fillPct}
                 min={0}
                 max={100}
@@ -981,63 +946,55 @@ export function PreEarningsPage() {
               />
             </div>
             <p className="tool-note">
-              {tx(
-                locale,
-                'Biên độ tham khảo: HOSE 7%, HNX 10%, UPCoM 15%. Phí/thuế nên thay bằng mức thực tế của tài khoản.',
-                'Reference bands: HOSE 7%, HNX 10%, UPCoM 15%. Replace fees and tax with your broker’s actual rates.',
-              )}
+              {'Biên độ tham khảo: HOSE 7%, HNX 10%, UPCoM 15%. Phí/thuế nên thay bằng mức thực tế của tài khoản.'}
             </p>
           </Card>
         </aside>
 
         <div className="tool-results">
           <Card
-            title={tx(locale, 'Kết quả sau BCTC', 'Post-earnings result')}
-            subtitle={tx(
-              locale,
-              'So sánh giữ nguyên, hạ chưa cover và hạ rồi mua lại.',
-              'Compare holding, trimming, and trimming plus covering.',
-            )}
+            title={'Kết quả sau BCTC'}
+            subtitle={'So sánh giữ nguyên, hạ chưa cover và hạ rồi mua lại.'}
           >
             <div className="tool-tiles">
               <Tile
-                label={tx(locale, 'Giá sau BCTC', 'Post-earnings price')}
+                label={'Giá sau BCTC'}
                 value={formatMoney(model.post, locale)}
-                sub={`${signedPercent(model.mEff * 100, locale)} ${tx(locale, 'so với giá hiện tại', 'vs current price')}`}
+                sub={`${signedPercent(model.mEff * 100, locale)} ${'so với giá hiện tại'}`}
                 tone={model.mEff > 0 ? 'good' : model.mEff < 0 ? 'bad' : undefined}
               />
               <Tile
-                label={tx(locale, 'Đã bán', 'Sold')}
-                value={`${formatNumber(model.sold, locale)} ${tx(locale, 'cp', 'shares')}`}
-                sub={`${tx(locale, 'Giá bán', 'Sell price')} ${formatMoney(model.Ps, locale)} · ${tx(locale, 'thu ròng', 'net proceeds')} ${formatMoney(model.proceeds, locale)}`}
+                label={'Đã bán'}
+                value={`${formatNumber(model.sold, locale)} ${'cp'}`}
+                sub={`${'Giá bán'} ${formatMoney(model.Ps, locale)} · ${'thu ròng'} ${formatMoney(model.proceeds, locale)}`}
               />
               <Tile
-                label={tx(locale, 'Cover', 'Covered')}
-                value={`${formatNumber(model.buyQty, locale)} ${tx(locale, 'cp', 'shares')}`}
-                sub={`${tx(locale, 'Giá', 'Price')} ${formatMoney(model.Pc, locale)} · ${tx(locale, 'chi', 'cost')} ${formatMoney(model.buyCost, locale)}`}
+                label={'Cover'}
+                value={`${formatNumber(model.buyQty, locale)} ${'cp'}`}
+                sub={`${'Giá'} ${formatMoney(model.Pc, locale)} · ${'chi'} ${formatMoney(model.buyCost, locale)}`}
               />
               <Tile
-                label={tx(locale, 'Tiền mặt còn lại', 'Cash left')}
+                label={'Tiền mặt còn lại'}
                 value={formatMoney(model.cash, locale)}
-                sub={`${tx(locale, 'Cổ phiếu sau cover', 'Shares after cover')}: ${formatNumber(model.finalQty, locale)}`}
+                sub={`${'Cổ phiếu sau cover'}: ${formatNumber(model.finalQty, locale)}`}
                 tone={model.cash > 0 ? 'good' : model.cash < 0 ? 'bad' : undefined}
               />
               <Tile
-                label={tx(locale, 'Lãi/lỗ đã chốt', 'Realised P/L')}
+                label={'Lãi/lỗ đã chốt'}
                 value={<Delta value={exitPL} locale={locale} />}
-                sub={`${plainPercent(config.C > 0 ? (model.exitUnit / config.C - 1) * 100 : 0, locale, 1)} ${tx(locale, 'trên giá vốn', 'on cost')}`}
+                sub={`${plainPercent(config.C > 0 ? (model.exitUnit / config.C - 1) * 100 : 0, locale, 1)} ${'trên giá vốn'}`}
                 tone={exitPL > 0 ? 'good' : exitPL < 0 ? 'bad' : undefined}
               />
               <Tile
-                label={tx(locale, 'Vòng bán rồi mua lại', 'Round trip')}
+                label={'Vòng bán rồi mua lại'}
                 value={<Delta value={roundTrip} locale={locale} />}
-                sub={`${tx(locale, 'Bán ròng', 'Net sell')} ${formatMoney(model.exitUnit, locale)} · ${tx(locale, 'mua ròng', 'net buy')} ${formatMoney(model.Pc * (1 + config.fee), locale)}`}
+                sub={`${'Bán ròng'} ${formatMoney(model.exitUnit, locale)} · ${'mua ròng'} ${formatMoney(model.Pc * (1 + config.fee), locale)}`}
                 tone={roundTrip > 0 ? 'good' : roundTrip < 0 ? 'bad' : undefined}
               />
               <Tile
-                label={tx(locale, 'Giá vốn sau cover', 'Average cost after cover')}
+                label={'Giá vốn sau cover'}
                 value={formatMoney(newAvg, locale)}
-                sub={`${tx(locale, 'Trước khi hạ', 'Before trim')}: ${formatMoney(config.C, locale)}`}
+                sub={`${'Trước khi hạ'}: ${formatMoney(config.C, locale)}`}
               />
             </div>
 
@@ -1045,75 +1002,75 @@ export function PreEarningsPage() {
               {currentWeight != null ? (
                 <>
                   <span className="tool-chip">
-                    {tx(locale, 'Tỷ trọng hiện tại', 'Current weight')} <b>{plainPercent(currentWeight, locale)}</b>
+                    {'Tỷ trọng hiện tại'} <b>{plainPercent(currentWeight, locale)}</b>
                   </span>
                   <span className="tool-chip">
-                    {tx(locale, 'Sau khi hạ', 'After trim')} <b>{trimWeight == null ? '—' : plainPercent(trimWeight, locale)}</b>
+                    {'Sau khi hạ'} <b>{trimWeight == null ? '—' : plainPercent(trimWeight, locale)}</b>
                   </span>
                   <span className="tool-chip">
-                    {tx(locale, 'Sau BCTC + cover', 'After earnings + cover')} <b>{finalWeight == null ? '—' : plainPercent(finalWeight, locale)}</b>
-                    {holdPostWeight != null ? ` (${tx(locale, 'giữ nguyên', 'hold')} ${plainPercent(holdPostWeight, locale)})` : ''}
+                    {'Sau BCTC + cover'} <b>{finalWeight == null ? '—' : plainPercent(finalWeight, locale)}</b>
+                    {holdPostWeight != null ? ` (${'giữ nguyên'} ${plainPercent(holdPostWeight, locale)})` : ''}
                   </span>
                 </>
               ) : (
                 <span className="tool-chip muted">
-                  {tx(locale, 'Nhập tổng giá trị danh mục để xem tỷ trọng.', 'Enter total portfolio value to see weights.')}
+                  {'Nhập tổng giá trị danh mục để xem tỷ trọng.'}
                 </span>
               )}
             </div>
           </Card>
 
           <Card
-            title={tx(locale, 'Điểm hòa vốn', 'Break-even')}
-            subtitle={tx(locale, 'Mức giá sau BCTC mà tại đó hạ tỷ trọng bằng giữ nguyên.', 'The post-earnings price where trimming equals holding.')}
+            title={'Điểm hòa vốn'}
+            subtitle={'Mức giá sau BCTC mà tại đó hạ tỷ trọng bằng giữ nguyên.'}
           >
             {be.be1 == null ? (
               <p className="tool-note">
-                {tx(locale, 'Chưa bán cổ phiếu nào nên chưa có điểm hòa vốn. Tăng tỷ lệ bán ở mục 2.', 'No shares sold yet, so there is no break-even. Increase the trim ratio in section 2.')}
+                {'Chưa bán cổ phiếu nào nên chưa có điểm hòa vốn. Tăng tỷ lệ bán ở mục 2.'}
               </p>
             ) : (
               <>
                 <div className="tool-tiles">
                   <Tile
-                    label={tx(locale, 'Hòa vốn: hạ chưa cover', 'Break-even: trim only')}
+                    label={'Hòa vốn: hạ chưa cover'}
                     value={formatMoney(be.be1, locale)}
-                    sub={`${signedPercent((be.be1 / config.P - 1) * 100, locale, 2)} ${tx(locale, 'so với giá hiện tại', 'vs current price')}`}
+                    sub={`${signedPercent((be.be1 / config.P - 1) * 100, locale, 2)} ${'so với giá hiện tại'}`}
                   />
                   <Tile
-                    label={tx(locale, 'Hòa vốn: hạ rồi cover', 'Break-even: trim + cover')}
+                    label={'Hòa vốn: hạ rồi cover'}
                     value={be.be2 == null ? '—' : formatMoney(be.be2, locale)}
-                    sub={be.be2 == null ? tx(locale, 'Không xác định', 'Not defined') : `${signedPercent((be.be2 / config.P - 1) * 100, locale, 2)} ${tx(locale, 'so với giá hiện tại', 'vs current price')}`}
+                    sub={be.be2 == null ? 'Không xác định' : `${signedPercent((be.be2 / config.P - 1) * 100, locale, 2)} ${'so với giá hiện tại'}`}
                   />
                   <Tile
-                    label={tx(locale, 'Giá mua lại hòa vốn', 'Break-even buy-back price')}
+                    label={'Giá mua lại hòa vốn'}
                     value={be.bePc == null ? '—' : formatMoney(be.bePc, locale)}
-                    sub={tx(locale, 'Mua lại thấp hơn mức này thì vòng bán rồi mua lại có lãi.', 'Buying below this makes the round trip profitable.')}
+                    sub={'Mua lại thấp hơn mức này thì vòng bán rồi mua lại có lãi.'}
                   />
                 </div>
                 <p className="tool-note">
-                  {tx(locale, 'Tại giá sau BCTC đang chọn', 'At the selected post-earnings price')} {formatMoney(model.post, locale)},{' '}
+                  {'Tại giá sau BCTC đang chọn'} {formatMoney(model.post, locale)},{' '}
                   {model.post < be.be1
-                    ? tx(locale, 'hạ chưa cover đang có lợi hơn giữ nguyên.', 'trimming is better than holding.')
+                    ? 'hạ chưa cover đang có lợi hơn giữ nguyên.'
                     : model.post > be.be1
-                      ? tx(locale, 'giữ nguyên đang tốt hơn hạ chưa cover.', 'holding is better than trimming.')
-                      : tx(locale, 'hai phương án bằng nhau.', 'the two options are equal.')}
+                      ? 'giữ nguyên đang tốt hơn hạ chưa cover.'
+                      : 'hai phương án bằng nhau.'}
                 </p>
               </>
             )}
           </Card>
 
           <Card
-            title={tx(locale, 'Gợi ý mức hạ theo mức lỗ tối đa', 'Trim suggestion for your max loss')}
-            subtitle={tx(locale, 'Mức hạ tối thiểu để lỗ ở mức giá đang chọn không vượt ngưỡng.', 'Minimum trim so the loss at the selected price stays within your limit.')}
+            title={'Gợi ý mức hạ theo mức lỗ tối đa'}
+            subtitle={'Mức hạ tối thiểu để lỗ ở mức giá đang chọn không vượt ngưỡng.'}
           >
             {suggestion.kind === 'suggest' ? (
               <>
                 <p className="tool-note">
-                  {tx(locale, 'Cần hạ tối thiểu', 'Trim at least')}{' '}
+                  {'Cần hạ tối thiểu'}{' '}
                   <b>{plainPercent(suggestion.requiredPct ?? 0, locale)}</b>{' '}
                   (~{formatNumber(suggestion.requiredShares ?? 0, locale)}{' '}
-                  {tx(locale, 'cp', 'shares')}).{' '}
-                  {tx(locale, 'Giữ nguyên sẽ lỗ khoảng', 'Holding would lose about')}{' '}
+                  {'cp'}).{' '}
+                  {'Giữ nguyên sẽ lỗ khoảng'}{' '}
                   <span className="tool-delta is-down">
                     {formatMoney(suggestion.lossAtPost, locale)}
                   </span>
@@ -1130,45 +1087,45 @@ export function PreEarningsPage() {
                     }))
                   }
                 >
-                  {tx(locale, `Áp dụng ${suggestion.requiredPct}%`, `Apply ${suggestion.requiredPct}%`)}
+                  {`Áp dụng ${suggestion.requiredPct}%`}
                 </Button>
               </>
             ) : (
               <p className="tool-note">
                 {suggestion.kind === 'disabled'
-                  ? tx(locale, 'Nhập mức lỗ tối đa chấp nhận được để tính mức hạ tối thiểu.', 'Enter a maximum loss to calculate the minimum trim.')
+                  ? 'Nhập mức lỗ tối đa chấp nhận được để tính mức hạ tối thiểu.'
                   : suggestion.kind === 'no-drop'
-                    ? tx(locale, 'Kéo biến động xuống âm hoặc nhập giá thực tế thấp hơn giá hiện tại để tính mức hạ tối thiểu.', 'Move the price change below zero or enter an actual price below the current price to calculate a trim.')
+                    ? 'Kéo biến động xuống âm hoặc nhập giá thực tế thấp hơn giá hiện tại để tính mức hạ tối thiểu.'
                     : suggestion.kind === 'within-limit'
-                      ? tx(locale, `Nếu giá giảm ${signedPercent(model.mEff * 100, locale)} và giữ nguyên, lỗ khoảng ${formatMoney(suggestion.lossAtPost, locale)}, vẫn trong ngưỡng ${formatMoney(suggestion.maxLoss, locale)}. Không cần hạ để giữ trong ngưỡng.`, `If the price falls ${signedPercent(model.mEff * 100, locale)} and you hold, the loss is about ${formatMoney(suggestion.lossAtPost, locale)}, still inside the ${formatMoney(suggestion.maxLoss, locale)} limit. No trim is required to stay inside it.`)
+                      ? `Nếu giá giảm ${signedPercent(model.mEff * 100, locale)} và giữ nguyên, lỗ khoảng ${formatMoney(suggestion.lossAtPost, locale)}, vẫn trong ngưỡng ${formatMoney(suggestion.maxLoss, locale)}. Không cần hạ để giữ trong ngưỡng.`
                       : suggestion.kind === 'cost-too-high'
-                        ? tx(locale, 'Mức giảm đang chọn nhỏ hơn chi phí bán; hạ tỷ trọng không giúp giảm lỗ.', 'The selected drop is smaller than the selling cost; trimming does not reduce the loss.')
-                        : tx(locale, `Ngưỡng ${formatMoney(suggestion.maxLoss, locale)} thấp hơn mức có thể đạt: bán hết vẫn lỗ khoảng ${formatMoney(suggestion.lossAtAll ?? 0, locale)} (chủ yếu do phí, thuế).`, `The ${formatMoney(suggestion.maxLoss, locale)} limit is below what is achievable: selling everything still loses about ${formatMoney(suggestion.lossAtAll ?? 0, locale)} (mostly fees and tax).`)}
+                        ? 'Mức giảm đang chọn nhỏ hơn chi phí bán; hạ tỷ trọng không giúp giảm lỗ.'
+                        : `Ngưỡng ${formatMoney(suggestion.maxLoss, locale)} thấp hơn mức có thể đạt: bán hết vẫn lỗ khoảng ${formatMoney(suggestion.lossAtAll ?? 0, locale)} (chủ yếu do phí, thuế).`}
               </p>
             )}
           </Card>
 
           <Card
-            title={tx(locale, 'Độ nhạy theo giá sau BCTC', 'Sensitivity to post-earnings price')}
-            subtitle={tx(locale, 'Thay đổi tài sản so với hôm nay.', 'Change in wealth versus today.')}
+            title={'Độ nhạy theo giá sau BCTC'}
+            subtitle={'Thay đổi tài sản so với hôm nay.'}
           >
             <div className="tool-table-wrap">
               <table className="tool-table">
                 <thead>
                   <tr>
-                    <th>{tx(locale, 'Biến động', 'Move')}</th>
-                    <th>{tx(locale, 'Giá sau BCTC', 'Post price')}</th>
-                    <th>{tx(locale, 'Giữ nguyên', 'Hold')}</th>
-                    <th>{tx(locale, 'Hạ chưa cover', 'Trim')}</th>
-                    <th>{tx(locale, 'Hạ - giữ', 'Trim - hold')}</th>
-                    <th>{tx(locale, 'Cover - giữ', 'Cover - hold')}</th>
+                    <th>{'Biến động'}</th>
+                    <th>{'Giá sau BCTC'}</th>
+                    <th>{'Giữ nguyên'}</th>
+                    <th>{'Hạ chưa cover'}</th>
+                    <th>{'Hạ - giữ'}</th>
+                    <th>{'Cover - giữ'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {sensitivity.map((row, index) => (
                     <tr key={`${row.movePct}-${index}`} className={row.selected ? 'hl' : undefined}>
                       <td>
-                        {row.selected ? `${tx(locale, 'Đang chọn', 'Selected')} ` : ''}
+                        {row.selected ? `${'Đang chọn'} ` : ''}
                         {signedPercent(row.movePct, locale, 1)}
                       </td>
                       <td>{formatMoney(row.price, locale)}</td>
@@ -1185,18 +1142,18 @@ export function PreEarningsPage() {
           </Card>
 
           <Card
-            title={tx(locale, 'Kịch bản và kỳ vọng', 'Scenarios and expected value')}
-            subtitle={tx(locale, 'Nhập xác suất của ba kịch bản; công cụ tự chuẩn hóa về 100%.', 'Enter probabilities for three scenarios; the tool normalises them to 100%.')}
+            title={'Kịch bản và kỳ vọng'}
+            subtitle={'Nhập xác suất của ba kịch bản; công cụ tự chuẩn hóa về 100%.'}
           >
             <div className="tool-scenario-inputs">
               {inputs.scenarios.map((scenario, index) => (
                 <div className="tool-scenario-row" key={index}>
-                  <span className="tool-scenario-name">{SCENARIO_NAMES[locale][index]}</span>
+                  <span className="tool-scenario-name">{SCENARIO_NAMES[index]}</span>
                   <InlineNumber
                     value={scenario.movePct}
                     onChange={(value) => updateScenario(index, 'movePct', value)}
                     suffix="%"
-                    ariaLabel={`${SCENARIO_NAMES[locale][index]} move`}
+                    ariaLabel={`Biến động ${SCENARIO_NAMES[index]}`}
                     min={-99}
                     max={100}
                     step={0.5}
@@ -1205,7 +1162,7 @@ export function PreEarningsPage() {
                     value={scenario.probability}
                     onChange={(value) => updateScenario(index, 'probability', value)}
                     suffix="%"
-                    ariaLabel={`${SCENARIO_NAMES[locale][index]} probability`}
+                    ariaLabel={`Xác suất ${SCENARIO_NAMES[index]}`}
                     min={0}
                     max={100}
                     step={1}
@@ -1215,53 +1172,53 @@ export function PreEarningsPage() {
             </div>
             {Math.abs(scenarioSet.total - 100) > 0.01 ? (
               <p className="tool-note is-down">
-                {tx(locale, 'Tổng xác suất đang là', 'Total probability is')} {plainPercent(scenarioSet.total, locale)},{' '}
-                {tx(locale, 'công cụ tự chuẩn hóa khi tính.', 'the tool normalises it automatically.')}
+                {'Tổng xác suất đang là'} {plainPercent(scenarioSet.total, locale)},{' '}
+                {'công cụ tự chuẩn hóa khi tính.'}
               </p>
             ) : null}
             <div className="tool-tiles">
               <Tile
-                label={tx(locale, 'EV: hạ - giữ', 'EV: trim - hold')}
+                label={'EV: hạ - giữ'}
                 value={<Delta value={evNo} locale={locale} />}
                 sub={plainPercent((evNo / (config.N * config.P || 1)) * 100, locale, 2)}
                 tone={evNo > 0 ? 'good' : evNo < 0 ? 'bad' : undefined}
               />
               <Tile
-                label={tx(locale, 'EV: cover - giữ', 'EV: cover - hold')}
+                label={'EV: cover - giữ'}
                 value={<Delta value={evCov} locale={locale} />}
                 sub={plainPercent((evCov / (config.N * config.P || 1)) * 100, locale, 2)}
                 tone={evCov > 0 ? 'good' : evCov < 0 ? 'bad' : undefined}
               />
               <Tile
-                label={tx(locale, 'Độ lệch chuẩn: giữ', 'Std dev: hold')}
+                label={'Độ lệch chuẩn: giữ'}
                 value={formatMoney(sdOf('dHold'), locale)}
-                sub={tx(locale, 'Mức dao động giữa các kịch bản', 'Dispersion across scenarios')}
+                sub={'Mức dao động giữa các kịch bản'}
               />
               <Tile
-                label={tx(locale, 'Độ lệch chuẩn: hạ', 'Std dev: trim')}
+                label={'Độ lệch chuẩn: hạ'}
                 value={formatMoney(sdOf('dNo'), locale)}
-                sub={sdOf('dHold') > 0 ? `${plainPercent((1 - sdOf('dNo') / sdOf('dHold')) * 100, locale, 0)} ${tx(locale, 'thấp hơn giữ nguyên', 'lower than holding')}` : ''}
+                sub={sdOf('dHold') > 0 ? `${plainPercent((1 - sdOf('dNo') / sdOf('dHold')) * 100, locale, 0)} ${'thấp hơn giữ nguyên'}` : ''}
               />
             </div>
             <div className="tool-table-wrap">
               <table className="tool-table">
                 <thead>
                   <tr>
-                    <th>{tx(locale, 'Kịch bản', 'Scenario')}</th>
-                    <th>{tx(locale, 'Biến động', 'Move')}</th>
-                    <th>{tx(locale, 'Xác suất', 'Probability')}</th>
-                    <th>{tx(locale, 'Giá', 'Price')}</th>
-                    <th>{tx(locale, 'Giữ nguyên', 'Hold')}</th>
-                    <th>{tx(locale, 'Hạ', 'Trim')}</th>
-                    <th>{tx(locale, 'Cover', 'Cover')}</th>
-                    <th>{tx(locale, 'Hạ - giữ', 'Trim - hold')}</th>
-                    <th>{tx(locale, 'Cover - giữ', 'Cover - hold')}</th>
+                    <th>{'Kịch bản'}</th>
+                    <th>{'Biến động'}</th>
+                    <th>{'Xác suất'}</th>
+                    <th>{'Giá'}</th>
+                    <th>{'Giữ nguyên'}</th>
+                    <th>{'Hạ'}</th>
+                    <th>{'Cover'}</th>
+                    <th>{'Hạ - giữ'}</th>
+                    <th>{'Cover - giữ'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {scenarioSet.rows.map((row, index) => (
                     <tr key={index}>
-                      <td>{SCENARIO_NAMES[locale][index]}</td>
+                      <td>{SCENARIO_NAMES[index]}</td>
                       <td>{signedPercent(row.move * 100, locale, 1)}</td>
                       <td>{plainPercent(row.probability, locale, 1)}</td>
                       <td>{formatMoney(row.price, locale)}</td>
@@ -1273,7 +1230,7 @@ export function PreEarningsPage() {
                     </tr>
                   ))}
                   <tr className="tot">
-                    <td>{tx(locale, 'Kỳ vọng (EV)', 'Expected value')}</td>
+                    <td>{'Kỳ vọng (EV)'}</td>
                     <td>{signedPercent(evM, locale, 2)}</td>
                     <td>100%</td>
                     <td>{formatMoney(evPx, locale)}</td>
@@ -1284,7 +1241,7 @@ export function PreEarningsPage() {
                     <td><Delta value={evCov} locale={locale} /></td>
                   </tr>
                   <tr>
-                    <td>{tx(locale, 'Độ lệch chuẩn', 'Std deviation')}</td>
+                    <td>{'Độ lệch chuẩn'}</td>
                     <td />
                     <td />
                     <td />
@@ -1295,7 +1252,7 @@ export function PreEarningsPage() {
                     <td />
                   </tr>
                   <tr>
-                    <td>{tx(locale, 'Kịch bản xấu nhất', 'Worst scenario')}</td>
+                    <td>{'Kịch bản xấu nhất'}</td>
                     <td />
                     <td />
                     <td />
@@ -1309,36 +1266,36 @@ export function PreEarningsPage() {
               </table>
             </div>
             <ul className="tool-read">
-              <li>{pStarText(pNo, badProbability, locale, tx(locale, 'Hạ chưa cover', 'Trim only'))}</li>
-              <li>{pStarText(pCov, badProbability, locale, tx(locale, 'Hạ rồi cover', 'Trim + cover'))}</li>
+              <li>{pStarText(pNo, badProbability, locale, 'Hạ chưa cover')}</li>
+              <li>{pStarText(pCov, badProbability, locale, 'Hạ rồi cover')}</li>
             </ul>
             {mv ? (
               <div className="tool-suggest">
                 <p>
-                  {tx(locale, 'Mức hạ gợi ý theo mean-variance (ngại rủi ro =', 'Mean-variance suggestion (risk aversion =')} {inputs.lambda.toString().replace('.', ',')}):{' '}
-                  <b>{mv.pct}%</b> {tx(locale, 'vị thế', 'of the position')} (~{formatNumber(mv.sold, locale)} {tx(locale, 'cp', 'shares')}).{' '}
-                  {tx(locale, 'Đây là điểm cân bằng theo niềm tin bạn nhập, không phải khuyến nghị.', 'This balances your inputs; it is not a recommendation.')}
+                  {'Mức hạ gợi ý theo mean-variance (ngại rủi ro ='} {inputs.lambda.toString().replace('.', ',')}):{' '}
+                  <b>{mv.pct}%</b> {'vị thế'} (~{formatNumber(mv.sold, locale)} {'cp'}).{' '}
+                  {'Đây là điểm cân bằng theo niềm tin bạn nhập, không phải khuyến nghị.'}
                 </p>
                 <Button variant="soft" size="sm" onClick={applyMv}>
-                  {tx(locale, `Áp dụng ${mv.pct}%`, `Apply ${mv.pct}%`)}
+                  {`Áp dụng ${mv.pct}%`}
                 </Button>
               </div>
             ) : null}
           </Card>
 
           <Card
-            title={tx(locale, 'Bảng 2 chiều', 'Heatmap')}
-            subtitle={tx(locale, 'Lợi/hại của việc hạ so với giữ nguyên theo tỷ lệ bán và giá sau BCTC.', 'Trim versus hold across sell ratio and post-earnings price.')}
+            title={'Bảng 2 chiều'}
+            subtitle={'Lợi/hại của việc hạ so với giữ nguyên theo tỷ lệ bán và giá sau BCTC.'}
             actions={
               <Segmented
                 value={heatMetric}
                 options={[
-                  { value: 'cover', label: tx(locale, 'Có cover', 'With cover') },
-                  { value: 'trim', label: tx(locale, 'Chưa cover', 'No cover') },
-                  { value: 'pct', label: tx(locale, '% vị thế', '% of position') },
+                  { value: 'cover', label: 'Có cover' },
+                  { value: 'trim', label: 'Chưa cover' },
+                  { value: 'pct', label: '% vị thế' },
                 ]}
                 onChange={(value) => setHeatMetric(value)}
-                ariaLabel={tx(locale, 'Chỉ số heatmap', 'Heatmap metric')}
+                ariaLabel={'Chỉ số heatmap'}
               />
             }
           >
@@ -1346,18 +1303,18 @@ export function PreEarningsPage() {
               <table className="tool-table tool-heat">
                 <thead>
                   <tr>
-                    <th>{tx(locale, 'Bán ↓ / Giá →', 'Sell ↓ / Price →')}</th>
+                    <th>{'Bán ↓ / Giá →'}</th>
                     {heat.cols.map((col) => (
                       <th key={col}>{signedPercent(col, locale, 0)}</th>
                     ))}
-                    <th>{tx(locale, 'EV', 'EV')}</th>
+                    <th>{'EV'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {heat.rows.map((row, rowIndex) => (
                     <tr key={row.sellPct}>
                       <td className={rowIndex === heatSelectedRow ? 'rowsel' : undefined}>
-                        {row.sellPct}% ({formatNumber(row.sold, locale)} {tx(locale, 'cp', 'shares')})
+                        {row.sellPct}% ({formatNumber(row.sold, locale)} {'cp'})
                       </td>
                       {row.values.map((value, colIndex) => (
                         <td
@@ -1377,50 +1334,50 @@ export function PreEarningsPage() {
               </table>
             </div>
             <p className="tool-note">
-              {tx(locale, 'Xanh: hạ có lợi hơn giữ nguyên. Đỏ: kém hơn. Ô viền xanh là gần mức đang chọn.', 'Green: trimming beats holding. Red: worse. The outlined cell is nearest the current plan.')}
+              {'Xanh: hạ có lợi hơn giữ nguyên. Đỏ: kém hơn. Ô viền xanh là gần mức đang chọn.'}
             </p>
           </Card>
 
           <Card
-            title={tx(locale, 'Kẹt sàn, kẹt trần và T+', 'Limit locks and T+')}
-            subtitle={tx(locale, 'Điều gì xảy ra nếu không thoát được hoặc không mua lại được vì giá chạm biên.', 'What happens when you cannot exit or buy back because the price is locked.')}
+            title={'Kẹt sàn, kẹt trần và T+'}
+            subtitle={'Điều gì xảy ra nếu không thoát được hoặc không mua lại được vì giá chạm biên.'}
           >
             <div className="tool-tiles">
               <Tile
-                label={tx(locale, 'Biên độ / phiên', 'Daily band')}
+                label={'Biên độ / phiên'}
                 value={`±${plainPercent(config.band * 100, locale, 1)}`}
                 sub={`${formatMoney(config.P * (1 - config.band), locale)} – ${formatMoney(config.P * (1 + config.band), locale)}`}
               />
               <Tile
-                label={tx(locale, 'Tỷ lệ khớp khi kẹt', 'Fill rate when locked')}
+                label={'Tỷ lệ khớp khi kẹt'}
                 value={plainPercent(config.fill * 100, locale, 0)}
-                sub={tx(locale, 'Phần lệnh giả định khớp được', 'Assumed share of orders filled')}
+                sub={'Phần lệnh giả định khớp được'}
               />
               <Tile
-                label={tx(locale, 'Cover bị khóa T+', 'Cover locked by T+')}
-                value={`${formatNumber(model.buyQty, locale)} ${tx(locale, 'cp', 'shares')}`}
-                sub={model.buyQty > 0 ? `${formatMoney(model.buyQty * model.Pc, locale)} ${tx(locale, 'trong', 'for')} ${config.tPlus} ${tx(locale, 'phiên', 'sessions')}` : tx(locale, 'Chưa cover', 'No cover')}
+                label={'Cover bị khóa T+'}
+                value={`${formatNumber(model.buyQty, locale)} ${'cp'}`}
+                sub={model.buyQty > 0 ? `${formatMoney(model.buyQty * model.Pc, locale)} ${'trong'} ${config.tPlus} ${'phiên'}` : 'Chưa cover'}
               />
               <Tile
-                label={tx(locale, 'Thiệt hại tối đa khi khóa', 'Max loss while locked')}
+                label={'Thiệt hại tối đa khi khóa'}
                 value={locks.lockLoss > 0 ? formatMoney(-locks.lockLoss, locale, { signed: true }) : '—'}
-                sub={locks.lockLoss > 0 ? `${plainPercent(-locks.lockPct, locale)} ${tx(locale, 'giá trị phần cover', 'of the covered value')}` : ''}
+                sub={locks.lockLoss > 0 ? `${plainPercent(-locks.lockPct, locale)} ${'giá trị phần cover'}` : ''}
                 tone={locks.lockLoss > 0 ? 'bad' : undefined}
               />
             </div>
 
-            <h3 className="tool-subhead">{tx(locale, 'Kẹt sàn liên tiếp', 'Consecutive floor locks')}</h3>
+            <h3 className="tool-subhead">{'Kẹt sàn liên tiếp'}</h3>
             <div className="tool-table-wrap">
               <table className="tool-table">
                 <thead>
                   <tr>
-                    <th>{tx(locale, 'Số phiên', 'Sessions')}</th>
-                    <th>{tx(locale, 'Giá', 'Price')}</th>
-                    <th>{tx(locale, 'Giữ nguyên', 'Hold')}</th>
-                    <th>{tx(locale, 'Hạ chưa cover', 'Trim')}</th>
-                    <th>{tx(locale, 'Hạ - giữ', 'Trim - hold')}</th>
-                    <th>{tx(locale, 'Không thoát: giữ', 'Stuck: hold')}</th>
-                    <th>{tx(locale, 'Không thoát: hạ', 'Stuck: trim')}</th>
+                    <th>{'Số phiên'}</th>
+                    <th>{'Giá'}</th>
+                    <th>{'Giữ nguyên'}</th>
+                    <th>{'Hạ chưa cover'}</th>
+                    <th>{'Hạ - giữ'}</th>
+                    <th>{'Không thoát: giữ'}</th>
+                    <th>{'Không thoát: hạ'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1439,18 +1396,18 @@ export function PreEarningsPage() {
               </table>
             </div>
 
-            <h3 className="tool-subhead">{tx(locale, 'Kẹt trần liên tiếp', 'Consecutive ceiling locks')}</h3>
+            <h3 className="tool-subhead">{'Kẹt trần liên tiếp'}</h3>
             <div className="tool-table-wrap">
               <table className="tool-table">
                 <thead>
                   <tr>
-                    <th>{tx(locale, 'Số phiên', 'Sessions')}</th>
-                    <th>{tx(locale, 'Giá', 'Price')}</th>
-                    <th>{tx(locale, 'Giữ nguyên', 'Hold')}</th>
-                    <th>{tx(locale, 'Hạ chưa cover', 'Trim')}</th>
-                    <th>{tx(locale, 'Hạ + cover', 'Cover')}</th>
-                    <th>{tx(locale, 'Cover - giữ', 'Cover - hold')}</th>
-                    <th>{tx(locale, 'Cover chưa mua được', 'Unfilled cover')}</th>
+                    <th>{'Số phiên'}</th>
+                    <th>{'Giá'}</th>
+                    <th>{'Giữ nguyên'}</th>
+                    <th>{'Hạ chưa cover'}</th>
+                    <th>{'Hạ + cover'}</th>
+                    <th>{'Cover - giữ'}</th>
+                    <th>{'Cover chưa mua được'}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1462,70 +1419,70 @@ export function PreEarningsPage() {
                       <td><Delta value={row.dNo} locale={locale} /></td>
                       <td><Delta value={row.dCov} locale={locale} /></td>
                       <td><Delta value={row.vs} locale={locale} /></td>
-                      <td>{formatNumber(row.unfilled, locale)} {tx(locale, 'cp', 'shares')}</td>
+                      <td>{formatNumber(row.unfilled, locale)} {'cp'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <p className="tool-note">
-              {tx(locale, 'Cổ phiếu cover chỉ bán được sau T+. Nếu giá đảo chiều trong thời gian này, phần cover không cắt lỗ được.', 'Covered shares cannot be sold until T+ settles. If the price reverses during that time, the cover cannot be cut.')}
+              {'Cổ phiếu cover chỉ bán được sau T+. Nếu giá đảo chiều trong thời gian này, phần cover không cắt lỗ được.'}
             </p>
           </Card>
 
           <Card
-            title={tx(locale, 'So sánh ba phương án', 'Compare the three options')}
-            subtitle={tx(locale, 'Tại giá sau BCTC đang chọn.', 'At the selected post-earnings price.')}
+            title={'So sánh ba phương án'}
+            subtitle={'Tại giá sau BCTC đang chọn.'}
           >
             <div className="tool-table-wrap">
               <table className="tool-table">
                 <thead>
                   <tr>
-                    <th>{tx(locale, 'Chỉ tiêu', 'Item')}</th>
-                    <th>{tx(locale, 'Giữ nguyên', 'Hold')}</th>
-                    <th>{tx(locale, 'Hạ chưa cover', 'Trim')}</th>
-                    <th>{tx(locale, 'Hạ + cover', 'Trim + cover')}</th>
-                    <th>{tx(locale, 'Chênh lệch', 'Difference')}</th>
+                    <th>{'Chỉ tiêu'}</th>
+                    <th>{'Giữ nguyên'}</th>
+                    <th>{'Hạ chưa cover'}</th>
+                    <th>{'Hạ + cover'}</th>
+                    <th>{'Chênh lệch'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td>{tx(locale, 'Số cổ phiếu', 'Shares')}</td>
+                    <td>{'Số cổ phiếu'}</td>
                     <td>{formatNumber(config.N, locale)}</td>
                     <td>{formatNumber(model.remain, locale)}</td>
                     <td>{formatNumber(model.finalQty, locale)}</td>
                     <td>—</td>
                   </tr>
                   <tr>
-                    <td>{tx(locale, 'Giá trị cổ phiếu', 'Stock value')}</td>
+                    <td>{'Giá trị cổ phiếu'}</td>
                     <td>{formatMoney(model.hold, locale)}</td>
                     <td>{formatMoney(model.remain * model.post, locale)}</td>
                     <td>{formatMoney(model.finalQty * model.post, locale)}</td>
                     <td>—</td>
                   </tr>
                   <tr>
-                    <td>{tx(locale, 'Tiền mặt từ giao dịch', 'Cash from trades')}</td>
+                    <td>{'Tiền mặt từ giao dịch'}</td>
                     <td>0 đ</td>
                     <td>{formatMoney(model.proceeds, locale)}</td>
                     <td>{formatMoney(model.cash, locale)}</td>
                     <td>—</td>
                   </tr>
                   <tr>
-                    <td>{tx(locale, 'Tổng tài sản', 'Total wealth')}</td>
+                    <td>{'Tổng tài sản'}</td>
                     <td>{formatMoney(model.hold, locale)}</td>
                     <td>{formatMoney(model.no, locale)}</td>
                     <td>{formatMoney(model.cv, locale)}</td>
                     <td>—</td>
                   </tr>
                   <tr>
-                    <td>{tx(locale, 'Lãi/lỗ so với giá vốn', 'P/L versus cost')}</td>
+                    <td>{'Lãi/lỗ so với giá vốn'}</td>
                     <td><Delta value={model.hold - config.N * config.C} locale={locale} /></td>
                     <td><Delta value={model.no - config.N * config.C} locale={locale} /></td>
                     <td><Delta value={model.cv - config.N * config.C} locale={locale} /></td>
                     <td>—</td>
                   </tr>
                   <tr className="tot">
-                    <td>{tx(locale, 'Chênh lệch so với giữ', 'Difference vs hold')}</td>
+                    <td>{'Chênh lệch so với giữ'}</td>
                     <td>0 đ</td>
                     <td><Delta value={model.vsNo} locale={locale} /></td>
                     <td><Delta value={model.vsCov} locale={locale} /></td>
@@ -1535,38 +1492,38 @@ export function PreEarningsPage() {
               </table>
             </div>
 
-            <h3 className="tool-subhead">{tx(locale, 'Phần đã bán: bán hay giữ?', 'Sold shares: exit or hold?')}</h3>
+            <h3 className="tool-subhead">{'Phần đã bán: bán hay giữ?'}</h3>
             <div className="tool-table-wrap">
               <table className="tool-table">
                 <thead>
                   <tr>
-                    <th>{tx(locale, 'Chỉ tiêu', 'Item')}</th>
-                    <th>{tx(locale, 'Giữ lại', 'Hold')}</th>
-                    <th>{tx(locale, 'Bán', 'Sell')}</th>
-                    <th>{tx(locale, 'Bán - giữ', 'Sell - hold')}</th>
+                    <th>{'Chỉ tiêu'}</th>
+                    <th>{'Giữ lại'}</th>
+                    <th>{'Bán'}</th>
+                    <th>{'Bán - giữ'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td>{tx(locale, 'Giá mỗi cổ phiếu', 'Price per share')}</td>
+                    <td>{'Giá mỗi cổ phiếu'}</td>
                     <td>{formatMoney(comparison.holdUnit, locale)}</td>
                     <td>{formatMoney(comparison.exitUnit, locale)}</td>
                     <td><Delta value={comparison.exitUnit - comparison.holdUnit} locale={locale} /></td>
                   </tr>
                   <tr>
-                    <td>{tx(locale, 'Tổng giá trị phần này', 'Value of this slice')}</td>
+                    <td>{'Tổng giá trị phần này'}</td>
                     <td>{formatMoney(comparison.holdValue, locale)}</td>
                     <td>{formatMoney(comparison.exitValue, locale)}</td>
                     <td><Delta value={comparison.exitValue - comparison.holdValue} locale={locale} /></td>
                   </tr>
                   <tr>
-                    <td>{tx(locale, 'Lãi/lỗ so với giá vốn', 'P/L versus cost')}</td>
+                    <td>{'Lãi/lỗ so với giá vốn'}</td>
                     <td><Delta value={comparison.holdPL} locale={locale} /></td>
                     <td><Delta value={comparison.exitPL} locale={locale} /></td>
                     <td><Delta value={comparison.exitPL - comparison.holdPL} locale={locale} /></td>
                   </tr>
                   <tr className="tot">
-                    <td>{tx(locale, 'Tỷ suất lãi/lỗ', 'Return on cost')}</td>
+                    <td>{'Tỷ suất lãi/lỗ'}</td>
                     <td>{signedPercent(comparison.holdPct, locale, 2)}</td>
                     <td>{signedPercent(comparison.exitPct, locale, 2)}</td>
                     <td>{signedPercent(comparison.exitPct - comparison.holdPct, locale, 2)}</td>
@@ -1575,45 +1532,45 @@ export function PreEarningsPage() {
               </table>
             </div>
 
-            <h3 className="tool-subhead">{tx(locale, 'Đối chiếu lợi/hại so với giữ nguyên', 'Reconcile the difference versus holding')}</h3>
+            <h3 className="tool-subhead">{'Đối chiếu lợi/hại so với giữ nguyên'}</h3>
             <div className="tool-table-wrap">
               <table className="tool-table">
                 <tbody>
-                  <tr><td>{tx(locale, 'Tránh thiệt hại / bỏ lỡ tăng giá trên phần đã bán', 'Avoided loss / missed upside on sold shares')}</td><td><Delta value={avoided} locale={locale} /></td></tr>
-                  <tr><td>{tx(locale, 'Phí và thuế khi bán', 'Sell fees and tax')}</td><td><Delta value={sellCost} locale={locale} /></td></tr>
-                  <tr><td>{tx(locale, 'Phí khi mua lại', 'Buy-back fee')}</td><td><Delta value={buyFee} locale={locale} /></td></tr>
-                  <tr><td>{tx(locale, 'Chênh giá cover so với giá sau BCTC', 'Cover price gap versus post price')}</td><td><Delta value={coverGap} locale={locale} /></td></tr>
-                  <tr className="tot"><td>{tx(locale, 'Tổng lợi/hại so với giữ nguyên', 'Total difference versus holding')}</td><td><Delta value={reconTotal} locale={locale} /></td></tr>
+                  <tr><td>{'Tránh thiệt hại / bỏ lỡ tăng giá trên phần đã bán'}</td><td><Delta value={avoided} locale={locale} /></td></tr>
+                  <tr><td>{'Phí và thuế khi bán'}</td><td><Delta value={sellCost} locale={locale} /></td></tr>
+                  <tr><td>{'Phí khi mua lại'}</td><td><Delta value={buyFee} locale={locale} /></td></tr>
+                  <tr><td>{'Chênh giá cover so với giá sau BCTC'}</td><td><Delta value={coverGap} locale={locale} /></td></tr>
+                  <tr className="tot"><td>{'Tổng lợi/hại so với giữ nguyên'}</td><td><Delta value={reconTotal} locale={locale} /></td></tr>
                 </tbody>
               </table>
             </div>
 
-            <h3 className="tool-subhead">{tx(locale, 'Sau cover và biến động tiếp theo', 'After cover and the next move')}</h3>
+            <h3 className="tool-subhead">{'Sau cover và biến động tiếp theo'}</h3>
             <div className="tool-table-wrap">
               <table className="tool-table">
                 <thead>
                   <tr>
-                    <th>{tx(locale, 'Chỉ tiêu', 'Item')}</th>
-                    <th>{tx(locale, 'Giữ nguyên', 'Hold')}</th>
-                    <th>{tx(locale, 'Chiến lược', 'Strategy')}</th>
-                    <th>{tx(locale, 'Chênh lệch', 'Difference')}</th>
+                    <th>{'Chỉ tiêu'}</th>
+                    <th>{'Giữ nguyên'}</th>
+                    <th>{'Chiến lược'}</th>
+                    <th>{'Chênh lệch'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td>{tx(locale, 'Giá đánh giá', 'Valuation price')}</td>
+                    <td>{'Giá đánh giá'}</td>
                     <td>{formatMoney(future, locale)}</td>
                     <td>{formatMoney(future, locale)}</td>
                     <td>—</td>
                   </tr>
                   <tr>
-                    <td>{tx(locale, 'Tổng tài sản', 'Total wealth')}</td>
+                    <td>{'Tổng tài sản'}</td>
                     <td>{formatMoney(holdFuture, locale)}</td>
                     <td>{formatMoney(strategyFuture, locale)}</td>
                     <td><Delta value={strategyFuture - holdFuture} locale={locale} /></td>
                   </tr>
                   <tr>
-                    <td>{tx(locale, 'Lãi/lỗ so với giá vốn', 'P/L versus cost')}</td>
+                    <td>{'Lãi/lỗ so với giá vốn'}</td>
                     <td><Delta value={holdFuture - config.N * config.C} locale={locale} /></td>
                     <td><Delta value={strategyFuture - config.N * config.C} locale={locale} /></td>
                     <td><Delta value={strategyFuture - holdFuture} locale={locale} /></td>
@@ -1632,8 +1589,8 @@ export function PreEarningsPage() {
             maxLossField={
               <NumberField
                 id="pe-max-loss"
-                label={tx(locale, 'Mức lỗ tối đa chấp nhận được', 'Maximum acceptable loss')}
-                hint={tx(locale, '0 = tắt gợi ý.', '0 disables the suggestion.')}
+                label={'Mức lỗ tối đa chấp nhận được'}
+                hint={'0 = tắt gợi ý.'}
                 value={inputs.maxLoss}
                 min={0}
                 step={1_000_000}

@@ -84,12 +84,10 @@ export const vi: Record<string, string> = {
   'Gold: vang.today · Stocks: DNSE': 'Vàng: vang.today · Cổ phiếu: DNSE',
   Storage: 'Lưu trữ',
   'On this device': 'Trên thiết bị này',
-  English: 'Tiếng Anh',
-  Vietnamese: 'Tiếng Việt',
-  Language: 'Ngôn ngữ',
   share: 'cổ phần',
   account: 'tài khoản',
   tael: 'lượng',
+  gram: 'gram',
   m2: 'm²',
   'this quarter': 'quý này',
   'since {period}': 'từ {period}',
@@ -357,8 +355,7 @@ export const vi: Record<string, string> = {
   'Preferences, backups, encryption and local data.':
     'Quản lý tùy chọn, sao lưu, mã hóa và dữ liệu trên thiết bị.',
   Preferences: 'Tùy chọn',
-  'Language, theme and valuation': 'Ngôn ngữ, giao diện và định giá',
-  'Stored on this device.': 'Được lưu trên thiết bị này.',
+  'Theme and valuation': 'Giao diện và định giá',
   Theme: 'Giao diện',
   'Choose light, dark or follow your system setting.':
     'Chọn giao diện sáng, tối hoặc theo cài đặt hệ thống.',
@@ -721,7 +718,7 @@ export const vi: Record<string, string> = {
   'Annualized standard deviation from the covariance matrix.':
     'Độ lệch chuẩn hằng năm từ ma trận hiệp phương sai.',
   'Applied to both scenarios using their own baselines.':
-    'Áp dụng cho cả hai kịch bản theo baseline riêng của từng kịch bản.',
+    'Áp dụng cho cả hai kịch bản theo mốc cơ sở riêng của từng kịch bản.',
   'Apply illustrative preset': 'Áp dụng bộ tham số minh họa',
   'Arithmetic weighted average of the group assumptions.':
     'Trung bình cộng có trọng số của các giả định theo nhóm.',
@@ -732,9 +729,9 @@ export const vi: Record<string, string> = {
   Base: 'Cơ sở',
   'Base path, assuming the target allocation is maintained.':
     'Kịch bản cơ sở, giả định duy trì phân bổ mục tiêu.',
-  Baseline: 'Baseline',
-  'Baseline asset classification': 'Phân loại tài sản trong baseline',
-  'Baseline value': 'Giá trị baseline',
+  Baseline: 'Mốc cơ sở',
+  'Baseline asset classification': 'Phân loại tài sản tại mốc cơ sở',
+  'Baseline value': 'Giá trị mốc cơ sở',
   Bear: 'Giảm',
   'Beginning of month': 'Đầu tháng',
   'Blank assumptions stay blank until you enter or accept a labeled preset.':
@@ -748,7 +745,7 @@ export const vi: Record<string, string> = {
     'Ghi nhận ngày {date} từ tài sản và nợ đang hoạt động.',
   'Compare scenarios': 'So sánh kịch bản',
   'Comparing {plan}. Both scenarios must use a saved baseline.':
-    'Đang so sánh {plan}. Cả hai kịch bản phải dùng baseline đã lưu.',
+    'Đang so sánh {plan}. Cả hai kịch bản phải dùng mốc cơ sở đã lưu.',
   'Concentration (HHI)': 'Mức tập trung (HHI)',
   Conservative: 'Thận trọng',
   'Contribution growth rate': 'Tốc độ tăng khoản góp',
@@ -815,7 +812,7 @@ export const vi: Record<string, string> = {
   Hold: 'Giữ',
   Holding: 'Tài sản nắm giữ',
   'Hypothetical group shocks on baseline values. Liabilities stay unchanged. This is not a probabilistic loss estimate.':
-    'Biến động giả định theo nhóm trên giá trị baseline. Nợ giữ nguyên. Đây không phải ước lượng tổn thất theo xác suất.',
+    'Biến động giả định theo nhóm trên giá trị mốc cơ sở. Nợ giữ nguyên. Đây không phải ước lượng tổn thất theo xác suất.',
   'If the optimizer cannot meet the goal, adjust the horizon, contributions, target or constraints. The app never changes them for you.':
     'Nếu bộ tối ưu không đạt mục tiêu, hãy điều chỉnh thời hạn, khoản góp, mục tiêu hoặc ràng buộc. Ứng dụng không bao giờ tự đổi các giá trị này.',
   'Illiquid allocation is above the maximum.': 'Tỷ trọng kém thanh khoản vượt mức tối đa.',
@@ -829,7 +826,7 @@ export const vi: Record<string, string> = {
   'Internal transfers between your own assets are not contributions.':
     'Chuyển tiền giữa các tài sản của bạn không phải khoản góp.',
   'Investability is stored in this plan baseline and never changes the asset record.':
-    'Khả năng đầu tư được lưu trong baseline của kế hoạch này và không bao giờ thay đổi bản ghi tài sản.',
+    'Khả năng đầu tư được lưu trong mốc cơ sở của kế hoạch này và không bao giờ thay đổi bản ghi tài sản.',
   Investable: 'Có thể đầu tư',
   'Investable asset value': 'Giá trị tài sản có thể đầu tư',
   'Investable share of assets': 'Tỷ lệ tài sản có thể đầu tư',
@@ -909,7 +906,7 @@ export const vi: Record<string, string> = {
     'Dự phóng cần phân bổ đầy đủ và lợi nhuận thị trường.',
   Real: 'Thực',
   'Rebalancing mode': 'Chế độ tái cân bằng',
-  'Refresh baseline': 'Làm mới baseline',
+  'Refresh baseline': 'Làm mới mốc cơ sở',
   Rename: 'Đổi tên',
   'Rename scenario': 'Đổi tên kịch bản',
   'Required annual return': 'Lợi nhuận yêu cầu hằng năm',
@@ -926,7 +923,7 @@ export const vi: Record<string, string> = {
   'Scenario A': 'Kịch bản A',
   'Scenario B': 'Kịch bản B',
   'Scenario name': 'Tên kịch bản',
-  'Set a target date after the baseline date.': 'Chọn ngày mục tiêu sau ngày baseline.',
+  'Set a target date after the baseline date.': 'Chọn ngày mục tiêu sau ngày mốc cơ sở.',
   'Set a target date after today.': 'Chọn ngày mục tiêu sau hôm nay.',
   Shock: 'Biến động',
   'Side-by-side': 'So sánh song song',
@@ -950,7 +947,7 @@ export const vi: Record<string, string> = {
   'Target weights apply to investable asset value, not total net worth.':
     'Tỷ trọng mục tiêu áp dụng cho giá trị tài sản có thể đầu tư, không phải tổng tài sản ròng.',
   'Target weights must add up to 100%.': 'Tỷ trọng mục tiêu phải cộng lại bằng 100%.',
-  'The baseline has no active assets.': 'Baseline không có tài sản đang hoạt động.',
+  'The baseline has no active assets.': 'Mốc cơ sở không có tài sản đang hoạt động.',
   'The correlation matrix is not positive semi-definite.':
     'Ma trận tương quan không nửa xác định dương.',
   'The illustrative preset is editable sample data provided by the app, not a market forecast.':
@@ -970,14 +967,14 @@ export const vi: Record<string, string> = {
   'There are no underweight groups at the current target allocation.':
     'Không có nhóm nào thiếu tỷ trọng so với phân bổ mục tiêu hiện tại.',
   'This asset group has no investable holdings in the baseline.':
-    'Nhóm tài sản này không có tài sản có thể đầu tư trong baseline.',
+    'Nhóm tài sản này không có tài sản có thể đầu tư trong mốc cơ sở.',
   'This asset group is disabled for this plan.': 'Nhóm tài sản này đã bị tắt cho kế hoạch này.',
   'This deletes only the planner records for this plan. Your assets, liabilities and activities are not changed.':
     'Thao tác này chỉ xóa dữ liệu kế hoạch của kế hoạch này. Tài sản, nợ và hoạt động của bạn không bị thay đổi.',
   'This deletes only this saved scenario. Other scenarios and your Asset Ledger records are not changed.':
     'Thao tác này chỉ xóa kịch bản đã lưu này. Các kịch bản khác và dữ liệu Asset Ledger của bạn không bị thay đổi.',
   'This plan baseline is missing. Refresh the baseline to continue.':
-    'Không tìm thấy baseline của kế hoạch này. Hãy làm mới baseline để tiếp tục.',
+    'Không tìm thấy mốc cơ sở của kế hoạch này. Hãy làm mới mốc cơ sở để tiếp tục.',
   'This plan has no scenario yet. Create one to start planning.':
     'Kế hoạch này chưa có kịch bản. Hãy tạo một kịch bản để bắt đầu.',
   Total: 'Tổng',
@@ -1002,7 +999,7 @@ export const vi: Record<string, string> = {
   'Volatility is above the target.': 'Độ biến động vượt mức mục tiêu.',
   'Plan details': 'Thông tin kế hoạch',
   'The baseline has no investable holdings yet. Classify a holding as investable first.':
-    'Baseline chưa có tài sản nào được đánh dấu có thể đầu tư. Hãy phân loại một tài sản trước.',
+    'Mốc cơ sở chưa có tài sản nào được đánh dấu có thể đầu tư. Hãy phân loại một tài sản trước.',
   Advanced: 'Nâng cao',
   '5th percentile': 'Phân vị 5%',
   '95th percentile': 'Phân vị 95%',
@@ -1042,7 +1039,7 @@ export const vi: Record<string, string> = {
   'Monte Carlo percentile fan chart': 'Biểu đồ quạt phân vị Monte Carlo',
   'Monte Carlo results are probabilistic illustrations, not forecasts or guarantees. They assume normal monthly returns and the configured correlations.':
     'Kết quả Monte Carlo là minh họa xác suất, không phải dự báo hay bảo đảm. Chúng giả định lợi nhuận tháng phân phối chuẩn và các tương quan đã cấu hình.',
-  'Monte Carlo seed': 'Seed Monte Carlo',
+  'Monte Carlo seed': 'Giá trị khởi tạo Monte Carlo',
   'Monte Carlo simulation': 'Mô phỏng Monte Carlo',
   'Monte Carlo trials': 'Số lần mô phỏng',
   'Non-investable value at target date':
@@ -1063,9 +1060,9 @@ export const vi: Record<string, string> = {
   'Run simulation': 'Chạy mô phỏng',
   'Run the simulation to see a fan chart.': 'Chạy mô phỏng để xem biểu đồ quạt.',
   'Samples correlated monthly returns from the configured assumptions. Runs locally with a reproducible seed.':
-    'Lấy mẫu lợi nhuận tháng có tương quan từ các giả định đã cấu hình. Chạy cục bộ với seed tái lập được.',
+    'Lấy mẫu lợi nhuận tháng có tương quan từ các giả định đã cấu hình. Chạy cục bộ với giá trị khởi tạo tái lập được.',
   'Save backtest data': 'Lưu dữ liệu backtest',
-  Seed: 'Seed',
+  Seed: 'Giá trị khởi tạo',
   'Sell tax rate': 'Thuế bán',
   'Set to zero to keep liabilities unchanged.': 'Đặt bằng 0 để giữ nguyên nợ.',
   'Share of risk': 'Tỷ trọng rủi ro',
@@ -1079,9 +1076,9 @@ export const vi: Record<string, string> = {
   'Target weights must add up to 100% before simulation.':
     'Tỷ trọng mục tiêu phải cộng lại bằng 100% trước khi mô phỏng.',
   'The baseline has no investable stock holdings to split.':
-    'Baseline không có cổ phiếu có thể đầu tư để chia.',
+    'Mốc cơ sở không có cổ phiếu có thể đầu tư để chia.',
   'The same seed reproduces the same simulated paths.':
-    'Cùng một seed sẽ tái lập cùng các đường mô phỏng.',
+    'Cùng một giá trị khởi tạo sẽ tái lập cùng các đường mô phỏng.',
   'The simulation needs returns, volatility and correlations for every weighted group.':
     'Mô phỏng cần lợi nhuận, độ biến động và tương quan cho mọi nhóm có tỷ trọng.',
   'Total interest paid': 'Tổng lãi đã trả',
@@ -1089,7 +1086,7 @@ export const vi: Record<string, string> = {
   Weight: 'Tỷ trọng',
   'Worst year': 'Năm xấu nhất',
   'Year label': 'Nhãn năm',
-  '{trials} simulated paths with seed {seed}.': '{trials} đường mô phỏng với seed {seed}.',
+  '{trials} simulated paths with seed {seed}.': '{trials} đường mô phỏng với giá trị khởi tạo {seed}.',
   '{year} return for {group}': 'Lợi nhuận {year} cho {group}',
   'Apply package': 'Áp dụng gói',
   'Apply suggested package': 'Áp dụng gói gợi ý',
@@ -1108,7 +1105,7 @@ export const vi: Record<string, string> = {
   'Start with': 'Bắt đầu với',
   'Suggested package': 'Gói gợi ý',
   'This replaces the current target weights, assumptions and risk profile with the selected reference package. Your objective and baseline stay unchanged.':
-    'Thay thế tỷ trọng mục tiêu, giả định và hồ sơ rủi ro hiện tại bằng gói tham chiếu đã chọn. Mục tiêu và baseline không thay đổi.',
+    'Thay thế tỷ trọng mục tiêu, giả định và hồ sơ rủi ro hiện tại bằng gói tham chiếu đã chọn. Mục tiêu và mốc cơ sở không thay đổi.',
   'Capital preservation: savings and gold anchor the portfolio.':
     'Bảo toàn vốn: tiền gửi và vàng là trụ cột của danh mục.',
   'Balanced growth with Vietnamese equities, gold and deposits.':
@@ -1139,10 +1136,10 @@ export const vi: Record<string, string> = {
   'Back to plans': 'Quay lại danh sách kế hoạch',
   'This plan no longer exists.': 'Kế hoạch này không còn tồn tại.',
   'This plan needs a saved baseline and scenario before it can be simulated.':
-    'Kế hoạch cần baseline và kịch bản đã lưu trước khi mô phỏng.',
+    'Kế hoạch cần mốc cơ sở và kịch bản đã lưu trước khi mô phỏng.',
   'A deterministic projection is an illustration, not a forecast or a guarantee. Monte Carlo probability and path drawdowns are available in the Advanced tab of the plan.':
     'Dự phóng tất định chỉ là minh họa, không phải dự báo hay bảo đảm. Xác suất Monte Carlo và sụt giảm theo đường có trong tab Nâng cao của kế hoạch.',
-  'Baseline date': 'Ngày baseline',
+  'Baseline date': 'Ngày mốc cơ sở',
   'Contributions are new external capital. Internal transfers between your own assets are not counted.':
     'Khoản góp là vốn mới từ bên ngoài. Chuyển tiền giữa các tài sản của bạn không được tính.',
   'Correlations configured': 'Số tương quan đã cấu hình',

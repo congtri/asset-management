@@ -7,8 +7,6 @@ export const DEFAULT_GOLD_PRODUCT = 'SJL1L10'
 export interface GoldProduct {
   /** Product code used by the vang.today API. */
   code: string
-  /** English display name. */
-  name: string
   /** Vietnamese display name, matching vang.today's own labels. */
   viName: string
   /** Bars and rings have different buy/sell spreads in the Vietnamese market. */
@@ -25,77 +23,66 @@ export interface GoldProduct {
 export const GOLD_PRODUCTS: GoldProduct[] = [
   {
     code: 'SJL1L10',
-    name: 'SJC gold bar',
     viName: 'Vàng miếng SJC',
     category: 'bar',
     aliases: ['SJC', 'SJC9999', 'SJCBAR', 'VANGSJC', 'MIENGSJC', 'VANGMIENG'],
   },
   {
     code: 'BTSJC',
-    name: 'Bao Tin gold bar',
     viName: 'Vàng miếng Bảo Tín',
     category: 'bar',
     aliases: ['BAOTIN', 'BAOTINSJC'],
   },
   {
     code: 'DOHNL',
-    name: 'DOJI Hanoi',
     viName: 'Vàng DOJI Hà Nội',
     category: 'bar',
     aliases: ['DOJIHN', 'DOJIHANOI'],
   },
   {
     code: 'DOHCML',
-    name: 'DOJI HCM',
     viName: 'Vàng DOJI HCM',
     category: 'bar',
     aliases: ['DOJIHCM'],
   },
   {
     code: 'VNGSJC',
-    name: 'VN Gold bar',
     viName: 'Vàng miếng VN Gold',
     category: 'bar',
     aliases: ['VNGOLD'],
   },
   {
     code: 'VIETTINMSJC',
-    name: 'Viettin gold bar',
     viName: 'Vàng miếng Viettin',
     category: 'bar',
     aliases: ['VIETTIN'],
   },
   {
     code: 'PQHNVM',
-    name: 'PNJ Hanoi',
     viName: 'Vàng PNJ Hà Nội',
     category: 'bar',
     aliases: ['PNJ'],
   },
   {
     code: 'SJ9999',
-    name: 'SJC ring',
     viName: 'Vàng nhẫn SJC',
     category: 'ring',
     aliases: ['SJCRING', 'NHANSJC'],
   },
   {
     code: 'DOJINHTV',
-    name: 'DOJI ring',
     viName: 'Nhẫn DOJI',
     category: 'ring',
     aliases: ['DOJI', 'DOJIRING', 'NHANDOJI', 'DOJITRANGSUC', 'NUTRANG'],
   },
   {
     code: 'BT9999NTT',
-    name: 'Bao Tin 9999 ring',
     viName: 'Nhẫn Bảo Tín 9999',
     category: 'ring',
     aliases: ['BAOTIN9999', 'BAOTINRING'],
   },
   {
     code: 'PQHN24NTT',
-    name: 'PNJ 24K ring',
     viName: 'Nhẫn PNJ 24K',
     category: 'ring',
     aliases: ['PNJ24K', 'PNJRING'],
@@ -135,15 +122,15 @@ export function goldProductCode(symbol: string | undefined): string {
 
 export function goldProductName(symbol: string | undefined): string {
   const code = goldProductCode(symbol)
-  return GOLD_PRODUCTS.find((item) => item.code === code)?.name ?? code
+  return GOLD_PRODUCTS.find((item) => item.code === code)?.viName ?? code
 }
 
 /** Display label for a product. Vietnamese users see vang.today's own labels. */
-export function goldProductLabel(symbol: string | undefined, locale: Locale): string {
+export function goldProductLabel(symbol: string | undefined, _locale: Locale): string {
   const code = goldProductCode(symbol)
   const product = GOLD_PRODUCTS.find((item) => item.code === code)
   if (!product) return code
-  return locale === 'vi' ? product.viName : product.name
+  return product.viName
 }
 
 export function goldProductCategory(symbol: string | undefined): 'bar' | 'ring' | null {

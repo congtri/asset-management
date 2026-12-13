@@ -1,4 +1,4 @@
-export type Locale = 'en' | 'vi'
+export type Locale = 'vi'
 
 export const ASSET_GROUPS = [
   'cash',

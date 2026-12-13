@@ -24,7 +24,7 @@ implementation in `src/server/stock-price.ts`.
 ### Browser persistence
 
 - Main records use the Dexie database `asset-ledger` in IndexedDB.
-- Locale and Pre-Earnings tool state use `localStorage`.
+- Pre-Earnings tool state uses `localStorage`.
 - Browser data is isolated by origin and is not synchronized between devices.
 - JSON backup and restore are the supported way to move user records between origins/devices.
 

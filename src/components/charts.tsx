@@ -293,7 +293,7 @@ export function TrendChart({ snapshots }: { snapshots: Snapshot[] }) {
     const [, year, month, day] = dateMatch
     const previousYear = points[index - 1]?.snapshot.period.slice(0, 4)
     const date = new Date(Number(year), Number(month) - 1, Number(day), 12)
-    return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+    return new Intl.DateTimeFormat('vi-VN', {
       month: 'short',
       ...(index === 0 || previousYear !== year ? { year: '2-digit' } : {}),
     }).format(date)

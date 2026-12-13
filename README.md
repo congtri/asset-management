@@ -27,7 +27,7 @@ choose. Small hosting functions proxy stock quotes; they do not receive asset re
   device.
 - **PDF reports.** Download the current quarter or the full history as a PDF with the allocation
   chart, net-worth bridge or snapshot history, activity totals and every holding with buy price,
-  current price and gain/loss. The file is generated on this device in English or Vietnamese.
+  current price and gain/loss. The file is generated on this device in Vietnamese.
 - **Net-worth bridge.** Splits the change into savings, dividends/interest and a valuation/other
   residual, so market moves do not look like savings.
 - **Backups you control.** Download a JSON file or write directly into a chosen folder. Pinned
@@ -35,8 +35,7 @@ choose. Small hosting functions proxy stock quotes; they do not receive asset re
   writes a `pre-restore` safety copy first.
 - **Optional encryption.** AES-GCM 256 with a PBKDF2-SHA256 key (310,000 iterations). The password
   is never stored. Encrypted backups use the app's salt and an in-memory key.
-- **English and Vietnamese.** The choice is stored on the device and defaults to the browser
-  language.
+- **Vietnamese interface.** The app is Vietnamese only; there is no language switch.
 - **Installable PWA.** Works offline after the first load. Choose a light or dark theme, or follow
   the system setting; responsive desktop sidebar and mobile tab bar.
 
@@ -323,7 +322,7 @@ src/
   components/     UI primitives, layout, forms, charts, icons, toasts
   db/             Dexie schema and data helpers
   domain/         Pure logic: money, periods, net worth, prices, crypto, backups
-  i18n/           English keys, Vietnamese dictionary, provider
+  i18n/           Vietnamese dictionary and translation provider
   lib/            Backup orchestration, folder access, downloads, error mapping
   pages/          Overview, Assets, Activity, Reports, Settings, Welcome, Unlock
   server/         Shared stock-price handler for hosting functions

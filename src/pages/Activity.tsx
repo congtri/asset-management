@@ -380,10 +380,10 @@ export function ActivityPage() {
             monthKeys.map((key) => {
               const items = months.get(key) ?? []
               const monthDate = parseIsoDate(`${key}-01`)
-              const monthLabel = new Intl.DateTimeFormat(
-                locale === 'vi' ? 'vi-VN' : 'en-US',
-                { month: 'long', year: 'numeric' },
-              ).format(monthDate)
+              const monthLabel = new Intl.DateTimeFormat('vi-VN', {
+                month: 'long',
+                year: 'numeric',
+              }).format(monthDate)
               return (
                 <Card
                   key={key}
@@ -396,10 +396,9 @@ export function ActivityPage() {
                     {items.map((activity) => {
                       const meta = ACTIVITY_META[activity.type]
                       const date = parseIsoDate(activity.date)
-                      const weekday = new Intl.DateTimeFormat(
-                        locale === 'vi' ? 'vi-VN' : 'en-US',
-                        { weekday: 'short' },
-                      ).format(date)
+                      const weekday = new Intl.DateTimeFormat('vi-VN', {
+                        weekday: 'short',
+                      }).format(date)
                       const linked = assetName(activity.assetId)
                       return (
                         <li key={activity.id} className="activity-row">

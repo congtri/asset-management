@@ -16,11 +16,11 @@ export default defineConfig({
       injectRegister: null,
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Asset Ledger — Personal Net Worth',
+        name: 'Asset Ledger — Tài sản ròng cá nhân',
         short_name: 'Asset Ledger',
         description:
-          'Offline-first net-worth tracker: assets, activity, quarterly reports and encrypted backups.',
-        lang: 'en',
+          'Ứng dụng theo dõi tài sản ròng: tài sản, hoạt động, báo cáo theo quý và sao lưu mã hóa.',
+        lang: 'vi',
         start_url: '/',
         scope: '/',
         display: 'standalone',

@@ -44,7 +44,7 @@ interface RestoreCandidate {
 }
 
 export function SettingsPage() {
-  const { t, locale, setLocale } = useI18n()
+  const { t, locale } = useI18n()
   const { settings, key, saveSettings, enableEncryption, disableEncryption, changePassword } =
     useApp()
   const { showToast } = useToast()
@@ -384,25 +384,9 @@ export function SettingsPage() {
       <div className="settings-stack">
         <Card
           title={t('Preferences')}
-          subtitle={t('Language, theme and valuation')}
+          subtitle={t('Theme and valuation')}
           className="preferences-card"
         >
-          <div className="settings-row">
-            <div>
-              <strong>{t('Language')}</strong>
-              <p className="muted small">{t('Stored on this device.')}</p>
-            </div>
-            <Segmented
-              value={locale}
-              options={[
-                { value: 'en', label: t('English') },
-                { value: 'vi', label: t('Vietnamese') },
-              ]}
-              onChange={setLocale}
-              ariaLabel={t('Language')}
-            />
-          </div>
-
           <div className="settings-row">
             <div>
               <strong>{t('Theme')}</strong>
@@ -743,7 +727,7 @@ export function SettingsPage() {
             className="input"
             value={pinnedLabel}
             onChange={(event) => setPinnedLabel(event.target.value)}
-            placeholder="before-trip"
+            placeholder="trước chuyến đi"
             autoFocus
           />
         </Field>

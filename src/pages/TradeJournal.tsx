@@ -361,7 +361,7 @@ export function TradeJournalPage() {
                 inputMode="decimal"
                 value={plannedPrice}
                 onChange={(event) => setPlannedPrice(event.target.value)}
-                placeholder="Optional"
+                placeholder={t('Optional')}
               />
             </Field>
           </div>

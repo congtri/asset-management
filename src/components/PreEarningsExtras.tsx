@@ -53,8 +53,13 @@ interface JournalEntry {
   expectedDelta: number | null
 }
 
-function tx(locale: Locale, vi: string, en: string): string {
-  return locale === 'vi' ? vi : en
+const HOLDING_FIELD_LABELS: Record<'shares' | 'cost' | 'price' | 'sellPct' | 'coverPct' | 'movePct', string> = {
+  shares: 'Số CP',
+  cost: 'Giá vốn',
+  price: 'Giá hiện tại',
+  sellPct: '% bán',
+  coverPct: '% cover',
+  movePct: 'Biến động riêng %',
 }
 
 function makeId(): string {
@@ -354,7 +359,7 @@ export function PreEarningsExtras({
       return {
         plan,
         key: plan?.id ?? 'current',
-        name: plan?.name ?? tx(locale, 'Kế hoạch hiện tại', 'Current plan'),
+        name: plan?.name ?? 'Kế hoạch hiện tại',
         sold,
         result,
         expected,
@@ -436,7 +441,7 @@ export function PreEarningsExtras({
 
   const savePlan = () => {
     if (plans.length >= 6) {
-      setMessage(tx(locale, 'Đã đủ 6 kế hoạch; hãy xóa bớt trước khi lưu.', 'Maximum of 6 plans reached. Delete one before saving.'))
+      setMessage('Đã đủ 6 kế hoạch; hãy xóa bớt trước khi lưu.')
       return
     }
     const plan: Plan = {
@@ -444,9 +449,9 @@ export function PreEarningsExtras({
       name:
         planName.trim() ||
         (inputs.mode === 'weight'
-          ? tx(locale, `Tỷ trọng ${inputs.targetWeightPct}%`, `Target ${inputs.targetWeightPct}%`)
-          : tx(locale, `Bán ${inputs.sellPct}%`, `Sell ${inputs.sellPct}%`)) +
-          ` · ${tx(locale, 'cover', 'cover')} ${inputs.coverPct}%`,
+          ? `Tỷ trọng ${inputs.targetWeightPct}%`
+          : `Bán ${inputs.sellPct}%`) +
+          ` · ${'cover'} ${inputs.coverPct}%`,
       mode: inputs.mode,
       sellPct: inputs.sellPct,
       targetWeightPct: inputs.targetWeightPct,
@@ -454,7 +459,7 @@ export function PreEarningsExtras({
     }
     setPlans((current) => [...current, plan])
     setPlanName('')
-    setMessage(tx(locale, 'Đã lưu kế hoạch.', 'Plan saved.'))
+    setMessage('Đã lưu kế hoạch.')
   }
 
   const applyPlan = (plan: Plan) => {
@@ -521,11 +526,11 @@ export function PreEarningsExtras({
 
   const addJournalEntry = () => {
     if (inputs.postPrice <= 0) {
-      setMessage(tx(locale, 'Hãy nhập giá thực tế sau BCTC trước khi ghi nhật ký.', 'Enter the actual post-earnings price before logging.'))
+      setMessage('Hãy nhập giá thực tế sau BCTC trước khi ghi nhật ký.')
       return
     }
     if (model.sold <= 0) {
-      setMessage(tx(locale, 'Kế hoạch hiện tại chưa bán cổ phiếu nào.', 'The current plan has no shares to sell.'))
+      setMessage('Kế hoạch hiện tại chưa bán cổ phiếu nào.')
       return
     }
     const expectedDelta = scenarioSet.total > 0
@@ -538,7 +543,7 @@ export function PreEarningsExtras({
       {
         id: makeId(),
         date: journalDate,
-        ticker: ticker.trim().toUpperCase() || tx(locale, '(không mã)', '(no ticker)'),
+        ticker: ticker.trim().toUpperCase() || '(không mã)',
         note: journalNote.trim(),
         shares: config.N,
         cost: config.C,
@@ -555,26 +560,26 @@ export function PreEarningsExtras({
       ...current,
     ])
     setJournalNote('')
-    setMessage(tx(locale, 'Đã ghi kết quả vào nhật ký.', 'Result added to the journal.'))
+    setMessage('Đã ghi kết quả vào nhật ký.')
   }
 
   const exportJournalCsv = () => {
     const rows: unknown[][] = [
       [
-        tx(locale, 'Ngày', 'Date'),
-        tx(locale, 'Mã', 'Ticker'),
-        tx(locale, 'Số cổ phiếu', 'Shares'),
-        tx(locale, 'Giá vốn', 'Cost'),
-        tx(locale, 'Cổ phiếu bán', 'Shares sold'),
-        tx(locale, 'Giá bán', 'Sell price'),
-        tx(locale, 'Cổ phiếu cover', 'Shares covered'),
-        tx(locale, 'Giá cover', 'Cover price'),
-        tx(locale, 'Giá sau BCTC', 'Post-earnings price'),
-        tx(locale, 'Biến động (%)', 'Move (%)'),
-        tx(locale, 'Hạ chưa cover - giữ', 'Trim vs hold'),
-        tx(locale, 'Hạ + cover - giữ', 'Trim + cover vs hold'),
-        tx(locale, 'EV dự kiến', 'Expected value'),
-        tx(locale, 'Ghi chú', 'Note'),
+        'Ngày',
+        'Mã',
+        'Số cổ phiếu',
+        'Giá vốn',
+        'Cổ phiếu bán',
+        'Giá bán',
+        'Cổ phiếu cover',
+        'Giá cover',
+        'Giá sau BCTC',
+        'Biến động (%)',
+        'Hạ chưa cover - giữ',
+        'Hạ + cover - giữ',
+        'EV dự kiến',
+        'Ghi chú',
       ],
       ...journal.map((entry) => [
         entry.date,
@@ -607,7 +612,7 @@ export function PreEarningsExtras({
       `pre-earnings-backup-${new Date().toISOString().slice(0, 10)}.json`,
       new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }),
     )
-    setMessage(tx(locale, 'Đã tải bản sao lưu.', 'Backup downloaded.'))
+    setMessage('Đã tải bản sao lưu.')
   }
 
   const restoreBackup = async (file: File | undefined) => {
@@ -655,10 +660,10 @@ export function PreEarningsExtras({
       if (restoredHoldings) setHoldings(restoredHoldings)
       if (restoredJournal) setJournal(restoredJournal)
       if (restoredMove !== null) setCommonMove(restoredMove)
-      setMessage(tx(locale, 'Đã khôi phục dữ liệu từ file.', 'Backup restored successfully.'))
+      setMessage('Đã khôi phục dữ liệu từ file.')
     } catch (error) {
       setMessage(
-        tx(locale, 'Không thể khôi phục: file không hợp lệ hoặc không tương thích.', 'Restore failed: the file is invalid or incompatible.'),
+        'Không thể khôi phục: file không hợp lệ hoặc không tương thích.',
       )
       console.error('Unable to restore pre-earnings backup.', error)
     }
@@ -673,20 +678,20 @@ export function PreEarningsExtras({
 
   return (
     <>
-      <nav className="tool-extra-nav" aria-label={tx(locale, 'Các phần bổ sung', 'Additional sections')}>
+      <nav className="tool-extra-nav" aria-label={'Các phần bổ sung'}>
         {[
-          ['plans', tx(locale, 'G · Kế hoạch', 'G · Plans')],
-          ['portfolio', tx(locale, 'H · Nhiều mã', 'H · Portfolio')],
-          ['journal', tx(locale, 'I · Nhật ký', 'I · Journal')],
-          ['guide', tx(locale, 'J · Cách đọc', 'J · Guide')],
+          ['plans', 'G · Kế hoạch'],
+          ['portfolio', 'H · Nhiều mã'],
+          ['journal', 'I · Nhật ký'],
+          ['guide', 'J · Cách đọc'],
         ].map(([id, label]) => (
           <a key={id} href={`#pre-earnings-${id}`}>{label}</a>
         ))}
         <Button variant="soft" size="sm" onClick={exportBackup}>
-          {tx(locale, 'Sao lưu JSON', 'Back up JSON')}
+          {'Sao lưu JSON'}
         </Button>
         <Button variant="soft" size="sm" onClick={() => fileInput.current?.click()}>
-          {tx(locale, 'Khôi phục JSON', 'Restore JSON')}
+          {'Khôi phục JSON'}
         </Button>
         <input
           ref={fileInput}
@@ -703,18 +708,18 @@ export function PreEarningsExtras({
 
       <section id="pre-earnings-plans" className="tool-extra-section">
         <Card
-          title={tx(locale, 'G. So sánh nhiều kế hoạch', 'G. Compare saved plans')}
-          subtitle={tx(locale, 'Lưu tối đa 6 phương án và so sánh chúng trên cùng vị thế, giá và kịch bản.', 'Save up to 6 plans and compare them using the same position, prices, and scenarios.')}
+          title={'G. So sánh nhiều kế hoạch'}
+          subtitle={'Lưu tối đa 6 phương án và so sánh chúng trên cùng vị thế, giá và kịch bản.'}
         >
           <div className="tool-extra-toolbar">
             <MiniInput
               type="text"
               value={planName}
-              label={tx(locale, 'Tên kế hoạch', 'Plan name')}
+              label={'Tên kế hoạch'}
               onChange={setPlanName}
             />
             <Button onClick={savePlan} disabled={plans.length >= 6}>
-              {tx(locale, 'Lưu kế hoạch hiện tại', 'Save current plan')}
+              {'Lưu kế hoạch hiện tại'}
             </Button>
             <span className="tool-note">{plans.length}/6</span>
           </div>
@@ -722,13 +727,13 @@ export function PreEarningsExtras({
             <table className="tool-table">
               <thead>
                 <tr>
-                  <th>{tx(locale, 'Kế hoạch', 'Plan')}</th>
-                  <th>{tx(locale, 'Bán', 'Sell')}</th>
-                  <th>{tx(locale, 'Cover', 'Cover')}</th>
-                  <th>{tx(locale, 'Hạ - giữ (giá chọn)', 'Trim - hold (selected price)')}</th>
-                  <th>{tx(locale, 'Cover - giữ', 'Cover - hold')}</th>
+                  <th>{'Kế hoạch'}</th>
+                  <th>{'Bán'}</th>
+                  <th>{'Cover'}</th>
+                  <th>{'Hạ - giữ (giá chọn)'}</th>
+                  <th>{'Cover - giữ'}</th>
                   <th>EV</th>
-                  <th>{tx(locale, 'Kịch bản xấu nhất', 'Worst scenario')}</th>
+                  <th>{'Kịch bản xấu nhất'}</th>
                   <th />
                 </tr>
               </thead>
@@ -746,10 +751,10 @@ export function PreEarningsExtras({
                       {row.plan ? (
                         <div className="tool-extra-actions">
                           <Button variant="soft" size="sm" onClick={() => applyPlan(row.plan!)}>
-                            {tx(locale, 'Tải', 'Apply')}
+                            {'Tải'}
                           </Button>
                           <Button variant="danger" size="sm" onClick={() => removePlan(row.plan!.id)}>
-                            {tx(locale, 'Xóa', 'Delete')}
+                            {'Xóa'}
                           </Button>
                         </div>
                       ) : null}
@@ -764,18 +769,18 @@ export function PreEarningsExtras({
 
       <section id="pre-earnings-portfolio" className="tool-extra-section">
         <Card
-          title={tx(locale, 'H. Nhiều mã cùng lúc', 'H. Multiple holdings')}
-          subtitle={tx(locale, 'Ước tính tác động tổng thể và mô phỏng cú sốc giá chung cho các mã sắp có BCTC.', 'Estimate combined outcomes and common price shocks across multiple earnings positions.')}
+          title={'H. Nhiều mã cùng lúc'}
+          subtitle={'Ước tính tác động tổng thể và mô phỏng cú sốc giá chung cho các mã sắp có BCTC.'}
           actions={
             <div className="tool-extra-actions">
               <Button variant="soft" size="sm" onClick={() => addHolding()}>
-                {tx(locale, 'Thêm dòng', 'Add holding')}
+                {'Thêm dòng'}
               </Button>
               <Button variant="soft" size="sm" onClick={() => addHolding(true)}>
-                {tx(locale, 'Thêm mã đang mô phỏng', 'Add current position')}
+                {'Thêm mã đang mô phỏng'}
               </Button>
               <Button variant="danger" size="sm" onClick={() => setHoldings([])}>
-                {tx(locale, 'Xóa hết', 'Clear all')}
+                {'Xóa hết'}
               </Button>
             </div>
           }
@@ -783,25 +788,25 @@ export function PreEarningsExtras({
           <div className="tool-extra-toolbar tool-extra-toolbar--holdings">
             <div className="tool-extra-control">
               <label className="tool-note" htmlFor="pre-earnings-ticker">
-                {tx(locale, 'Mã cho nhật ký / dòng hiện tại', 'Ticker for journal / current row')}
+                {'Mã cho nhật ký / dòng hiện tại'}
               </label>
               <MiniInput
                 id="pre-earnings-ticker"
                 type="text"
                 value={ticker}
-                label={tx(locale, 'Mã cổ phiếu', 'Ticker')}
+                label={'Mã cổ phiếu'}
                 onChange={setTicker}
               />
             </div>
             {maxLossField}
             <div className="tool-extra-control">
               <label className="tool-note" htmlFor="pre-earnings-shock">
-                {tx(locale, 'Biến động chung (%)', 'Common move (%)')}
+                {'Biến động chung (%)'}
               </label>
               <MiniInput
                 id="pre-earnings-shock"
                 value={commonMove}
-                label={tx(locale, 'Common move', 'Common move')}
+                label={'Biến động chung'}
                 onChange={(value) => {
                   const parsed = value.trim() === '' ? 0 : parseSignedNumberInput(value)
                   if (parsed !== null) setCommonMove(parsed)
@@ -813,44 +818,44 @@ export function PreEarningsExtras({
             <table className="tool-table tool-holdings-table">
               <thead>
                 <tr>
-                  <th>{tx(locale, 'Mã', 'Ticker')}</th>
-                  <th>{tx(locale, 'Số CP', 'Shares')}</th>
-                  <th>{tx(locale, 'Giá vốn', 'Cost')}</th>
-                  <th>{tx(locale, 'Giá hiện tại', 'Current price')}</th>
-                  <th>{tx(locale, '% bán', 'Sell %')}</th>
-                  <th>{tx(locale, '% cover', 'Cover %')}</th>
-                  <th>{tx(locale, 'Biến động riêng %', 'Own move %')}</th>
+                  <th>{'Mã'}</th>
+                  <th>{'Số CP'}</th>
+                  <th>{'Giá vốn'}</th>
+                  <th>{'Giá hiện tại'}</th>
+                  <th>{'% bán'}</th>
+                  <th>{'% cover'}</th>
+                  <th>{'Biến động riêng %'}</th>
                   <th />
                 </tr>
               </thead>
               <tbody>
                 {holdings.map((holding) => (
                   <tr key={holding.id}>
-                    <td><MiniInput type="text" value={holding.ticker} label={tx(locale, 'Mã cổ phiếu', 'Ticker')} onChange={(value) => updateHolding(holding.id, 'ticker', value)} /></td>
+                    <td><MiniInput type="text" value={holding.ticker} label={'Mã cổ phiếu'} onChange={(value) => updateHolding(holding.id, 'ticker', value)} /></td>
                     {(['shares', 'cost', 'price', 'sellPct', 'coverPct', 'movePct'] as const).map((field) => (
                       <td key={field}>
                         <MiniInput
                           value={holding[field] ?? ''}
-                          label={tx(locale, field, field)}
+                          label={HOLDING_FIELD_LABELS[field]}
                           onChange={(value) => updateHolding(holding.id, field, value)}
                         />
                       </td>
                     ))}
-                    <td><Button variant="danger" size="sm" onClick={() => removeHolding(holding.id)}>{tx(locale, 'Xóa', 'Delete')}</Button></td>
+                    <td><Button variant="danger" size="sm" onClick={() => removeHolding(holding.id)}>{'Xóa'}</Button></td>
                   </tr>
                 ))}
                 {holdings.length === 0 ? (
-                  <tr><td colSpan={8}>{tx(locale, 'Chưa có mã. Thêm một dòng để bắt đầu.', 'No holdings yet. Add one to begin.')}</td></tr>
+                  <tr><td colSpan={8}>{'Chưa có mã. Thêm một dòng để bắt đầu.'}</td></tr>
                 ) : null}
               </tbody>
             </table>
           </div>
           {holdings.length > 0 ? (
             <>
-              <h3 className="tool-subhead">{tx(locale, 'Kết quả từng mã và tổng', 'Per-holding results and total')}</h3>
+              <h3 className="tool-subhead">{'Kết quả từng mã và tổng'}</h3>
               <div className="tool-table-wrap">
                 <table className="tool-table">
-                  <thead><tr><th>{tx(locale, 'Mã', 'Ticker')}</th><th>{tx(locale, 'Giá trị vị thế', 'Position value')}</th><th>{tx(locale, 'Bán', 'Sold')}</th><th>{tx(locale, 'Biến động', 'Move')}</th><th>{tx(locale, 'Giữ', 'Hold')}</th><th>{tx(locale, 'Hạ', 'Trim')}</th><th>{tx(locale, 'Cover', 'Cover')}</th><th>{tx(locale, 'Hạ - giữ', 'Trim - hold')}</th><th>{tx(locale, 'Cover - giữ', 'Cover - hold')}</th></tr></thead>
+                  <thead><tr><th>{'Mã'}</th><th>{'Giá trị vị thế'}</th><th>{'Bán'}</th><th>{'Biến động'}</th><th>{'Giữ'}</th><th>{'Hạ'}</th><th>{'Cover'}</th><th>{'Hạ - giữ'}</th><th>{'Cover - giữ'}</th></tr></thead>
                   <tbody>
                     {portfolioResults.rows.map(({ holding, move, sold, outcome }) => (
                       <tr key={holding.id}>
@@ -864,7 +869,7 @@ export function PreEarningsExtras({
                       </tr>
                     ))}
                     <tr className="tot">
-                      <td>{tx(locale, 'Tổng', 'Total')}</td>
+                      <td>{'Tổng'}</td>
                       <td>{formatMoney(portfolioResults.totals.value, locale)}</td>
                       <td colSpan={2} />
                       {[
@@ -878,17 +883,17 @@ export function PreEarningsExtras({
                   </tbody>
                 </table>
               </div>
-              <h3 className="tool-subhead">{tx(locale, 'Cú sốc chung lên toàn danh mục', 'Common portfolio shocks')}</h3>
+              <h3 className="tool-subhead">{'Cú sốc chung lên toàn danh mục'}</h3>
               <div className="tool-table-wrap">
                 <table className="tool-table">
-                  <thead><tr><th>{tx(locale, 'Kết quả', 'Outcome')}</th>{portfolioResults.shocks.map((row) => <th key={row.move}>{row.move > 0 ? '+' : ''}{row.move}%</th>)}</tr></thead>
+                  <thead><tr><th>{'Kết quả'}</th>{portfolioResults.shocks.map((row) => <th key={row.move}>{row.move > 0 ? '+' : ''}{row.move}%</th>)}</tr></thead>
                   <tbody>
                     {([
-                      ['dHold', tx(locale, 'Giữ nguyên', 'Hold')],
-                      ['dNo', tx(locale, 'Hạ chưa cover', 'Trim')],
-                      ['dCov', tx(locale, 'Hạ + cover', 'Trim + cover')],
-                      ['vsNo', tx(locale, 'Hạ - giữ', 'Trim - hold')],
-                      ['vsCov', tx(locale, 'Cover - giữ', 'Cover - hold')],
+                      ['dHold', 'Giữ nguyên'],
+                      ['dNo', 'Hạ chưa cover'],
+                      ['dCov', 'Hạ + cover'],
+                      ['vsNo', 'Hạ - giữ'],
+                      ['vsCov', 'Cover - giữ'],
                     ] as const).map(([field, label]) => (
                       <tr key={field}><td>{label}</td>{portfolioResults.shocks.map((row) => <td key={row.move}><span className={`tool-delta ${row[field] > 0 ? 'is-up' : row[field] < 0 ? 'is-down' : ''}`}>{signedDelta(row[field], locale)}</span></td>)}</tr>
                     ))}
@@ -897,7 +902,7 @@ export function PreEarningsExtras({
               </div>
               {config.NAV > 0 && portfolioResults.totals.value > config.NAV ? (
                 <p className="tool-note is-down">
-                  {tx(locale, 'Tổng giá trị các mã vượt tổng danh mục ở mục 1; hãy kiểm tra lại số liệu.', 'The listed holdings exceed the portfolio value in section 1. Check the inputs.')}
+                  {'Tổng giá trị các mã vượt tổng danh mục ở mục 1; hãy kiểm tra lại số liệu.'}
                 </p>
               ) : null}
             </>
@@ -907,11 +912,11 @@ export function PreEarningsExtras({
 
       <section id="pre-earnings-journal" className="tool-extra-section">
         <Card
-          title={tx(locale, 'I. Nhật ký kết quả thực tế', 'I. Actual-results journal')}
-          subtitle={tx(locale, 'Ghi lại kết quả sau BCTC để xem chiến lược có hiệu quả qua nhiều lần hay không.', 'Record post-earnings outcomes to assess the strategy over time.')}
+          title={'I. Nhật ký kết quả thực tế'}
+          subtitle={'Ghi lại kết quả sau BCTC để xem chiến lược có hiệu quả qua nhiều lần hay không.'}
           actions={
             <div className="tool-extra-actions">
-              <Button variant="soft" size="sm" onClick={exportJournalCsv}>{tx(locale, 'Xuất CSV', 'Export CSV')}</Button>
+              <Button variant="soft" size="sm" onClick={exportJournalCsv}>{'Xuất CSV'}</Button>
             </div>
           }
         >
@@ -920,46 +925,42 @@ export function PreEarningsExtras({
               id="pre-earnings-journal-ticker"
               type="text"
               value={ticker}
-              label={tx(locale, 'Mã cổ phiếu', 'Ticker')}
-              placeholder={tx(locale, 'VD: FPT', 'e.g. FPT')}
+              label={'Mã cổ phiếu'}
+              placeholder={'VD: FPT'}
               onChange={setTicker}
             />
             <MiniInput
               id="pre-earnings-journal-date"
               type="date"
               value={journalDate}
-              label={tx(locale, 'Ngày ghi nhận', 'Date')}
+              label={'Ngày ghi nhận'}
               onChange={setJournalDate}
             />
             <MiniInput
               id="pre-earnings-journal-note"
               type="text"
               value={journalNote}
-              label={tx(locale, 'Ghi chú', 'Note')}
-              placeholder={tx(
-                locale,
-                'VD: phản ứng sau BCTC',
-                'e.g. post-earnings reaction',
-              )}
+              label={'Ghi chú'}
+              placeholder={'VD: phản ứng sau BCTC'}
               onChange={setJournalNote}
             />
-            <Button onClick={addJournalEntry}>{tx(locale, 'Ghi kết quả hiện tại', 'Log current outcome')}</Button>
+            <Button onClick={addJournalEntry}>{'Ghi kết quả hiện tại'}</Button>
           </div>
           {logStats ? (
             <div className="tool-tiles">
-              <div className="tool-tile"><div className="k">{tx(locale, 'Số lần ghi', 'Entries')}</div><div className="v">{logStats.count}</div></div>
-              <div className="tool-tile"><div className="k">{tx(locale, 'Hạ chưa cover có lợi', 'Trim-only wins')}</div><div className="v">{Math.round((logStats.trimWins / logStats.count) * 100)}%</div><div className="s">{logStats.trimWins}/{logStats.count}</div></div>
-              <div className="tool-tile"><div className="k">{tx(locale, 'Hạ + cover có lợi', 'Trim + cover wins')}</div><div className="v">{Math.round((logStats.coverWins / logStats.count) * 100)}%</div><div className="s">{logStats.coverWins}/{logStats.count}</div></div>
-              <div className="tool-tile"><div className="k">{tx(locale, 'Tổng chênh lệch chưa cover', 'Total trim-only difference')}</div><div className={`v ${logStats.trimTotal > 0 ? 'good' : logStats.trimTotal < 0 ? 'bad' : ''}`}>{signedDelta(logStats.trimTotal, locale)}</div></div>
-              <div className="tool-tile"><div className="k">{tx(locale, 'Tổng chênh lệch có cover', 'Total with-cover difference')}</div><div className={`v ${logStats.coverTotal > 0 ? 'good' : logStats.coverTotal < 0 ? 'bad' : ''}`}>{signedDelta(logStats.coverTotal, locale)}</div></div>
+              <div className="tool-tile"><div className="k">{'Số lần ghi'}</div><div className="v">{logStats.count}</div></div>
+              <div className="tool-tile"><div className="k">{'Hạ chưa cover có lợi'}</div><div className="v">{Math.round((logStats.trimWins / logStats.count) * 100)}%</div><div className="s">{logStats.trimWins}/{logStats.count}</div></div>
+              <div className="tool-tile"><div className="k">{'Hạ + cover có lợi'}</div><div className="v">{Math.round((logStats.coverWins / logStats.count) * 100)}%</div><div className="s">{logStats.coverWins}/{logStats.count}</div></div>
+              <div className="tool-tile"><div className="k">{'Tổng chênh lệch chưa cover'}</div><div className={`v ${logStats.trimTotal > 0 ? 'good' : logStats.trimTotal < 0 ? 'bad' : ''}`}>{signedDelta(logStats.trimTotal, locale)}</div></div>
+              <div className="tool-tile"><div className="k">{'Tổng chênh lệch có cover'}</div><div className={`v ${logStats.coverTotal > 0 ? 'good' : logStats.coverTotal < 0 ? 'bad' : ''}`}>{signedDelta(logStats.coverTotal, locale)}</div></div>
               {logStats.expectedAverage !== null ? (
-                <div className="tool-tile"><div className="k">{tx(locale, 'EV trung bình / thực tế', 'Average expected / actual')}</div><div className="v">{signedDelta(logStats.expectedAverage, locale)}</div><div className="s">{signedDelta(logStats.actualAverage ?? 0, locale)} · {logStats.expectedCount} {tx(locale, 'lần', 'entries')}</div></div>
+                <div className="tool-tile"><div className="k">{'EV trung bình / thực tế'}</div><div className="v">{signedDelta(logStats.expectedAverage, locale)}</div><div className="s">{signedDelta(logStats.actualAverage ?? 0, locale)} · {logStats.expectedCount} {'lần'}</div></div>
               ) : null}
             </div>
           ) : null}
           <div className="tool-table-wrap">
             <table className="tool-table">
-              <thead><tr><th>{tx(locale, 'Ngày', 'Date')}</th><th>{tx(locale, 'Mã', 'Ticker')}</th><th>{tx(locale, 'Bán / cover', 'Sold / covered')}</th><th>{tx(locale, 'Giá bán', 'Sell price')}</th><th>{tx(locale, 'Giá sau BCTC', 'Post price')}</th><th>{tx(locale, 'Giá cover', 'Cover price')}</th><th>{tx(locale, 'Hạ - giữ', 'Trim - hold')}</th><th>{tx(locale, 'Cover - giữ', 'Cover - hold')}</th><th>EV</th><th>{tx(locale, 'Ghi chú', 'Note')}</th><th /></tr></thead>
+              <thead><tr><th>{'Ngày'}</th><th>{'Mã'}</th><th>{'Bán / cover'}</th><th>{'Giá bán'}</th><th>{'Giá sau BCTC'}</th><th>{'Giá cover'}</th><th>{'Hạ - giữ'}</th><th>{'Cover - giữ'}</th><th>EV</th><th>{'Ghi chú'}</th><th /></tr></thead>
               <tbody>
                 {journal.map((entry) => (
                   <tr key={entry.id}>
@@ -972,10 +973,10 @@ export function PreEarningsExtras({
                     <td><span className={`tool-delta ${entry.coverDelta > 0 ? 'is-up' : entry.coverDelta < 0 ? 'is-down' : ''}`}>{signedDelta(entry.coverDelta, locale)}</span></td>
                     <td>{entry.expectedDelta === null ? '—' : signedDelta(entry.expectedDelta, locale)}</td>
                     <td className="tool-extra-note">{entry.note}</td>
-                    <td><Button variant="danger" size="sm" onClick={() => removeJournalEntry(entry.id)}>{tx(locale, 'Xóa', 'Delete')}</Button></td>
+                    <td><Button variant="danger" size="sm" onClick={() => removeJournalEntry(entry.id)}>{'Xóa'}</Button></td>
                   </tr>
                 ))}
-                {journal.length === 0 ? <tr><td colSpan={11}>{tx(locale, 'Chưa có ghi chép. Nhập giá thực tế sau BCTC rồi ghi kết quả hiện tại.', 'No entries yet. Enter an actual post-earnings price, then log the result.')}</td></tr> : null}
+                {journal.length === 0 ? <tr><td colSpan={11}>{'Chưa có ghi chép. Nhập giá thực tế sau BCTC rồi ghi kết quả hiện tại.'}</td></tr> : null}
               </tbody>
             </table>
           </div>
@@ -983,18 +984,18 @@ export function PreEarningsExtras({
       </section>
 
       <section id="pre-earnings-guide" className="tool-extra-section">
-        <Card title={tx(locale, 'J. Cách đọc và lưu ý', 'J. How to read the results')}>
+        <Card title={'J. Cách đọc và lưu ý'}>
           <ul className="tool-read">
-            <li>{tx(locale, 'Giá giảm sau BCTC: bán trước có thể giữ lại tiền mặt và giảm phần tài sản chịu ảnh hưởng bởi giá cổ phiếu.', 'If the price falls after earnings, trimming may preserve cash and reduce exposure to the decline.')}</li>
-            <li>{tx(locale, 'Giá tăng sau BCTC: phần đã bán bỏ lỡ một phần mức tăng; mua lại ở giá cao hơn làm giảm lợi ích của vòng bán-cover.', 'If the price rises, trimmed shares miss some upside; buying back higher reduces the benefit of the round trip.')}</li>
-            <li>{tx(locale, 'Cover là mua lại cổ phiếu đã bán. Cover một phần giữ lại tiền mặt nhưng giảm mức tham gia nếu giá tiếp tục tăng.', 'Cover means buying back shares previously sold. Partial cover retains cash but reduces exposure to further upside.')}</li>
-            <li>{tx(locale, 'EV phụ thuộc vào xác suất và biến động do bạn nhập. Mức hạ gợi ý là mô hình tham khảo, không phải dự báo hay khuyến nghị đầu tư.', 'Expected value depends on the probabilities and moves you enter. Suggested trims are modeling aids, not forecasts or investment advice.')}</li>
-            <li>{tx(locale, 'Mô hình giả định có thể khớp lệnh như nhập liệu; không xét thanh khoản, trượt giá, bước giá hay cổ tức. T+ chỉ dùng để cảnh báo rủi ro.', 'The model assumes fills as entered and excludes liquidity, slippage, tick size, and dividends. T+ is only a risk indicator.')}</li>
-            <li>{tx(locale, 'Số liệu được lưu trong trình duyệt này. Hãy sao lưu JSON để giữ kế hoạch, danh mục và nhật ký khi đổi thiết bị hoặc trình duyệt.', 'Data is stored in this browser. Export a JSON backup to preserve plans, holdings, and journal entries across devices or browsers.')}</li>
+            <li>{'Giá giảm sau BCTC: bán trước có thể giữ lại tiền mặt và giảm phần tài sản chịu ảnh hưởng bởi giá cổ phiếu.'}</li>
+            <li>{'Giá tăng sau BCTC: phần đã bán bỏ lỡ một phần mức tăng; mua lại ở giá cao hơn làm giảm lợi ích của vòng bán-cover.'}</li>
+            <li>{'Cover là mua lại cổ phiếu đã bán. Cover một phần giữ lại tiền mặt nhưng giảm mức tham gia nếu giá tiếp tục tăng.'}</li>
+            <li>{'EV phụ thuộc vào xác suất và biến động do bạn nhập. Mức hạ gợi ý là mô hình tham khảo, không phải dự báo hay khuyến nghị đầu tư.'}</li>
+            <li>{'Mô hình giả định có thể khớp lệnh như nhập liệu; không xét thanh khoản, trượt giá, bước giá hay cổ tức. T+ chỉ dùng để cảnh báo rủi ro.'}</li>
+            <li>{'Số liệu được lưu trong trình duyệt này. Hãy sao lưu JSON để giữ kế hoạch, danh mục và nhật ký khi đổi thiết bị hoặc trình duyệt.'}</li>
           </ul>
           <div className="tool-extra-toolbar">
-            <Button variant="soft" onClick={exportBackup}>{tx(locale, 'Sao lưu toàn bộ (JSON)', 'Back up all data (JSON)')}</Button>
-            <Button variant="soft" onClick={() => fileInput.current?.click()}>{tx(locale, 'Khôi phục từ JSON', 'Restore from JSON')}</Button>
+            <Button variant="soft" onClick={exportBackup}>{'Sao lưu toàn bộ (JSON)'}</Button>
+            <Button variant="soft" onClick={() => fileInput.current?.click()}>{'Khôi phục từ JSON'}</Button>
           </div>
         </Card>
       </section>

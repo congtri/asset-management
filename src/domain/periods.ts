@@ -86,9 +86,9 @@ export function comparePeriods(a: string, b: string): number {
   return a.localeCompare(b)
 }
 
-export function periodLabel(period: string, locale: Locale): string {
+export function periodLabel(period: string, _locale: Locale): string {
   const { year, quarter } = parts(period)
-  return locale === 'vi' ? `Quý ${quarter}/${year}` : `Q${quarter} ${year}`
+  return `Quý ${quarter}/${year}`
 }
 
 export function currentPeriod(now: Date = new Date()): string {
@@ -109,28 +109,28 @@ export function parseIsoDate(isoDate: string): Date {
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
 }
 
-export function formatDate(isoDate: string, locale: Locale): string {
+export function formatDate(isoDate: string, _locale: Locale): string {
   const date = parseIsoDate(isoDate)
-  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+  return new Intl.DateTimeFormat('vi-VN', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   }).format(date)
 }
 
-export function formatShortDate(isoDate: string, locale: Locale): string {
+export function formatShortDate(isoDate: string, _locale: Locale): string {
   const date = parseIsoDate(isoDate)
-  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', {
+  return new Intl.DateTimeFormat('vi-VN', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
   }).format(date)
 }
 
-export function formatDateTime(iso: string, locale: Locale): string {
+export function formatDateTime(iso: string, _locale: Locale): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
-  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+  return new Intl.DateTimeFormat('vi-VN', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

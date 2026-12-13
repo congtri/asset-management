@@ -211,7 +211,7 @@ describe('renderReportPdf', () => {
     const bytes = await renderReportPdf(model, {
       fonts,
       locale: 'vi',
-      t: (key, params) => translate('vi', key, params),
+      t: (key, params) => translate(key, params),
     })
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-')
     const doc = await PDFDocument.load(bytes)
@@ -231,8 +231,8 @@ describe('renderReportPdf', () => {
     const model = buildReportModel({ scope: 'full', assets: many, activities, snapshots, now })
     const bytes = await renderReportPdf(model, {
       fonts,
-      locale: 'en',
-      t: (key, params) => translate('en', key, params),
+      locale: 'vi',
+      t: (key, params) => translate(key, params),
     })
     const doc = await PDFDocument.load(bytes)
     expect(doc.getPageCount()).toBeGreaterThan(1)
