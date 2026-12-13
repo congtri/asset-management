@@ -166,7 +166,12 @@ export function OverviewPage() {
         <div className="hero-foot">
           <div className="hero-stat">
             <span>{t('Assets tracked')}</span>
-            <strong className="num">{activeAssets.length}</strong>
+            <strong
+              className="num"
+              aria-label={hideValues ? t('Count hidden') : undefined}
+            >
+              {hideValues ? '***' : activeAssets.length}
+            </strong>
           </div>
           <div className="hero-stat">
             <span>{t('Groups with value')}</span>

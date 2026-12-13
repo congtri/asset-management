@@ -43,6 +43,7 @@ export const vi: Record<string, string> = {
   'Hide amounts': 'Ẩn số tiền',
   'Show amounts': 'Hiện số tiền',
   'Amount hidden': 'Số tiền đã được ẩn',
+  'Count hidden': 'Số lượng đã được ẩn',
   Liabilities: 'Nợ',
   'Total liabilities': 'Tổng nợ',
   'Balance sheet': 'Bảng cân đối kế toán',

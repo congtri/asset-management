@@ -969,6 +969,16 @@ test('keeps the overview privacy toggle circular', async ({ page }) => {
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(41.99)
   expect(Math.abs((box?.width ?? 0) - (box?.height ?? 0))).toBeLessThanOrEqual(0.01)
   await expect(toggle).toHaveCSS('border-radius', '50%')
+
+  const assetsTracked = page
+    .locator('.hero-stat')
+    .filter({ hasText: 'Tài sản hiện tại' })
+    .locator('strong')
+  await expect(assetsTracked).toHaveText('0')
+  await toggle.click()
+  await expect(assetsTracked).toHaveText('***')
+  await toggle.click()
+  await expect(assetsTracked).toHaveText('0')
 })
 
 test('places the maximum-loss input beside the current ticker on desktop', async ({ page }) => {
