@@ -6,11 +6,10 @@ import {
   type PlannerAllocation,
   type PlannerGroup,
 } from '../../domain/types'
-import { fullAllocation } from '../../domain/planner'
+import { fullAllocation, maxShare } from '../../domain/planner'
 import { formatMoney, formatPercent } from '../../domain/money'
 import { useI18n } from '../../i18n'
 import { HelpButton } from './HelpButton'
-import { PercentInput } from './inputs'
 
 const HELP_TEXT: Record<PlannerGroup, string> = {
   gold: 'Gold does not pay income and can swing with world prices.',
@@ -54,6 +53,7 @@ export function AllocationSliders({
       {PLANNER_GROUPS.map((group) => {
         const share = allocation[group]
         const label = labelOf(group)
+        const maxPercent = Math.floor(maxShare(allocation, group) * 100 + 1e-9)
         const open = openHelp === group
         return (
           <div className="planner-slider-row" key={group}>
@@ -79,25 +79,40 @@ export function AllocationSliders({
                 {t(HELP_TEXT[group])}
               </p>
             ) : null}
-            <input
-              id={`planner-share-${group}`}
-              className="tool-range"
-              type="range"
-              min={0}
-              max={100}
-              step={1}
-              value={Math.min(100, Math.round(share * 100))}
-              aria-label={t('Allocation for {group}', { group: label })}
-              onInput={(event) => onChange(group, Number(event.currentTarget.value) / 100)}
-            />
-            <div className="planner-slider-return">
-              <label htmlFor={`planner-return-${group}`}>{t('Return per year')}</label>
-              <PercentInput
-                id={`planner-return-${group}`}
-                value={returns[group]}
-                onChange={(value) => onReturnChange(group, value ?? 0)}
-                ariaLabel={t('Expected return for {group}', { group: label })}
-              />
+            <div className="planner-slider-controls">
+              <div className="planner-slider-main">
+                <span className="planner-slider-caption">{t('Allocation')}</span>
+                <input
+                  id={`planner-share-${group}`}
+                  className="tool-range"
+                  type="range"
+                  min={0}
+                  max={maxPercent}
+                  step={1}
+                  value={Math.min(maxPercent, Math.round(share * 100))}
+                  aria-label={t('Allocation for {group}', { group: label })}
+                  onInput={(event) => onChange(group, Number(event.currentTarget.value) / 100)}
+                />
+              </div>
+              <div className="planner-slider-return">
+                <span className="planner-slider-caption">
+                  {t('Return')}
+                  <b className="num">{formatPercent(returns[group], locale)}</b>
+                </span>
+                <input
+                  id={`planner-return-${group}`}
+                  className="tool-range"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={Math.min(100, Math.round(returns[group] * 100))}
+                  aria-label={t('Expected return for {group}', { group: label })}
+                  onInput={(event) =>
+                    onReturnChange(group, Number(event.currentTarget.value) / 100)
+                  }
+                />
+              </div>
             </div>
           </div>
         )

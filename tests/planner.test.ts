@@ -11,6 +11,7 @@ import {
   expectedReturn,
   fullAllocation,
   ledgerAllocation,
+  maxShare,
   nominalTarget,
   normalizeAllocation,
   normalizeReturns,
@@ -122,11 +123,32 @@ describe('allocation', () => {
     expect(allocation.other).toBeCloseTo(0.1, 10)
   })
 
-  it('clamps each share independently to 0–100%', () => {
-    expect(clampShare(1.2)).toBe(1)
-    expect(clampShare(-0.1)).toBe(0)
-    expect(clampShare(0.2)).toBeCloseTo(0.2, 10)
-    expect(clampShare(Number.NaN)).toBe(0)
+  it('caps each share at the remaining headroom', () => {
+    const allocation = {
+      gold: 0.1,
+      cash: 0.1,
+      savings: 0.1,
+      stocks: 0.1,
+      realEstate: 0.1,
+      other: 0.1,
+    }
+    expect(maxShare(allocation, 'stocks')).toBeCloseTo(0.5, 10)
+    expect(clampShare(allocation, 'stocks', 1)).toBeCloseTo(0.5, 10)
+    expect(clampShare(allocation, 'stocks', 0.2)).toBeCloseTo(0.2, 10)
+  })
+
+  it('locks increases once the total reaches 100%', () => {
+    const allocation = {
+      gold: 0,
+      cash: 1,
+      savings: 0,
+      stocks: 0,
+      realEstate: 0,
+      other: 0,
+    }
+    expect(maxShare(allocation, 'stocks')).toBe(0)
+    expect(clampShare(allocation, 'stocks', 0.4)).toBe(0)
+    expect(clampShare(allocation, 'cash', 0.6)).toBeCloseTo(0.6, 10)
   })
 })
 
@@ -306,7 +328,7 @@ describe('scenario returns', () => {
   it('clamps per-group returns to a calculable range', () => {
     const returns = normalizeReturns({ stocks: 5, cash: -5 })
     expect(returns.stocks).toBe(1)
-    expect(returns.cash).toBe(-0.99)
+    expect(returns.cash).toBe(0)
   })
 })
 

@@ -731,6 +731,7 @@ export const vi: Record<string, string> = {
   'Expected return (%/year)': 'Lợi nhuận kỳ vọng (%/năm)',
   'Desired return (%/year)': 'Lợi nhuận mong muốn (%/năm)',
   'Return per year': 'Lợi nhuận/năm',
+  Return: 'LN',
   'Expected return for {group}': 'Lợi nhuận kỳ vọng cho {group}',
   'Explain expected return': 'Giải thích lợi nhuận kỳ vọng',
   'This is the annual return you hope to earn. The tool compares it with the return the current allocation is expected to produce.':

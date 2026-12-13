@@ -88,12 +88,14 @@ Six slider rows, in this order:
 
 **Slider rules:**
 - Each slider is draggable, step 1%, range 0–100%.
-- Sliders are independent. The combined allocation may exceed 100%; when it does, show "Total allocation is X, above 100%. Reduce at least one slider." and pause the calculation.
+- Each slider is capped at the remaining headroom. The combined allocation never exceeds 100%; when the total is 100%, a slider can only decrease, so another group must be reduced before increasing a different one.
 - When the total reaches 100%, show: "Allocation reached 100%."
 - When the total is below 100%, show how much is not yet allocated. Unallocated NAV is treated as cash (0%/year) in the projection.
 - Every row has a small `?` button that expands a short explanation for that group.
 - Each row shows % and amount: `share × investable NAV`.
-- Each row also has a "Return per year" percent input. These per-group returns feed the expected return, projection, and volatility calculations and are saved with the configuration.
+- Each row has a second slider for that group's expected return, range 0–100%/year, on the same row as the allocation slider and one-third its length. The current return is shown above that slider.
+- Rows are separated by a thin divider line.
+- The per-group returns feed the expected return, projection, and volatility calculations and are saved with the configuration.
 - Under the "Other" row, the help text explains that it includes bonds, funds, and other assets and that the default expected return follows government bonds.
 
 **Desired return and plan rating:**
@@ -304,7 +306,7 @@ The MVP assumes the full NAV is allocated by the chosen shares. Liabilities are 
 - `C*` for the example in 4.4 (tolerance ≤ 1 million VND).
 - Volatility cases in 4.5.
 - Six shares summing above 100% → function returns an error, no calculation.
-- Each slider clamps to 0–100% independently and may push the total above 100%.
+- Dragging a slider clamps the share to the remaining headroom; at 100% it cannot grow.
 - An allocation below 100% reports the unallocated remainder.
 - Plan rating: a desired return above the allocation expectation is risky; equal or lower is neutral.
 - Editing a per-group return changes the allocation's expected return and projection.
@@ -316,7 +318,7 @@ The MVP assumes the full NAV is allocated by the chosen shares. Liabilities are 
 - Dragging any slider updates the total and the 100% notice.
 - Editing a per-group return updates the expected return and projection but not the allocation.
 - "Reset to ledger" restores the allocation from the ledger.
-- Total above 100% → the over-allocation notice appears and the calculation pauses.
+- At 100%, increasing a slider is blocked until another group is reduced.
 - The `?` button expands and collapses the explanation for a group.
 - Entering a desired return updates the Neutral/Risky badge and result metric.
 

@@ -114,7 +114,7 @@ export function PortfolioPlannerPage() {
   const changeShare = (group: PlannerGroup, share: number) => {
     setConfig((current) => {
       if (!current) return current
-      const next = clampShare(share)
+      const next = clampShare(current.allocation, group, share)
       if (Math.abs(next - current.allocation[group]) < 1e-12) return current
       return {
         ...current,
@@ -125,7 +125,7 @@ export function PortfolioPlannerPage() {
   }
 
   const changeReturn = (group: PlannerGroup, value: number) => {
-    const next = Math.min(1, Math.max(-0.99, value))
+    const next = Math.min(1, Math.max(0, value))
     if (!Number.isFinite(next)) return
     setConfig((current) => {
       if (!current || Math.abs(next - current.returns[group]) < 1e-12) return current

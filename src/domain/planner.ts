@@ -95,7 +95,7 @@ export function normalizeReturns(
   for (const group of PLANNER_GROUPS) {
     const rate = value[group]
     if (typeof rate === 'number' && Number.isFinite(rate)) {
-      returns[group] = Math.min(1, Math.max(-0.99, rate))
+      returns[group] = Math.min(1, Math.max(0, rate))
     }
   }
   return returns
@@ -164,13 +164,24 @@ export function fullAllocation(allocation: PlannerAllocation): AllocationCheck {
   }
 }
 
+/** Largest share the group can take without pushing the total above 100%. */
+export function maxShare(allocation: PlannerAllocation, group: PlannerGroup): number {
+  const total = PLANNER_GROUPS.reduce((sum, entry) => sum + allocation[entry], 0)
+  const headroom = allocation[group] + (1 - total)
+  return Math.max(0, Math.min(1, headroom))
+}
+
 /**
- * Clamps a single slider share to 0–100%. Sliders are independent: raising one
- * may push the total above 100%, which is reported by `fullAllocation`.
+ * Clamps a slider share to the remaining headroom. When the total is already
+ * 100%, a slider can only move down; another group must be reduced first.
  */
-export function clampShare(share: number): number {
+export function clampShare(
+  allocation: PlannerAllocation,
+  group: PlannerGroup,
+  share: number,
+): number {
   if (!Number.isFinite(share) || share <= 0) return 0
-  return Math.min(1, share)
+  return Math.min(share, maxShare(allocation, group))
 }
 
 export type PlannerRiskProfile = 'neutral' | 'risky'
