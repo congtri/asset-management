@@ -131,37 +131,37 @@ export function AdvancedAnalytics({
         subtitle={t(
           'Samples correlated monthly returns from the configured assumptions. Runs locally with a reproducible seed.',
         )}
-        actions={
-          <div className="planner-card-actions">
-            <Field label={t('Trials')} htmlFor="planner-advanced-trials">
-              <input
-                id="planner-advanced-trials"
-                className="input num"
-                type="number"
-                min={100}
-                max={10000}
-                step={100}
-                value={trials}
-                onChange={(event) =>
-                  setTrials(Math.max(1, Math.min(20000, Number(event.target.value) || 1)))
-                }
-              />
-            </Field>
-            <Field label={t('Seed')} htmlFor="planner-advanced-seed">
-              <input
-                id="planner-advanced-seed"
-                className="input num"
-                type="number"
-                value={seed}
-                onChange={(event) => setSeed(Number(event.target.value) || 1)}
-              />
-            </Field>
-            <Button size="sm" loading={busy} onClick={saveMonteCarlo}>
-              {t('Run simulation')}
-            </Button>
-          </div>
-        }
       >
+        <div className="planner-mc-controls">
+          <Field label={t('Trials')} htmlFor="planner-advanced-trials">
+            <input
+              id="planner-advanced-trials"
+              className="input num"
+              type="number"
+              min={100}
+              max={10000}
+              step={100}
+              value={trials}
+              onChange={(event) =>
+                setTrials(Math.max(1, Math.min(20000, Number(event.target.value) || 1)))
+              }
+            />
+          </Field>
+          <Field label={t('Seed')} htmlFor="planner-advanced-seed">
+            <input
+              id="planner-advanced-seed"
+              className="input num"
+              type="number"
+              value={seed}
+              onChange={(event) => setSeed(Number(event.target.value) || 1)}
+            />
+          </Field>
+        </div>
+        <div className="planner-mc-actions">
+          <Button loading={busy} onClick={saveMonteCarlo}>
+            {t('Run simulation')}
+          </Button>
+        </div>
         {monteCarlo.status !== 'ok' ? (
           <InlineNotice tone={monteCarlo.status === 'error' ? 'danger' : 'warning'}>
             {monteCarloMessage(t, monteCarlo.message)}

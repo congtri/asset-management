@@ -4488,6 +4488,17 @@ select.input {
   min-width: 200px;
 }
 
+.planner-mc-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.planner-mc-actions {
+  display: flex;
+  margin-top: 12px;
+}
+
 .planner-template-preview {
   display: flex;
   flex-direction: column;
@@ -4765,8 +4776,14 @@ select.input {
   .planner-metric-grid,
   .planner-form-grid,
   .planner-correlation-grid,
-  .planner-compare-pickers {
+  .planner-compare-pickers,
+  .planner-mc-controls {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .planner-mc-actions > .btn {
+    flex: 1 1 100%;
+    width: 100%;
   }
 
   .planner-card-actions > .btn,
