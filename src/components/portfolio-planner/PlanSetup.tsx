@@ -558,7 +558,7 @@ export function PlanSetup({
         subtitle={t('Blank assumptions stay blank until you enter or accept a labeled preset.')}
       >
         <div className="table-wrap">
-          <table className="data-table planner-table">
+          <table className="data-table planner-table planner-assumptions-table">
             <thead>
               <tr>
                 <th>{t('Group')}</th>

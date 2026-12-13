@@ -2120,7 +2120,7 @@ a {
 }
 
 .data-table td {
-  padding: 11px 20px;
+  padding: 10px 10px;
   border-top: 1px solid var(--line);
   vertical-align: middle;
 }
@@ -4625,6 +4625,18 @@ input[type='date'].input {
 .planner-liquidity-select {
   width: 100%;
   min-width: 200px;
+}
+
+/* Asset-class assumption inputs stay compact so the table fits without stretching. */
+.planner-assumptions-table .tool-number .input {
+  flex: 0 0 50px;
+  width: 50px;
+  min-width: 50px;
+}
+
+/* Narrow assumption inputs need wrapping column labels. */
+.planner-assumptions-table th {
+  white-space: normal;
 }
 
 .planner-control-stack {

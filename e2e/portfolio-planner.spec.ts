@@ -131,6 +131,12 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
     .locator('.card')
     .filter({ hasText: 'Giả định theo nhóm tài sản' })
   await expect(assumptionsCard.locator('tbody td').first()).toHaveCSS('white-space', 'nowrap')
+  await expect(
+    assumptionsCard.getByLabel('Lợi nhuận kỳ vọng cho Tiền mặt'),
+  ).toHaveCSS('width', '50px')
+  await expect(
+    assumptionsCard.getByRole('columnheader', { name: 'Lợi nhuận kỳ vọng (%)' }),
+  ).toHaveCSS('white-space', 'normal')
   await expect(page.getByText('Gói gợi ý', { exact: true })).toBeVisible()
 
   const controlHeights = await page.evaluate(() => {
