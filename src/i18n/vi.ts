@@ -1134,4 +1134,10 @@ export const vi: Record<string, string> = {
   'A long holding period and high drawdown tolerance are required.':
     'Cần thời gian nắm giữ dài và khả năng chịu sụt giảm lớn.',
   'View results': 'Xem kết quả',
+  'Simulation results': 'Kết quả mô phỏng',
+  'Back to plan': 'Quay lại kế hoạch',
+  'Back to plans': 'Quay lại danh sách kế hoạch',
+  'This plan no longer exists.': 'Kế hoạch này không còn tồn tại.',
+  'This plan needs a saved baseline and scenario before it can be simulated.':
+    'Kế hoạch cần baseline và kịch bản đã lưu trước khi mô phỏng.',
 }

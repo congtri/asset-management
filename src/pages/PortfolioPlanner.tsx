@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { db } from '../db/db'
 import {
   archivePortfolioPlan,
@@ -37,17 +37,15 @@ import { PlanForm, type PlanFormValues } from '../components/portfolio-planner/P
 import { PlanList } from '../components/portfolio-planner/PlanList'
 import { PlanSetup } from '../components/portfolio-planner/PlanSetup'
 import { PortfolioBuilder } from '../components/portfolio-planner/PortfolioBuilder'
-import { SimulationDashboard } from '../components/portfolio-planner/SimulationDashboard'
 import { ActionPlanPanel } from '../components/portfolio-planner/ActionPlan'
 import { ScenarioComparison } from '../components/portfolio-planner/ScenarioComparison'
 import { AdvancedAnalytics } from '../components/portfolio-planner/AdvancedAnalytics'
 
-type PlannerTab = 'setup' | 'allocation' | 'simulation' | 'advanced' | 'actions' | 'compare'
+type PlannerTab = 'setup' | 'allocation' | 'advanced' | 'actions' | 'compare'
 
 const TABS: Array<{ id: PlannerTab; label: string }> = [
   { id: 'setup', label: 'Setup' },
   { id: 'allocation', label: 'Allocation' },
-  { id: 'simulation', label: 'Simulation' },
   { id: 'advanced', label: 'Advanced' },
   { id: 'actions', label: 'Action plan' },
   { id: 'compare', label: 'Compare' },
@@ -55,6 +53,7 @@ const TABS: Array<{ id: PlannerTab; label: string }> = [
 
 export function PortfolioPlannerPage() {
   const { t } = useI18n()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const plans = useLiveQuery(() => db.portfolioPlans.toArray(), [], [])
   const baselines = useLiveQuery(() => db.portfolioBaselines.toArray(), [], [])
@@ -447,7 +446,9 @@ export function PortfolioPlannerPage() {
               onBaselinePolicy={handleBaselinePolicy}
               onRefreshBaseline={handleRefreshBaseline}
               onApplyTemplate={handleApplyTemplate}
-              onViewResults={() => setTab('simulation')}
+              onViewResults={() => {
+                if (plan) navigate(`/tools/portfolio-planner/simulation?plan=${plan.id}`)
+              }}
             />
           ) : null}
           {tab === 'allocation' ? (
@@ -457,13 +458,6 @@ export function PortfolioPlannerPage() {
               investableGroups={investableGroupsOf(scenarioBaseline)}
               busy={busy}
               onSave={persistScenario}
-            />
-          ) : null}
-          {tab === 'simulation' ? (
-            <SimulationDashboard
-              plan={plan}
-              baseline={scenarioBaseline}
-              scenario={activeScenario}
             />
           ) : null}
           {tab === 'advanced' ? (

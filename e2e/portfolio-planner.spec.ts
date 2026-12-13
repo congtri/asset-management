@@ -142,6 +142,9 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
   await expect(
     page.getByText('Bull, Base and Bear projection', { exact: true }),
   ).toBeVisible()
+  await expect(page.locator('.planner-series')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Back to plan' }).click()
+  await expect(page.getByRole('heading', { name: 'Portfolio planner' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Allocation', exact: true }).click()
   for (const group of ['Savings', 'Gold', 'Other']) {
@@ -151,12 +154,6 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
   await page.getByLabel('Target weight for Stocks').fill('40')
   await page.getByRole('button', { name: 'Save scenario' }).click()
   await page.waitForTimeout(400)
-
-  await page.getByRole('button', { name: 'Simulation', exact: true }).click()
-  await expect(
-    page.getByText('Bull, Base and Bear projection', { exact: true }),
-  ).toBeVisible()
-  await expect(page.locator('.planner-series')).toHaveCount(3)
 
   await page.getByRole('button', { name: 'Action plan', exact: true }).click()
   await expect(page.getByText('Target versus current', { exact: true })).toBeVisible()

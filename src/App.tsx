@@ -14,6 +14,7 @@ import { PreEarningsPage } from './pages/PreEarnings'
 import { TradeJournalPage } from './pages/TradeJournal'
 import { PortfolioRiskPage } from './pages/PortfolioRisk'
 import { PortfolioPlannerPage } from './pages/PortfolioPlanner'
+import { PortfolioSimulationPage } from './pages/PortfolioSimulation'
 import { GoldPricesPage } from './pages/GoldPrices'
 import { UnlockScreen } from './pages/Unlock'
 import { WelcomePage } from './pages/Welcome'
@@ -70,6 +71,10 @@ function AppGate() {
         <Route path="/tools/trade-journal" element={<TradeJournalPage />} />
         <Route path="/tools/portfolio-risk" element={<PortfolioRiskPage />} />
         <Route path="/tools/portfolio-planner" element={<PortfolioPlannerPage />} />
+        <Route
+          path="/tools/portfolio-planner/simulation"
+          element={<PortfolioSimulationPage />}
+        />
         <Route path="/tools/gold-prices" element={<GoldPricesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -83,6 +88,44 @@ export default function App() {
     const preventContextMenu = (event: MouseEvent) => event.preventDefault()
     document.addEventListener('contextmenu', preventContextMenu, true)
     return () => document.removeEventListener('contextmenu', preventContextMenu, true)
+  }, [])
+
+  useEffect(() => {
+    const EDGE = 24
+    let startX = 0
+    let startY = 0
+    let tracking = false
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) {
+        tracking = false
+        return
+      }
+      const touch = event.touches[0]
+      startX = touch.clientX
+      startY = touch.clientY
+      tracking =
+        touch.clientX <= EDGE ||
+        touch.clientX >= window.innerWidth - EDGE
+    }
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (!tracking || event.touches.length !== 1) return
+      const touch = event.touches[0]
+      const deltaX = touch.clientX - startX
+      const deltaY = touch.clientY - startY
+      if (Math.abs(deltaX) > 12 && Math.abs(deltaX) > Math.abs(deltaY)) {
+        event.preventDefault()
+        tracking = false
+      }
+    }
+
+    document.addEventListener('touchstart', onTouchStart, { passive: true })
+    document.addEventListener('touchmove', onTouchMove, { passive: false })
+    return () => {
+      document.removeEventListener('touchstart', onTouchStart)
+      document.removeEventListener('touchmove', onTouchMove)
+    }
   }, [])
 
   return (
