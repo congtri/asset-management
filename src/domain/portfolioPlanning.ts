@@ -1,5 +1,6 @@
 import {
   ASSET_GROUPS,
+  type AdvancedPlanningAssumptions,
   type Asset,
   type AssetGroup,
   type AssetGroupAssumption,
@@ -93,6 +94,16 @@ export function riskPreset(profile: PlanningRiskProfile['profile']): PlanningRis
         maximumIlliquidAllocation: 0.4,
         capitalPreservation: 'medium',
       }
+  }
+}
+
+export function defaultAdvancedAssumptions(): AdvancedPlanningAssumptions {
+  return {
+    nonInvestableGrowth: {},
+    liability: { annualInterestRate: 0, monthlyPayment: 0 },
+    sellTaxRate: 0,
+    monteCarlo: { trials: 1000, seed: 1, distribution: 'normal' },
+    historicalReturns: [],
   }
 }
 

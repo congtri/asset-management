@@ -1003,4 +1003,92 @@ export const vi: Record<string, string> = {
   'Plan details': 'Thông tin kế hoạch',
   'The baseline has no investable holdings yet. Classify a holding as investable first.':
     'Baseline chưa có tài sản nào được đánh dấu có thể đầu tư. Hãy phân loại một tài sản trước.',
+  Advanced: 'Nâng cao',
+  '5th percentile': 'Phân vị 5%',
+  '95th percentile': 'Phân vị 95%',
+  Median: 'Trung vị',
+  '5th–95th percentile: {low} – {high}.': 'Phân vị 5%–95%: {low} – {high}.',
+  'Add at least one year with a return for every weighted group.':
+    'Thêm ít nhất một năm với lợi nhuận cho mọi nhóm có tỷ trọng.',
+  'Add year': 'Thêm năm',
+  'Advanced analytics use the scenario allocation and assumptions. Weight for {groups}.':
+    'Phân tích nâng cao dùng phân bổ và giả định của kịch bản. Tỷ trọng cho {groups}.',
+  'Advanced assumptions': 'Giả định nâng cao',
+  'Applied to estimated sell amounts in the action plan.':
+    'Áp dụng cho giá trị bán ước tính trong kế hoạch hành động.',
+  'Applied to non-investable real estate during projections.':
+    'Áp dụng cho bất động sản không thể đầu tư trong dự phóng.',
+  'Backtest CAGR': 'CAGR backtest',
+  'Backtest final value': 'Giá trị cuối kỳ backtest',
+  'Backtest total return': 'Tổng lợi nhuận backtest',
+  'Best year': 'Năm tốt nhất',
+  'Compound your own annual return rows with the target weights. The app does not invent historical data.':
+    'Cộng dồn các dòng lợi nhuận năm bạn tự nhập theo tỷ trọng mục tiêu. Ứng dụng không tự tạo dữ liệu lịch sử.',
+  'Contribution to volatility': 'Đóng góp vào độ biến động',
+  'Current stocks value': 'Giá trị cổ phiếu hiện tại',
+  'Ending value': 'Giá trị cuối kỳ',
+  'Estimated sell tax: {amount}. Net proceeds are lower than the gross adjustment.':
+    'Thuế bán ước tính: {amount}. Tiền thu về thấp hơn mức điều chỉnh gộp.',
+  'Estimated tax': 'Thuế ước tính',
+  'Historical backtest': 'Backtest lịch sử',
+  'How much of portfolio volatility each group contributes.':
+    'Mỗi nhóm đóng góp bao nhiêu vào độ biến động danh mục.',
+  'Liabilities at target date': 'Nợ tại ngày mục tiêu',
+  'Liability annual interest rate': 'Lãi suất năm của nợ',
+  'Liability monthly payment': 'Thanh toán nợ hằng tháng',
+  'Median projected net worth': 'Tài sản ròng dự phóng trung vị',
+  'Median {median}. Worst path {worst}.': 'Trung vị {median}. Đường xấu nhất {worst}.',
+  'Missing data': 'Thiếu dữ liệu',
+  'Monte Carlo percentile fan chart': 'Biểu đồ quạt phân vị Monte Carlo',
+  'Monte Carlo results are probabilistic illustrations, not forecasts or guarantees. They assume normal monthly returns and the configured correlations.':
+    'Kết quả Monte Carlo là minh họa xác suất, không phải dự báo hay bảo đảm. Chúng giả định lợi nhuận tháng phân phối chuẩn và các tương quan đã cấu hình.',
+  'Monte Carlo seed': 'Seed Monte Carlo',
+  'Monte Carlo simulation': 'Mô phỏng Monte Carlo',
+  'Monte Carlo trials': 'Số lần mô phỏng',
+  'Non-investable value at target date':
+    'Giá trị tài sản không thể đầu tư tại ngày mục tiêu',
+  'Not available.': 'Chưa có.',
+  'Optional. Zero or blank values keep the simple deterministic model.':
+    'Tùy chọn. Giá trị 0 hoặc để trống giữ mô hình tất định đơn giản.',
+  'Other non-investable growth': 'Tăng trưởng tài sản khác không thể đầu tư',
+  'Path maximum drawdown': 'Sụt giảm tối đa theo đường',
+  'Percentile range at target date': 'Khoảng phân vị tại ngày mục tiêu',
+  'Portfolio return': 'Lợi nhuận danh mục',
+  'Probability of reaching the goal': 'Xác suất đạt mục tiêu',
+  'Real estate annual growth': 'Tăng trưởng bất động sản hằng năm',
+  Remove: 'Xóa',
+  'Risk contribution': 'Đóng góp rủi ro',
+  'Risk contribution needs a complete covariance matrix.':
+    'Đóng góp rủi ro cần ma trận hiệp phương sai đầy đủ.',
+  'Run simulation': 'Chạy mô phỏng',
+  'Run the simulation to see a fan chart.': 'Chạy mô phỏng để xem biểu đồ quạt.',
+  'Samples correlated monthly returns from the configured assumptions. Runs locally with a reproducible seed.':
+    'Lấy mẫu lợi nhuận tháng có tương quan từ các giả định đã cấu hình. Chạy cục bộ với seed tái lập được.',
+  'Save backtest data': 'Lưu dữ liệu backtest',
+  Seed: 'Seed',
+  'Sell tax rate': 'Thuế bán',
+  'Set to zero to keep liabilities unchanged.': 'Đặt bằng 0 để giữ nguyên nợ.',
+  'Share of risk': 'Tỷ trọng rủi ro',
+  'Simulation completed.': 'Mô phỏng hoàn tất.',
+  'Some years are missing returns, so the backtest stops at the first gap.':
+    'Một số năm thiếu lợi nhuận nên backtest dừng ở khoảng trống đầu tiên.',
+  'Stock-level allocation guidance': 'Gợi ý phân bổ theo mã cổ phiếu',
+  'Target stocks value': 'Giá trị cổ phiếu mục tiêu',
+  'Target stocks value is split by current holding proportions. Individual trade sizing is not provided.':
+    'Giá trị cổ phiếu mục tiêu được chia theo tỷ trọng nắm giữ hiện tại. Không đưa ra khối lượng giao dịch từng mã.',
+  'Target weights must add up to 100% before simulation.':
+    'Tỷ trọng mục tiêu phải cộng lại bằng 100% trước khi mô phỏng.',
+  'The baseline has no investable stock holdings to split.':
+    'Baseline không có cổ phiếu có thể đầu tư để chia.',
+  'The same seed reproduces the same simulated paths.':
+    'Cùng một seed sẽ tái lập cùng các đường mô phỏng.',
+  'The simulation needs returns, volatility and correlations for every weighted group.':
+    'Mô phỏng cần lợi nhuận, độ biến động và tương quan cho mọi nhóm có tỷ trọng.',
+  'Total interest paid': 'Tổng lãi đã trả',
+  Trials: 'Số lần',
+  Weight: 'Tỷ trọng',
+  'Worst year': 'Năm xấu nhất',
+  'Year label': 'Nhãn năm',
+  '{trials} simulated paths with seed {seed}.': '{trials} đường mô phỏng với seed {seed}.',
+  '{year} return for {group}': 'Lợi nhuận {year} cho {group}',
 }

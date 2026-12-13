@@ -19,6 +19,7 @@ import {
   type EncryptedBackupEnvelope,
   type EncryptionSettings,
   type Liability,
+  type AdvancedPlanningAssumptions,
   type PlanningObjective,
   type PlanningRiskProfile,
   type PortfolioBaseline,
@@ -484,6 +485,40 @@ function isScenarioResult(value: unknown): boolean {
   )
 }
 
+function isGroupRateRecord(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return Object.entries(value).every(
+    ([group, rate]) => ASSET_GROUPS.includes(group as Asset['group']) && isFiniteNumber(rate),
+  )
+}
+
+function isAdvancedAssumptions(value: unknown): value is AdvancedPlanningAssumptions {
+  if (!isRecord(value)) return false
+  const liability = value.liability
+  const monteCarlo = value.monteCarlo
+  return (
+    isGroupRateRecord(value.nonInvestableGrowth) &&
+    isRecord(liability) &&
+    isFraction(liability.annualInterestRate, -1, 10) &&
+    isFiniteNumber(liability.monthlyPayment) &&
+    liability.monthlyPayment >= 0 &&
+    isFraction(value.sellTaxRate) &&
+    isRecord(monteCarlo) &&
+    isFiniteNumber(monteCarlo.trials) &&
+    monteCarlo.trials >= 1 &&
+    monteCarlo.trials <= 100_000 &&
+    isFiniteNumber(monteCarlo.seed) &&
+    monteCarlo.distribution === 'normal' &&
+    Array.isArray(value.historicalReturns) &&
+    value.historicalReturns.every(
+      (row) =>
+        isRecord(row) &&
+        typeof row.label === 'string' &&
+        isGroupRateRecord(row.returns),
+    )
+  )
+}
+
 function isPortfolioScenario(value: unknown): value is PortfolioScenario {
   if (!isRecord(value)) return false
   return (
@@ -499,6 +534,7 @@ function isPortfolioScenario(value: unknown): value is PortfolioScenario {
     isPlanningObjective(value.objective) &&
     isPlanningRiskProfile(value.riskProfile) &&
     isScenarioAssumptions(value.assumptions) &&
+    (value.advanced === undefined || isAdvancedAssumptions(value.advanced)) &&
     isScenarioAllocation(value.allocation) &&
     (value.optimization === undefined || isOptimization(value.optimization)) &&
     (value.result === undefined || isScenarioResult(value.result)) &&

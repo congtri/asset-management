@@ -149,6 +149,12 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
   await page.getByRole('button', { name: 'Action plan', exact: true }).click()
   await expect(page.getByText('Target versus current', { exact: true })).toBeVisible()
 
+  await page.getByRole('button', { name: 'Advanced', exact: true }).click()
+  await expect(page.getByText('Probability of reaching the goal')).toBeVisible()
+  await expect(page.getByText('Risk contribution', { exact: true })).toBeVisible()
+  await expect(page.getByText('Stock-level allocation guidance')).toBeVisible()
+  await expect(page.getByText('Historical backtest')).toBeVisible()
+
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   )

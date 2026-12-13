@@ -1,5 +1,6 @@
 import {
   ASSET_GROUPS,
+  type AdvancedPlanningAssumptions,
   type AssetGroup,
   type AssetGroupAssumption,
   type GoalStatus,
@@ -14,7 +15,6 @@ import {
 import {
   GOAL_CALCULATION_VERSION,
   contributionForMonth,
-  nonInvestableNetPosition,
   nominalTargetNav,
   planningHorizon,
   requiredReturn,
@@ -43,6 +43,7 @@ export interface SimulationInput {
   allocation: Partial<Record<AssetGroup, number>>
   marketReturns: MarketReturns
   market: MarketScenario
+  advanced?: AdvancedPlanningAssumptions
 }
 
 export interface SimulationResult {
@@ -52,6 +53,9 @@ export interface SimulationResult {
   points: PortfolioProjectionPoint[]
   finalInvestableValue: number
   finalTotalNav: number
+  endingNonInvestableValue: number
+  endingLiabilities: number
+  totalInterestPaid: number
   nominalTargetNav: number | null
   gap: number | null
   totalExternalContributions: number
@@ -61,10 +65,61 @@ export interface SimulationResult {
   monthlyReturn: number | null
 }
 
-function monthLabel(startDate: string, offset: number): string {
+export function monthLabel(startDate: string, offset: number): string {
   const start = parseIsoDate(startDate)
   const date = new Date(start.getFullYear(), start.getMonth() + offset, 1)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+}
+
+export interface AdvancedProjectionSeries {
+  /** Index 0 is the baseline month; index m is after m months. */
+  nonInvestableValue: number[]
+  liabilities: number[]
+  totalInterestPaid: number
+}
+
+export function advancedProjectionSeries(
+  baseline: PortfolioBaseline,
+  months: number,
+  advanced?: AdvancedPlanningAssumptions,
+): AdvancedProjectionSeries {
+  const groupValues = Object.fromEntries(
+    ASSET_GROUPS.map((group) => [group, 0]),
+  ) as Record<AssetGroup, number>
+  for (const asset of baseline.assets) {
+    if (!asset.investable) groupValues[asset.group] += asset.value
+  }
+  const growth = advanced?.nonInvestableGrowth ?? {}
+  const monthlyGrowth = Object.fromEntries(
+    ASSET_GROUPS.map((group) => {
+      const annual = growth[group] ?? 0
+      return [group, Number.isFinite(annual) && annual > -1 ? (1 + annual) ** (1 / 12) - 1 : 0]
+    }),
+  ) as Record<AssetGroup, number>
+
+  const interestRate = advanced?.liability.annualInterestRate ?? 0
+  const monthlyRate = Number.isFinite(interestRate) ? interestRate / 12 : 0
+  const payment = advanced?.liability.monthlyPayment ?? 0
+  let liabilities = baseline.totals.totalLiabilities
+  let totalInterestPaid = 0
+
+  const nonInvestableValue = [baseline.totals.nonInvestableAssetValue]
+  const liabilitySeries = [liabilities]
+
+  for (let month = 1; month <= months; month += 1) {
+    for (const group of ASSET_GROUPS) groupValues[group] *= 1 + monthlyGrowth[group]
+    if (payment > 0 && liabilities > 0) {
+      const interest = liabilities * monthlyRate
+      totalInterestPaid += interest
+      liabilities = Math.max(0, liabilities + interest - payment)
+    }
+    nonInvestableValue.push(
+      ASSET_GROUPS.reduce((sum, group) => sum + groupValues[group], 0),
+    )
+    liabilitySeries.push(liabilities)
+  }
+
+  return { nonInvestableValue, liabilities: liabilitySeries, totalInterestPaid }
 }
 
 export function simulateScenario(input: SimulationInput): SimulationResult {
@@ -81,6 +136,9 @@ export function simulateScenario(input: SimulationInput): SimulationResult {
       points: [],
       finalInvestableValue: input.baseline.totals.investableAssetValue,
       finalTotalNav: input.baseline.totals.totalNav,
+      endingNonInvestableValue: input.baseline.totals.nonInvestableAssetValue,
+      endingLiabilities: input.baseline.totals.totalLiabilities,
+      totalInterestPaid: 0,
       nominalTargetNav: null,
       gap: null,
       totalExternalContributions: 0,
@@ -90,6 +148,14 @@ export function simulateScenario(input: SimulationInput): SimulationResult {
       monthlyReturn: null,
     }
   }
+
+  const advancedSeries = advancedProjectionSeries(
+    input.baseline,
+    horizon.months,
+    input.advanced,
+  )
+  const endingNonInvestableValue = advancedSeries.nonInvestableValue.at(-1) ?? 0
+  const endingLiabilities = advancedSeries.liabilities.at(-1) ?? 0
 
   if (total <= WEIGHT_TOLERANCE) reasons.push('no-allocation')
   else if (Math.abs(total - 1) > WEIGHT_TOLERANCE) reasons.push('allocation-incomplete')
@@ -114,7 +180,10 @@ export function simulateScenario(input: SimulationInput): SimulationResult {
       months: horizon.months,
       points: [],
       finalInvestableValue: input.baseline.totals.investableAssetValue,
-      finalTotalNav: input.baseline.totals.totalNav,
+      finalTotalNav: endingNonInvestableValue - endingLiabilities,
+      endingNonInvestableValue,
+      endingLiabilities,
+      totalInterestPaid: advancedSeries.totalInterestPaid,
       nominalTargetNav: target,
       gap: null,
       totalExternalContributions: 0,
@@ -126,7 +195,6 @@ export function simulateScenario(input: SimulationInput): SimulationResult {
   }
 
   const monthlyReturn = monthlyPortfolioReturn(input.allocation, returns) ?? 0
-  const fixedNetPosition = nonInvestableNetPosition(input.baseline)
   let investable = input.baseline.totals.investableAssetValue
   let contributions = 0
   const points: PortfolioProjectionPoint[] = []
@@ -145,12 +213,15 @@ export function simulateScenario(input: SimulationInput): SimulationResult {
       period: monthLabel(horizon.startDate, month),
       marketScenario: input.market,
       investablePortfolioValue: investable,
-      totalNav: investable + fixedNetPosition,
+      totalNav:
+        investable +
+        advancedSeries.nonInvestableValue[month] -
+        advancedSeries.liabilities[month],
       cumulativeExternalContributions: contributions,
     })
   }
 
-  const finalTotalNav = investable + fixedNetPosition
+  const finalTotalNav = investable + endingNonInvestableValue - endingLiabilities
   const gap = target === null ? null : finalTotalNav - target
   const status: GoalStatus =
     reasons.length > 0 || target === null
@@ -166,6 +237,9 @@ export function simulateScenario(input: SimulationInput): SimulationResult {
     points,
     finalInvestableValue: investable,
     finalTotalNav,
+    endingNonInvestableValue,
+    endingLiabilities,
+    totalInterestPaid: advancedSeries.totalInterestPaid,
     nominalTargetNav: target,
     gap,
     totalExternalContributions: contributions,
@@ -180,6 +254,7 @@ export interface ScenarioCalculationInput {
   baseline: PortfolioBaseline
   objective: PlanningObjective
   riskProfile: PlanningRiskProfile
+  advanced?: AdvancedPlanningAssumptions
   assumptions: {
     assetGroups: readonly AssetGroupAssumption[]
     marketReturns: MarketReturns
@@ -203,6 +278,7 @@ export function calculateScenarioResult(
       allocation: input.allocation,
       marketReturns: input.assumptions.marketReturns,
       market: 'bull',
+      advanced: input.advanced,
     }),
     base: simulateScenario({
       baseline: input.baseline,
@@ -210,6 +286,7 @@ export function calculateScenarioResult(
       allocation: input.allocation,
       marketReturns: input.assumptions.marketReturns,
       market: 'base',
+      advanced: input.advanced,
     }),
     bear: simulateScenario({
       baseline: input.baseline,
@@ -217,6 +294,7 @@ export function calculateScenarioResult(
       allocation: input.allocation,
       marketReturns: input.assumptions.marketReturns,
       market: 'bear',
+      advanced: input.advanced,
     }),
   }
 

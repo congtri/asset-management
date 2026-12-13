@@ -324,6 +324,31 @@ export interface PortfolioScenarioResult {
   goalStatus: Record<MarketScenario, GoalStatus>
 }
 
+export interface PlanningLiabilityAssumption {
+  annualInterestRate: number
+  monthlyPayment: number
+}
+
+export interface MonteCarloAssumptions {
+  trials: number
+  seed: number
+  distribution: 'normal'
+}
+
+export interface HistoricalReturnRow {
+  label: string
+  returns: Partial<Record<AssetGroup, number>>
+}
+
+export interface AdvancedPlanningAssumptions {
+  /** Effective annual growth for non-investable asset groups. */
+  nonInvestableGrowth: Partial<Record<AssetGroup, number>>
+  liability: PlanningLiabilityAssumption
+  sellTaxRate: number
+  monteCarlo: MonteCarloAssumptions
+  historicalReturns: HistoricalReturnRow[]
+}
+
 export interface PortfolioScenario {
   id: string
   planId: string
@@ -338,6 +363,7 @@ export interface PortfolioScenario {
   objective: PlanningObjective
   riskProfile: PlanningRiskProfile
   assumptions: PortfolioScenarioAssumptions
+  advanced?: AdvancedPlanningAssumptions
   allocation: Partial<Record<AssetGroup, number>>
   optimization?: PortfolioScenarioOptimization
   result?: PortfolioScenarioResult
@@ -361,6 +387,8 @@ export interface PortfolioAction {
   targetWeight: number
   adjustmentValue: number
   action: PortfolioActionKind
+  estimatedTax?: number
+  netAdjustmentValue?: number
 }
 
 export interface BackupData {

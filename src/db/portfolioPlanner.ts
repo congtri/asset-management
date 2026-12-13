@@ -1,4 +1,5 @@
 import type {
+  AdvancedPlanningAssumptions,
   AssetGroup,
   AssetGroupAssumption,
   PlanningBaselineAsset,
@@ -10,6 +11,7 @@ import type {
 } from '../domain/types'
 import {
   buildPortfolioBaseline,
+  defaultAdvancedAssumptions,
   defaultGroupAssumptions,
   defaultObjective,
   defaultRiskProfile,
@@ -32,6 +34,22 @@ export interface PlanBundle {
 
 export function emptyMarketReturns() {
   return { bull: {}, base: {}, bear: {} }
+}
+
+export function cloneAdvancedAssumptions(
+  advanced?: AdvancedPlanningAssumptions,
+): AdvancedPlanningAssumptions | undefined {
+  if (!advanced) return undefined
+  return {
+    ...advanced,
+    nonInvestableGrowth: { ...advanced.nonInvestableGrowth },
+    liability: { ...advanced.liability },
+    monteCarlo: { ...advanced.monteCarlo },
+    historicalReturns: advanced.historicalReturns.map((row) => ({
+      ...row,
+      returns: { ...row.returns },
+    })),
+  }
 }
 
 export function createDefaultScenario(input: {
@@ -57,6 +75,7 @@ export function createDefaultScenario(input: {
       correlations: [],
       marketReturns: emptyMarketReturns(),
     },
+    advanced: defaultAdvancedAssumptions(),
     allocation: {},
     createdAt: now,
     updatedAt: now,
@@ -269,6 +288,7 @@ export async function duplicatePortfolioPlan(
               bear: { ...scenario.assumptions.marketReturns.bear },
             },
           },
+          advanced: cloneAdvancedAssumptions(scenario.advanced),
           allocation: { ...scenario.allocation },
           createdAt: now,
           updatedAt: now,
@@ -347,6 +367,7 @@ export async function duplicatePortfolioScenario(
         bear: { ...scenario.assumptions.marketReturns.bear },
       },
     },
+    advanced: cloneAdvancedAssumptions(scenario.advanced),
     allocation: { ...scenario.allocation },
     objective: { ...scenario.objective },
     riskProfile: { ...scenario.riskProfile },

@@ -21,6 +21,7 @@ import {
 } from '../domain/portfolioAllocation'
 import { calculateScenarioResult } from '../domain/portfolioSimulation'
 import type {
+  AdvancedPlanningAssumptions,
   PlanningBaselineAsset,
   PlanningObjective,
   PlanningRiskProfile,
@@ -37,13 +38,15 @@ import { PortfolioBuilder } from '../components/portfolio-planner/PortfolioBuild
 import { SimulationDashboard } from '../components/portfolio-planner/SimulationDashboard'
 import { ActionPlanPanel } from '../components/portfolio-planner/ActionPlan'
 import { ScenarioComparison } from '../components/portfolio-planner/ScenarioComparison'
+import { AdvancedAnalytics } from '../components/portfolio-planner/AdvancedAnalytics'
 
-type PlannerTab = 'setup' | 'allocation' | 'simulation' | 'actions' | 'compare'
+type PlannerTab = 'setup' | 'allocation' | 'simulation' | 'advanced' | 'actions' | 'compare'
 
 const TABS: Array<{ id: PlannerTab; label: string }> = [
   { id: 'setup', label: 'Setup' },
   { id: 'allocation', label: 'Allocation' },
   { id: 'simulation', label: 'Simulation' },
+  { id: 'advanced', label: 'Advanced' },
   { id: 'actions', label: 'Action plan' },
   { id: 'compare', label: 'Compare' },
 ]
@@ -116,6 +119,7 @@ export function PortfolioPlannerPage() {
       baseline: targetBaseline,
       objective: next.objective,
       riskProfile: next.riskProfile,
+      advanced: next.advanced,
       assumptions: {
         assetGroups: next.assumptions.assetGroups,
         correlations: next.assumptions.correlations,
@@ -150,6 +154,7 @@ export function PortfolioPlannerPage() {
     riskProfile: PlanningRiskProfile,
     assumptions: PortfolioScenarioAssumptions,
     details: { name: string; description: string },
+    advanced: AdvancedPlanningAssumptions,
   ) => {
     if (!plan || !activeScenario) return
     if (!details.name) return
@@ -166,6 +171,7 @@ export function PortfolioPlannerPage() {
         objective,
         riskProfile,
         assumptions,
+        advanced,
         status: 'draft',
         result: undefined,
       })
@@ -433,6 +439,14 @@ export function PortfolioPlannerPage() {
               plan={plan}
               baseline={scenarioBaseline}
               scenario={activeScenario}
+            />
+          ) : null}
+          {tab === 'advanced' ? (
+            <AdvancedAnalytics
+              baseline={scenarioBaseline}
+              scenario={activeScenario}
+              busy={busy}
+              onSave={persistScenario}
             />
           ) : null}
           {tab === 'actions' ? (

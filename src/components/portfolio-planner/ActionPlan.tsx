@@ -27,6 +27,7 @@ export function ActionPlanPanel({
     mode,
     months,
     monthlyContribution: scenario.objective.monthlyContribution,
+    taxRate: scenario.advanced?.sellTaxRate ?? 0,
   })
 
   return (
@@ -81,6 +82,7 @@ export function ActionPlanPanel({
                 <th className="right">{t('Target value')}</th>
                 <th className="right">{pct(t('Target weight'))}</th>
                 <th className="right">{t('Adjustment')}</th>
+                <th className="right">{t('Estimated tax')}</th>
                 <th>{t('Action')}</th>
               </tr>
             </thead>
@@ -101,6 +103,9 @@ export function ActionPlanPanel({
                   >
                     {formatMoney(action.adjustmentValue, locale, { signed: true })}
                   </td>
+                  <td className="right num">
+                    {formatMoney(action.estimatedTax ?? 0, locale)}
+                  </td>
                   <td>
                     <Badge
                       tone={
@@ -120,6 +125,14 @@ export function ActionPlanPanel({
           </table>
         </div>
       </Card>
+
+      {(plan.totalEstimatedTax ?? 0) > 0 ? (
+        <InlineNotice tone="warning">
+          {t('Estimated sell tax: {amount}. Net proceeds are lower than the gross adjustment.', {
+            amount: formatMoney(plan.totalEstimatedTax ?? 0, locale),
+          })}
+        </InlineNotice>
+      ) : null}
 
       {mode === 'gradual' && plan.perPeriodActions ? (
         <Card

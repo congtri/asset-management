@@ -3,6 +3,7 @@ import {
   type AssetGroup,
   type AssetGroupAssumption,
   type LiquidityLevel,
+  type AdvancedPlanningAssumptions,
   type PlanningBaselineAsset,
   type PlanningObjective,
   type PlanningRiskProfile,
@@ -12,6 +13,7 @@ import {
   type PortfolioScenarioAssumptions,
 } from '../../domain/types'
 import {
+  defaultAdvancedAssumptions,
   illustrativeCorrelations,
   pairKey,
   riskPreset,
@@ -43,6 +45,7 @@ export function PlanSetup({
     riskProfile: PlanningRiskProfile,
     assumptions: PortfolioScenarioAssumptions,
     details: { name: string; description: string },
+    advanced: AdvancedPlanningAssumptions,
   ) => void
   onBaselinePolicy: (
     assetId: string,
@@ -59,6 +62,9 @@ export function PlanSetup({
   const [assumptions, setAssumptions] = useState<PortfolioScenarioAssumptions>(
     scenario.assumptions,
   )
+  const [advanced, setAdvanced] = useState<AdvancedPlanningAssumptions>(
+    scenario.advanced ?? defaultAdvancedAssumptions(),
+  )
 
   useEffect(() => {
     setName(plan.name)
@@ -66,6 +72,7 @@ export function PlanSetup({
     setObjective(plan.objective)
     setRiskProfile(plan.riskProfile)
     setAssumptions(scenario.assumptions)
+    setAdvanced(scenario.advanced ?? defaultAdvancedAssumptions())
   }, [plan.id, plan.updatedAt, scenario.id, scenario.updatedAt])
 
   const enabledGroups = assumptions.assetGroups
@@ -104,6 +111,31 @@ export function PlanSetup({
         marketReturns: { ...current.marketReturns, [market]: next },
       }
     })
+  }
+
+  const setNonInvestableGrowth = (group: AssetGroup, value: number | null) => {
+    setAdvanced((current) => ({
+      ...current,
+      nonInvestableGrowth: { ...current.nonInvestableGrowth, [group]: value ?? 0 },
+    }))
+  }
+
+  const setLiability = (
+    patch: Partial<AdvancedPlanningAssumptions['liability']>,
+  ) => {
+    setAdvanced((current) => ({
+      ...current,
+      liability: { ...current.liability, ...patch },
+    }))
+  }
+
+  const setMonteCarlo = (
+    patch: Partial<AdvancedPlanningAssumptions['monteCarlo']>,
+  ) => {
+    setAdvanced((current) => ({
+      ...current,
+      monteCarlo: { ...current.monteCarlo, ...patch },
+    }))
   }
 
   const correlationFor = (a: AssetGroup, b: AssetGroup): number | null => {
@@ -617,6 +649,105 @@ export function PlanSetup({
         )}
       </Card>
 
+      <Card
+        title={t('Advanced assumptions')}
+        subtitle={t(
+          'Optional. Zero or blank values keep the simple deterministic model.',
+        )}
+      >
+        <div className="planner-form-grid">
+          <Field
+            label={pct(t('Real estate annual growth'))}
+            htmlFor="planner-realestate-growth"
+            hint={t('Applied to non-investable real estate during projections.')}
+          >
+            <PercentInput
+              id="planner-realestate-growth"
+              value={advanced.nonInvestableGrowth.realEstate ?? null}
+              allowEmpty
+              onChange={(value) => setNonInvestableGrowth('realEstate', value)}
+            />
+          </Field>
+          <Field
+            label={pct(t('Other non-investable growth'))}
+            htmlFor="planner-other-growth"
+          >
+            <PercentInput
+              id="planner-other-growth"
+              value={advanced.nonInvestableGrowth.other ?? null}
+              allowEmpty
+              onChange={(value) => setNonInvestableGrowth('other', value)}
+            />
+          </Field>
+          <Field
+            label={pct(t('Liability annual interest rate'))}
+            htmlFor="planner-liability-rate"
+          >
+            <PercentInput
+              id="planner-liability-rate"
+              value={advanced.liability.annualInterestRate}
+              onChange={(value) => setLiability({ annualInterestRate: value ?? 0 })}
+            />
+          </Field>
+          <Field
+            label={t('Liability monthly payment')}
+            htmlFor="planner-liability-payment"
+            hint={t('Set to zero to keep liabilities unchanged.')}
+          >
+            <MoneyInput
+              id="planner-liability-payment"
+              value={advanced.liability.monthlyPayment}
+              onChange={(value) => setLiability({ monthlyPayment: value })}
+            />
+          </Field>
+          <Field
+            label={pct(t('Sell tax rate'))}
+            htmlFor="planner-sell-tax"
+            hint={t('Applied to estimated sell amounts in the action plan.')}
+          >
+            <PercentInput
+              id="planner-sell-tax"
+              value={advanced.sellTaxRate}
+              onChange={(value) =>
+                setAdvanced((current) => ({ ...current, sellTaxRate: value ?? 0 }))
+              }
+            />
+          </Field>
+          <Field label={t('Monte Carlo trials')} htmlFor="planner-mc-trials">
+            <input
+              id="planner-mc-trials"
+              className="input num"
+              type="number"
+              min={100}
+              max={10000}
+              step={100}
+              value={advanced.monteCarlo.trials}
+              onChange={(event) =>
+                setMonteCarlo({
+                  trials: Math.max(1, Math.min(20000, Number(event.target.value) || 1)),
+                })
+              }
+            />
+          </Field>
+          <Field
+            label={t('Monte Carlo seed')}
+            htmlFor="planner-mc-seed"
+            hint={t('The same seed reproduces the same simulated paths.')}
+          >
+            <input
+              id="planner-mc-seed"
+              className="input num"
+              type="number"
+              step={1}
+              value={advanced.monteCarlo.seed}
+              onChange={(event) =>
+                setMonteCarlo({ seed: Number(event.target.value) || 1 })
+              }
+            />
+          </Field>
+        </div>
+      </Card>
+
       <div className="planner-sticky-actions">
         <Button
           icon="check"
@@ -625,7 +756,7 @@ export function PlanSetup({
             onSaveInputs(objective, riskProfile, assumptions, {
               name: name.trim(),
               description: description.trim(),
-            })
+            }, advanced)
           }
         >
           {t('Save setup inputs')}

@@ -51,6 +51,7 @@ export function SimulationDashboard({
         baseline,
         objective: scenario.objective,
         riskProfile: scenario.riskProfile,
+        advanced: scenario.advanced,
         assumptions: {
           assetGroups: scenario.assumptions.assetGroups,
           correlations: scenario.assumptions.correlations,
@@ -201,6 +202,24 @@ export function SimulationDashboard({
               {result.annualVolatility === null
                 ? '—'
                 : formatPercent(result.annualVolatility, locale)}
+            </dd>
+          </div>
+          <div>
+            <dt>{t('Liabilities at target date')}</dt>
+            <dd className="num">
+              {formatMoney(calculation.simulations.base.endingLiabilities, locale)}
+            </dd>
+          </div>
+          <div>
+            <dt>{t('Non-investable value at target date')}</dt>
+            <dd className="num">
+              {formatMoney(calculation.simulations.base.endingNonInvestableValue, locale)}
+            </dd>
+          </div>
+          <div>
+            <dt>{t('Total interest paid')}</dt>
+            <dd className="num">
+              {formatMoney(calculation.simulations.base.totalInterestPaid, locale)}
             </dd>
           </div>
           <div>

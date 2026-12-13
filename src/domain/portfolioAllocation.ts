@@ -260,6 +260,40 @@ export function portfolioVolatility(
   return Math.sqrt(variance)
 }
 
+export interface RiskContribution {
+  group: AssetGroup
+  weight: number
+  contribution: number
+  share: number
+}
+
+export function riskContributions(
+  allocation: Partial<Record<AssetGroup, number>>,
+  assumptions: readonly AssetGroupAssumption[],
+  correlations: readonly CorrelationAssumption[],
+): RiskContribution[] | null {
+  const groups = ASSET_GROUPS.filter((group) => weightFor(allocation, group) > 0)
+  if (groups.length === 0) return null
+  const covariance = buildCovariance(groups, assumptions, correlations)
+  if (!covariance.matrix || !isPositiveSemiDefinite(covariance.matrix)) return null
+  const weights = groups.map((group) => weightFor(allocation, group))
+  const variance = quadraticForm(weights, covariance.matrix)
+  if (!Number.isFinite(variance) || variance <= 0) return null
+  return groups.map((group, index) => {
+    const marginal = covariance.matrix?.[index].reduce(
+      (sum, value, other) => sum + value * weights[other],
+      0,
+    ) ?? 0
+    const contribution = weights[index] * marginal
+    return {
+      group,
+      weight: weights[index],
+      contribution,
+      share: contribution / variance,
+    }
+  })
+}
+
 export function expectedAnnualReturn(
   allocation: Partial<Record<AssetGroup, number>>,
   assumptions: readonly AssetGroupAssumption[],

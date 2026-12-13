@@ -69,6 +69,7 @@ export function ScenarioComparison({
       baseline,
       objective: scenario.objective,
       riskProfile: scenario.riskProfile,
+      advanced: scenario.advanced,
       assumptions: {
         assetGroups: scenario.assumptions.assetGroups,
         correlations: scenario.assumptions.correlations,
