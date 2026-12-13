@@ -4508,6 +4508,12 @@ select.input {
   min-width: 200px;
 }
 
+.planner-control-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .planner-mc-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

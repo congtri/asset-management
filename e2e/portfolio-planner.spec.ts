@@ -166,6 +166,7 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
       .filter({ hasText: 'Target versus current' })
       .locator('.card-head'),
   ).toHaveCSS('padding-left', '20px')
+  await expect(page.locator('.planner-control-stack')).toHaveCSS('row-gap', '14px')
 
   await page.getByRole('button', { name: 'Advanced', exact: true }).click()
   await expect(page.getByText('Probability of reaching the goal')).toBeVisible()

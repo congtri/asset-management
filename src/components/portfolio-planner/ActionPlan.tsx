@@ -38,37 +38,39 @@ export function ActionPlanPanel({
           'Actions are informational estimates. The app never places trades or changes your holdings.',
         )}
       >
-        <Segmented
-          ariaLabel={t('Rebalancing mode')}
-          fullWidth
-          value={mode}
-          options={[
-            { value: 'immediate', label: t('Immediate') },
-            { value: 'gradual', label: t('Gradual') },
-            { value: 'contribution', label: t('From contributions') },
-          ]}
-          onChange={setMode}
-        />
-        {mode === 'gradual' ? (
-          <Field label={t('Spread over months')} htmlFor="planner-gradual-months">
-            <input
-              id="planner-gradual-months"
-              className="input num"
-              type="number"
-              min={1}
-              max={120}
-              value={months}
-              onChange={(event) =>
-                setMonths(Math.max(1, Math.min(120, Number(event.target.value) || 1)))
-              }
-            />
-          </Field>
-        ) : null}
-        <InlineNotice tone="info">
-          {t(
-            'Internal transfers are not external contributions. Actual execution prices, fees and taxes may differ, and no fees are modelled.',
-          )}
-        </InlineNotice>
+        <div className="planner-control-stack">
+          <Segmented
+            ariaLabel={t('Rebalancing mode')}
+            fullWidth
+            value={mode}
+            options={[
+              { value: 'immediate', label: t('Immediate') },
+              { value: 'gradual', label: t('Gradual') },
+              { value: 'contribution', label: t('From contributions') },
+            ]}
+            onChange={setMode}
+          />
+          {mode === 'gradual' ? (
+            <Field label={t('Spread over months')} htmlFor="planner-gradual-months">
+              <input
+                id="planner-gradual-months"
+                className="input num"
+                type="number"
+                min={1}
+                max={120}
+                value={months}
+                onChange={(event) =>
+                  setMonths(Math.max(1, Math.min(120, Number(event.target.value) || 1)))
+                }
+              />
+            </Field>
+          ) : null}
+          <InlineNotice tone="info">
+            {t(
+              'Internal transfers are not external contributions. Actual execution prices, fees and taxes may differ, and no fees are modelled.',
+            )}
+          </InlineNotice>
+        </div>
       </Card>
 
       <Card title={t('Target versus current')} padded={false}>
