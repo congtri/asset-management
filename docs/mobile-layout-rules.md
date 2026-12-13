@@ -40,7 +40,7 @@ screenshot disagree, the rule wins.
 ## 2. Shell and navigation
 
 1. At <= 900 px, hide the desktop sidebar.
-2. Use a sticky mobile header at the top of the page:
+2. Use a fixed mobile header pinned at the top of the page; it must not scroll or shift:
    - 16 px horizontal padding and 12 px vertical padding.
    - brand on the left;
    - security status and Settings action on the right;

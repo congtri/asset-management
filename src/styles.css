@@ -3098,7 +3098,8 @@ select.input {
   .main {
     margin-left: 0;
     padding:
-      18px calc(16px + env(safe-area-inset-right))
+      calc(var(--mobile-top-height, 69px) + 18px)
+      calc(16px + env(safe-area-inset-right))
       calc(92px + env(safe-area-inset-bottom))
       calc(16px + env(safe-area-inset-left));
   }
@@ -3115,8 +3116,8 @@ select.input {
       calc(16px + env(safe-area-inset-left));
     border-bottom: 1px solid var(--line);
     background: var(--surface);
-    position: sticky;
-    top: 0;
+    position: fixed;
+    inset: 0 0 auto 0;
     z-index: 30;
   }
 

@@ -100,6 +100,36 @@ test('reduces the tabbar bottom gap by 50% for iOS standalone mode', async ({
   await expect(page.locator('.tabbar')).toHaveCSS('bottom', '3.5px')
 })
 
+test('keeps the mobile header fixed while scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Cài đặt', exact: true }).first().click()
+  await page.locator('.settings-row').first().waitFor()
+
+  const header = page.locator('.mobile-top')
+  for (const width of [320, 390, 768, 900]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await expect(header).toHaveCSS('position', 'fixed')
+
+    const box = await header.boundingBox()
+    expect(box).not.toBeNull()
+    expect(Math.abs(box?.y ?? 1)).toBeLessThan(1)
+
+    const contentTop = await page.locator('.page').evaluate((element) => {
+      const first = element.firstElementChild
+      return first ? first.getBoundingClientRect().top : 0
+    })
+    expect(contentTop).toBeGreaterThanOrEqual((box?.height ?? 0) - 1)
+
+    await page.evaluate(() => window.scrollTo(0, 1200))
+    await page.waitForTimeout(120)
+    const scrolled = await header.boundingBox()
+    expect(Math.abs(scrolled?.y ?? 1)).toBeLessThan(1)
+  }
+})
+
 test('keeps the existing gap for narrower iOS standalone devices', async ({
   page,
 }) => {

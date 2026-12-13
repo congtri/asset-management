@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { matchPath, NavLink, useLocation } from 'react-router-dom'
 import { useI18n } from '../i18n'
 import { APP_VERSION } from '../appVersion'
@@ -38,12 +38,35 @@ function Brand() {
 
 export function Layout({ children }: { children: ReactNode }) {
   const { t } = useI18n()
+  const mobileHeaderRef = useRef<HTMLElement>(null)
   const { settings } = useApp()
   const { pathname } = useLocation()
   const encrypted = Boolean(settings?.encryption)
   const activeTabIndex = MOBILE_NAV.findIndex((item) =>
     matchPath({ path: item.to, end: item.end ?? false }, pathname),
   )
+
+  // The mobile header is fixed, so publish its measured height and let the main
+  // area reserve exactly that much space instead of guessing a constant.
+  useLayoutEffect(() => {
+    const header = mobileHeaderRef.current
+    if (!header) return
+    const sync = () => {
+      document.documentElement.style.setProperty(
+        '--mobile-top-height',
+        `${header.getBoundingClientRect().height}px`,
+      )
+    }
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(header)
+    window.addEventListener('resize', sync)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', sync)
+      document.documentElement.style.removeProperty('--mobile-top-height')
+    }
+  }, [])
 
   return (
     <div className="shell">
@@ -74,7 +97,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <header className="mobile-top">
+      <header className="mobile-top" ref={mobileHeaderRef}>
         <Brand />
         <div className="mobile-top-actions">
           <span className={`security-chip ${encrypted ? 'is-on' : ''}`}>
