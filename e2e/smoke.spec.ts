@@ -918,6 +918,36 @@ test('shows two asset groups per row on the overview at every width', async ({ p
   }
 })
 
+test('shows two data counts per row on mobile settings', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible()
+  await page.getByRole('link', { name: 'Cài đặt', exact: true }).first().click()
+  await page.locator('.count-grid').waitFor()
+
+  for (const width of [320, 390, 430, 768, 900]) {
+    await page.setViewportSize({ width, height: 900 })
+    const columns = await page
+      .locator('.count-grid')
+      .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length)
+    expect(columns).toBe(2)
+    const clipped = await page.locator('.count-grid > div').evaluateAll((cells) =>
+      cells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).length,
+    )
+    expect(clipped).toBe(0)
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(1)
+  }
+
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const desktopColumns = await page
+    .locator('.count-grid')
+    .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length)
+  expect(desktopColumns).toBe(6)
+})
+
 test('shows the normal semantic app version', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
