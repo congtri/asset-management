@@ -23,6 +23,7 @@ import {
   BACKUP_FORMAT,
   BACKUP_VERSION,
   type BackupData,
+  type PlannerConfig,
   type Quote,
 } from '../src/domain/types'
 
@@ -83,6 +84,35 @@ const data: BackupData = {
   quotes: [quote],
   tradeFills: [],
   preferences: { goldBasis: 'buyBack', themeMode: 'system' },
+}
+
+const plannerConfig: PlannerConfig = {
+  version: 1,
+  targetNav: 5_000_000_000,
+  targetMode: 'real',
+  years: 5,
+  inflationRate: 0.05,
+  monthlyContribution: 0,
+  scenario: 'base',
+  allocation: { gold: 0.1, cash: 0.2, savings: 0.2, stocks: 0.3, realEstate: 0.1 },
+  returns: {
+    gold: 0.06,
+    cash: 0,
+    savings: 0.06,
+    stocks: 0.09,
+    realEstate: 0.07,
+    other: 0.05,
+  },
+  volatility: {
+    gold: 0.18,
+    cash: 0,
+    savings: 0,
+    stocks: 0.25,
+    realEstate: 0.1,
+    other: 0.06,
+  },
+  correlation: 0.5,
+  updatedAt: '2026-01-01T00:00:00.000Z',
 }
 
 const at = new Date('2026-03-31T08:09:10.000Z')
@@ -292,6 +322,41 @@ describe('envelopes', () => {
       expect(parsed.version).toBe(BACKUP_VERSION)
       expect(parsed.data.assets).toHaveLength(1)
     }
+  })
+
+  it('accepts a version 5 backup without planner configuration', () => {
+    const parsed = parseEnvelope(
+      JSON.stringify({ ...buildEnvelope(data, at), version: 5 }),
+    )
+    expect(parsed.encrypted).toBe(false)
+    if (!parsed.encrypted) {
+      expect(parsed.version).toBe(BACKUP_VERSION)
+      expect(parsed.data.plannerConfig).toBeUndefined()
+    }
+  })
+
+  it('round-trips the planner configuration', () => {
+    const parsed = parseEnvelope(
+      serializeEnvelope(buildEnvelope({ ...data, plannerConfig }, at)),
+    )
+    expect(parsed.encrypted).toBe(false)
+    if (!parsed.encrypted) {
+      expect(parsed.data.plannerConfig).toEqual(plannerConfig)
+    }
+  })
+
+  it('rejects an invalid planner configuration', async () => {
+    const broken = {
+      ...data,
+      plannerConfig: { ...plannerConfig, correlation: 2 },
+    }
+    expect(
+      await errorCode(
+        Promise.resolve().then(() =>
+          parseEnvelope(serializeEnvelope(buildEnvelope(broken, at))),
+        ),
+      ),
+    ).toBe('invalid-data')
   })
 
   it('rejects an unsupported version', async () => {

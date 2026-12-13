@@ -23,7 +23,7 @@ The primary navigation has six sections:
 | Assets | Asset records, liabilities, and supported quote refreshes |
 | Activity | Income, expenses, interest, dividends, and principal repayments |
 | Reports | Dated/quarterly snapshots, net-worth bridge, trend chart, and PDF export |
-| Tools | Pre-Earnings, stock trade journal, portfolio risk, and gold prices |
+| Tools | Pre-Earnings, stock trade journal, portfolio risk, portfolio planner, and gold prices |
 | Settings | Preferences, backup/restore, encryption settings, and local data operations |
 
 On desktop, navigation sits in a fixed sidebar. At widths up to 900px, the sidebar is hidden and

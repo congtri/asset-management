@@ -14,7 +14,7 @@ import {
 } from '../src/domain/backup'
 import { deriveKey, randomSalt } from '../src/domain/crypto'
 import { emptyGroups } from '../src/domain/netWorth'
-import type { Asset, BackupData } from '../src/domain/types'
+import type { Asset, BackupData, PlannerConfig } from '../src/domain/types'
 import { createBackup, inspectBackup, restoreBackup } from '../src/lib/backupService'
 import { downloadText } from '../src/lib/download'
 import { MockDirectory } from './helpers/mockFolder'
@@ -51,6 +51,35 @@ const incoming = (name = 'Restored cash'): BackupData => ({
   tradeFills: [],
   preferences: { goldBasis: 'market', themeMode: 'dark' },
 })
+
+const plannerConfig: PlannerConfig = {
+  version: 1,
+  targetNav: 4_000_000_000,
+  targetMode: 'nominal',
+  years: 10,
+  inflationRate: 0.04,
+  monthlyContribution: 5_000_000,
+  scenario: 'bull',
+  allocation: { gold: 0.2, cash: 0.1, savings: 0.2, stocks: 0.3, realEstate: 0.1 },
+  returns: {
+    gold: 0.1,
+    cash: 0,
+    savings: 0.07,
+    stocks: 0.14,
+    realEstate: 0.1,
+    other: 0.07,
+  },
+  volatility: {
+    gold: 0.18,
+    cash: 0,
+    savings: 0,
+    stocks: 0.25,
+    realEstate: 0.1,
+    other: 0.06,
+  },
+  correlation: 0.5,
+  updatedAt: now.toISOString(),
+}
 
 const errorCode = async (promise: Promise<unknown>): Promise<string> => {
   try {
@@ -368,4 +397,21 @@ describe('round trip', () => {
     expect((await db.snapshots.toArray())[0]?.period).toBe('2026-Q1')
   })
 
+  it('restores the planner configuration', async () => {
+    const text = serializeEnvelope(
+      buildEnvelope({ ...incoming(), plannerConfig }, now),
+    )
+    await restoreBackup({ text, folder: null, key: null, encryption: null, now })
+    const record = await db.plannerConfig.get('default')
+    expect(record?.targetNav).toBe(4_000_000_000)
+    expect(record?.scenario).toBe('bull')
+    expect(record?.allocation.stocks).toBe(0.3)
+  })
+
+  it('clears planner configuration when an older backup has none', async () => {
+    await db.plannerConfig.put({ id: 'default', ...plannerConfig })
+    const text = serializeEnvelope(buildEnvelope(incoming(), now))
+    await restoreBackup({ text, folder: null, key: null, encryption: null, now })
+    expect(await db.plannerConfig.count()).toBe(0)
+  })
 })

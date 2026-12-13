@@ -13,7 +13,7 @@ flowchart TB
     State["AppProvider<br/>settings, lock state, encryption key"]
     Domain["Domain modules<br/>money, net worth, periods, prices, backups"]
     DB["Dexie"]
-    IDB[("IndexedDB<br/>assets, liabilities, activities, snapshots,<br/>quotes, trade fills, settings")]
+    IDB[("IndexedDB<br/>assets, liabilities, activities, snapshots,<br/>quotes, trade fills, planner config, settings")]
     LS[("localStorage<br/>Pre-Earnings tool data")]
     Files["Browser file APIs<br/>backup folder or downloads"]
     SW["Service worker<br/>pre-cached app shell"]
@@ -61,8 +61,8 @@ adapters call the same handler, so the browser endpoint and response format rema
 5. Render the application shell and route content.
 
 Routes are client-side hash routes: Overview (`/`), Assets, Activity, Reports, Tools, Pre-Earnings,
-Trade Journal, Portfolio Risk, Gold Prices, and Settings. The hash-based router allows the static
-app to be hosted at the domain root without server-side route rewrites.
+Trade Journal, Portfolio Risk, Portfolio Planner, Gold Prices, and Settings. The hash-based router
+allows the static app to be hosted at the domain root without server-side route rewrites.
 
 ```mermaid
 flowchart TD

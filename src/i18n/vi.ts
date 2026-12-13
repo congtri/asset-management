@@ -687,5 +687,73 @@ export const vi: Record<string, string> = {
     'Các dòng chiếm từ 40% giá trị cổ phiếu trở lên được làm nổi bật.',
   Unclassified: 'Chưa phân loại',
   'Stock trade fills': 'Lần khớp lệnh cổ phiếu',
+
+  // Portfolio planner
+  'Portfolio planner': 'Kế hoạch danh mục',
+  'Set a target net worth, adjust the allocation, and see the projected outcome.':
+    'Đặt mục tiêu tài sản ròng, điều chỉnh phân bổ và xem kết quả dự phóng.',
+  'Plan toward a target net worth with explicit return, inflation and allocation assumptions.':
+    'Lập kế hoạch hướng tới mục tiêu tài sản ròng với giả định về lợi nhuận, lạm phát và phân bổ.',
+  Goal: 'Mục tiêu',
+  'Current NAV': 'Tài sản ròng hiện tại',
+  'Reset to current': 'Đặt lại theo hiện tại',
+  'Current NAV must be greater than 0.': 'Tài sản ròng hiện tại phải lớn hơn 0.',
+  'Target NAV': 'Tài sản ròng mục tiêu',
+  'Target must be greater than 0.': 'Mục tiêu phải lớn hơn 0.',
+  'Target type': 'Loại mục tiêu',
+  "Today's purchasing power": 'Sức mua hôm nay',
+  'Nominal (future amount)': 'Danh nghĩa (số tiền tương lai)',
+  Years: 'Số năm',
+  Inflation: 'Lạm phát',
+  'Monthly contribution': 'Khoản góp hằng tháng',
+  'Nominal target': 'Mục tiêu danh nghĩa',
+  'Equivalent today': 'Quy đổi hôm nay',
+  'Inflation and returns are estimates, not forecasts.':
+    'Lạm phát và lợi nhuận là ước tính, không phải dự báo.',
+  'The selected scenario changes expected returns only; it does not change the allocation.':
+    'Kịch bản đã chọn chỉ thay đổi lợi nhuận kỳ vọng, không thay đổi phân bổ.',
+  Scenario: 'Kịch bản',
+  Bearish: 'Giảm',
+  Base: 'Cơ sở',
+  Bullish: 'Tăng',
+  Results: 'Kết quả',
+  'Required return': 'Lợi nhuận yêu cầu',
+  'Cannot calculate.': 'Không thể tính toán.',
+  'Expected return of allocation': 'Lợi nhuận kỳ vọng của phân bổ',
+  'Projected NAV after {years} years': 'Tài sản ròng dự phóng sau {years} năm',
+  'Gap to target': 'Chênh lệch so với mục tiêu',
+  'Estimated volatility': 'Độ biến động ước tính',
+  'Monthly contribution needed': 'Khoản góp hằng tháng cần thiết',
+  'If markets fall sharply in line with the volatility assumptions, NAV could fall by about {value}.':
+    'Nếu thị trường giảm mạnh đúng như giả định biến động, tài sản ròng có thể giảm khoảng {value}.',
+  'This is not a maximum drawdown, a probability, or a forecast.':
+    'Đây không phải mức sụt giảm tối đa, xác suất hay dự báo.',
+  'Advanced assumptions': 'Giả định nâng cao',
+  'Reference values based on historical data and current interest rates in Vietnam. Not a forecast.':
+    'Giá trị tham chiếu dựa trên dữ liệu lịch sử và lãi suất hiện tại ở Việt Nam. Không phải dự báo.',
+  'Expected return for {group}': 'Lợi nhuận kỳ vọng cho {group}',
+  Correlation: 'Tương quan',
+  'Volatility by group': 'Độ biến động theo nhóm',
+  'Returns, volatility and correlation are simplifying assumptions. They are not a forecast.':
+    'Lợi nhuận, độ biến động và tương quan là các giả định đơn giản hóa. Chúng không phải dự báo.',
+  'This is an illustrative model based on assumptions. It is not a forecast or a guarantee of returns.':
+    'Đây là mô hình minh họa dựa trên giả định. Không phải dự báo hay bảo đảm lợi nhuận.',
+  'Real estate and gold are not quickly convertible to cash. Transaction costs and taxes are not included.':
+    'Bất động sản và vàng không thể chuyển nhanh thành tiền mặt. Chưa tính chi phí giao dịch và thuế.',
+  'Assumes the full NAV is allocated according to the chosen shares.':
+    'Giả định toàn bộ tài sản ròng được phân bổ theo tỷ trọng đã chọn.',
+  'Not enough data to calculate.': 'Không đủ dữ liệu để tính toán.',
+  'With this allocation, the target is achievable.':
+    'Với phân bổ này, mục tiêu có thể đạt được.',
+  'With this allocation and these assumptions, the target is not met.':
+    'Với phân bổ và các giả định này, mục tiêu chưa đạt được.',
+  'Total allocation exceeds 100%.': 'Tổng phân bổ vượt quá 100%.',
+  'Other (incl. bonds)': 'Khác (gồm trái phiếu)',
+  'Includes bonds, funds, and other assets. Default expected return follows government bonds.':
+    'Gồm trái phiếu, quỹ và tài sản khác. Lợi nhuận kỳ vọng mặc định theo trái phiếu chính phủ.',
+  'Reset to ledger': 'Đặt lại theo sổ tài sản',
+  'Allocation for {group}': 'Tỷ trọng cho {group}',
+  'Projected net worth by scenario': 'Tài sản ròng dự phóng theo kịch bản',
+  Target: 'Mục tiêu',
   Hold: 'Giữ',
 }

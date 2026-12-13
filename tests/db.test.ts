@@ -16,7 +16,14 @@ import {
   saveBackupHandle,
   updateSettings,
 } from '../src/db/db'
-import type { Asset, BackupData, Liability, Quote, StockTradeFill } from '../src/domain/types'
+import type {
+  Asset,
+  BackupData,
+  Liability,
+  PlannerConfig,
+  Quote,
+  StockTradeFill,
+} from '../src/domain/types'
 import { MockDirectory } from './helpers/mockFolder'
 
 const databases: AssetLedgerDB[] = []
@@ -73,6 +80,35 @@ const fill: StockTradeFill = {
   positionQuantityAfter: 10,
   positionCostAfter: 1_000_000,
   createdAt: '2026-01-02T00:00:00.000Z',
+}
+
+const plannerConfig: PlannerConfig = {
+  version: 1,
+  targetNav: 5_000_000_000,
+  targetMode: 'real',
+  years: 5,
+  inflationRate: 0.05,
+  monthlyContribution: 0,
+  scenario: 'base',
+  allocation: { gold: 0.1, cash: 0.2, savings: 0.2, stocks: 0.3, realEstate: 0.1 },
+  returns: {
+    gold: 0.06,
+    cash: 0,
+    savings: 0.06,
+    stocks: 0.09,
+    realEstate: 0.07,
+    other: 0.05,
+  },
+  volatility: {
+    gold: 0.18,
+    cash: 0,
+    savings: 0,
+    stocks: 0.25,
+    realEstate: 0.1,
+    other: 0.06,
+  },
+  correlation: 0.5,
+  updatedAt: '2026-01-01T00:00:00.000Z',
 }
 
 afterEach(async () => {
@@ -203,6 +239,33 @@ describe('database migration', () => {
     expect(await upgraded.assets.get('existing')).toBeTruthy()
     expect(upgraded.tables.map((table) => table.name)).not.toContain('portfolioPlans')
   })
+
+  it('adds the planner configuration store without discarding existing data', async () => {
+    const name = `test-${crypto.randomUUID()}`
+    const legacy = new Dexie(name)
+    legacy.version(5).stores({
+      assets: 'id, group, archived, updatedAt, symbol',
+      liabilities: 'id, term, updatedAt',
+      activities: 'id, date, type, assetId',
+      snapshots: 'id, period, origin, createdAt',
+      quotes: 'id, kind, symbol, fetchedAt',
+      tradeFills: 'id, assetId, symbol, date, side, createdAt',
+      settings: 'id',
+      handles: 'id',
+      portfolioPlans: null,
+      portfolioBaselines: null,
+      portfolioScenarios: null,
+    })
+    await legacy.open()
+    await legacy.table('assets').put(asset({ id: 'existing' }))
+    legacy.close()
+
+    const upgraded = new AssetLedgerDB(name)
+    databases.push(upgraded)
+    await upgraded.open()
+    expect(await upgraded.assets.get('existing')).toBeTruthy()
+    expect(await upgraded.plannerConfig.count()).toBe(0)
+  })
 })
 
 describe('counts and emptiness', () => {
@@ -263,6 +326,12 @@ describe('counts and emptiness', () => {
     await database.tradeFills.put(fill)
     expect(await isDatabaseEmpty(database)).toBe(false)
   })
+
+  it('treats planner configuration as data', async () => {
+    const database = makeDatabase()
+    await database.plannerConfig.put({ id: 'default', ...plannerConfig })
+    expect(await isDatabaseEmpty(database)).toBe(false)
+  })
 })
 
 describe('backup data', () => {
@@ -272,6 +341,7 @@ describe('backup data', () => {
     await database.liabilities.put(liability())
     await database.quotes.put(quote)
     await database.tradeFills.put(fill)
+    await database.plannerConfig.put({ id: 'default', ...plannerConfig })
     await updateSettings({ goldBasis: 'market', themeMode: 'light' }, database)
 
     const collected = await collectBackupData(database)
@@ -279,6 +349,7 @@ describe('backup data', () => {
     expect(collected.liabilities).toHaveLength(1)
     expect(collected.quotes).toHaveLength(1)
     expect(collected.tradeFills).toEqual([fill])
+    expect(collected.plannerConfig).toEqual(plannerConfig)
     expect(collected.preferences.goldBasis).toBe('market')
     expect(collected.preferences.themeMode).toBe('light')
     expect(collected.activities).toEqual([])
@@ -295,6 +366,7 @@ describe('backup data', () => {
       snapshots: [],
       quotes: [],
       tradeFills: [fill],
+      plannerConfig,
       preferences: { goldBasis: 'buyBack', themeMode: 'system' },
     }
     await replaceAllData(incoming, database)
@@ -303,6 +375,7 @@ describe('backup data', () => {
     expect(assets[0]?.name).toBe('New')
     expect((await database.liabilities.toArray())[0]?.name).toBe('New mortgage')
     expect((await database.tradeFills.toArray())[0]?.id).toBe(fill.id)
+    expect((await database.plannerConfig.get('default'))?.targetNav).toBe(5_000_000_000)
   })
 
   it('deletes data but keeps settings and handles', async () => {
@@ -310,6 +383,7 @@ describe('backup data', () => {
     await database.assets.put(asset())
     await database.liabilities.put(liability())
     await database.tradeFills.put(fill)
+    await database.plannerConfig.put({ id: 'default', ...plannerConfig })
     await ensureSettings(database)
     const folder = new MockDirectory()
     await saveBackupHandle(folder.asHandle(), database)
@@ -318,6 +392,7 @@ describe('backup data', () => {
     expect(await database.assets.count()).toBe(0)
     expect(await database.liabilities.count()).toBe(0)
     expect(await database.tradeFills.count()).toBe(0)
+    expect(await database.plannerConfig.count()).toBe(0)
     expect(await database.settings.count()).toBe(1)
     expect(await database.handles.count()).toBe(1)
   })

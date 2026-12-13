@@ -256,7 +256,9 @@ handle may need permission again after a browser restart; Settings offers **Reco
 ## Investment toolkit
 
 The **Tools** page contains a pre-earnings position simulator, a stock trade journal, a portfolio
-concentration and stress-test view, and a live gold price board. The board converts buy/sell prices
+concentration and stress-test view, a goal-based portfolio planner, and a live gold price board. The
+planner projects net worth toward a target with allocation sliders, three scenario presets and
+explicit return, inflation and risk assumptions. The board converts buy/sell prices
 for gold bars and rings to tael, chỉ, or grams and keeps the latest quotes available offline. The
 simulator covers the current position, trim plan, post-earnings outcomes, costs, break-even,
 sensitivity and chart, scenario expected value, heatmap, floor/ceiling locks with T+, and the
@@ -275,8 +277,8 @@ concentration view. Portfolio stress scenarios change stock values only and leav
 liabilities unchanged. The latest fill for a ticker can be undone when the tracked quantity and cost
 basis have not changed since that fill.
 
-These tools are planning aids, not investment advice. Trade fills are included in version 3 backups;
-older version 1 and 2 backups restore with an empty trade journal.
+These tools are planning aids, not investment advice. Trade fills are included in version 3 and
+newer backups; older version 1 and 2 backups restore with an empty trade journal.
 
 ## Prices
 

@@ -174,6 +174,64 @@ export interface BackupPreferences {
   themeMode: ThemeMode
 }
 
+export const PLANNER_GROUPS = [
+  'gold',
+  'cash',
+  'savings',
+  'stocks',
+  'realEstate',
+  'other',
+] as const
+
+export type PlannerGroup = (typeof PLANNER_GROUPS)[number]
+
+export type PlannerAllocationGroup = Exclude<PlannerGroup, 'other'>
+
+export const PLANNER_ALLOCATION_GROUPS: PlannerAllocationGroup[] = [
+  'gold',
+  'cash',
+  'savings',
+  'stocks',
+  'realEstate',
+]
+
+export type PlannerAllocation = Record<PlannerAllocationGroup, number>
+
+export const PLANNER_SCENARIOS = ['bear', 'base', 'bull'] as const
+
+export type PlannerScenario = (typeof PLANNER_SCENARIOS)[number]
+
+export type PlannerScenarioChoice = PlannerScenario | 'custom'
+
+export type PlannerTargetMode = 'real' | 'nominal'
+
+export interface PlannerConfig {
+  version: 1
+  /** Target entered by the user, in whole VND. */
+  targetNav: number
+  targetMode: PlannerTargetMode
+  years: number
+  /** 0.05 = 5%. */
+  inflationRate: number
+  /** Whole VND contributed at the end of each month. */
+  monthlyContribution: number
+  scenario: PlannerScenarioChoice
+  allocation: PlannerAllocation
+  /** Values in use, annual decimals. */
+  returns: Record<PlannerGroup, number>
+  /** Annual decimals. */
+  volatility: Record<PlannerGroup, number>
+  /** Simplifying single correlation, 0..1. */
+  correlation: number
+  updatedAt: string
+}
+
+export interface PlannerConfigRecord extends PlannerConfig {
+  id: 'default'
+}
+
+export const PLANNER_CONFIG_ID = 'default' as const
+
 export interface BackupData {
   assets: Asset[]
   liabilities: Liability[]
@@ -181,12 +239,13 @@ export interface BackupData {
   snapshots: Snapshot[]
   quotes: Quote[]
   tradeFills: StockTradeFill[]
+  plannerConfig?: PlannerConfig
   preferences: BackupPreferences
 }
 
 export const BACKUP_FORMAT = 'asset-ledger-backup'
-export const BACKUP_VERSION = 5
-export type BackupVersion = 1 | 2 | 3 | 4 | typeof BACKUP_VERSION
+export const BACKUP_VERSION = 6
+export type BackupVersion = 1 | 2 | 3 | 4 | 5 | typeof BACKUP_VERSION
 
 export interface BackupEnvelope {
   format: typeof BACKUP_FORMAT

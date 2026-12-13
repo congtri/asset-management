@@ -12,6 +12,9 @@ import {
   BACKUP_FORMAT,
   BACKUP_VERSION,
   LIABILITY_TERMS,
+  PLANNER_ALLOCATION_GROUPS,
+  PLANNER_GROUPS,
+  PLANNER_SCENARIOS,
   type Activity,
   type AnyBackupEnvelope,
   type Asset,
@@ -19,6 +22,7 @@ import {
   type EncryptedBackupEnvelope,
   type EncryptionSettings,
   type Liability,
+  type PlannerConfig,
   type Quote,
   type Snapshot,
   type StockTradeFill,
@@ -257,6 +261,62 @@ function strictArray<T>(value: unknown, guard: (item: unknown) => item is T): T[
   return value
 }
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isFiniteRate(value: unknown, min: number, max: number): value is number {
+  return isFiniteNumber(value) && value >= min && value <= max
+}
+
+function isGroupRates(
+  value: unknown,
+  groups: readonly string[],
+  min: number,
+  max: number,
+): boolean {
+  if (!isRecord(value)) return false
+  return groups.every((group) => isFiniteRate(value[group], min, max))
+}
+
+function isPlannerConfig(value: unknown): value is PlannerConfig {
+  if (!isRecord(value)) return false
+  const allocation = value.allocation
+  if (!isRecord(allocation)) return false
+  let total = 0
+  for (const group of PLANNER_ALLOCATION_GROUPS) {
+    const share = allocation[group]
+    if (!isFiniteRate(share, 0, 1)) return false
+    total += share
+  }
+  if (total > 1 + 1e-9) return false
+  return (
+    value.version === 1 &&
+    isFiniteNumber(value.targetNav) &&
+    value.targetNav >= 0 &&
+    (value.targetMode === 'real' || value.targetMode === 'nominal') &&
+    isFiniteNumber(value.years) &&
+    Number.isInteger(value.years) &&
+    value.years >= 1 &&
+    value.years <= 40 &&
+    isFiniteRate(value.inflationRate, 0, 0.3) &&
+    isFiniteNumber(value.monthlyContribution) &&
+    value.monthlyContribution >= 0 &&
+    (value.scenario === 'custom' ||
+      PLANNER_SCENARIOS.includes(value.scenario as (typeof PLANNER_SCENARIOS)[number])) &&
+    isGroupRates(value.returns, PLANNER_GROUPS, -1, 5) &&
+    isGroupRates(value.volatility, PLANNER_GROUPS, 0, 5) &&
+    isFiniteRate(value.correlation, 0, 1) &&
+    typeof value.updatedAt === 'string'
+  )
+}
+
+function optionalPlannerConfig(value: unknown): PlannerConfig | undefined {
+  if (value === undefined) return undefined
+  if (!isPlannerConfig(value)) throw new BackupError('invalid-data')
+  return value
+}
+
 export function validateBackupData(value: unknown): BackupData {
   if (!isRecord(value)) throw new BackupError('invalid-data')
   const preferences = isRecord(value.preferences) ? value.preferences : {}
@@ -269,6 +329,7 @@ export function validateBackupData(value: unknown): BackupData {
     quotes: strictArray(value.quotes, isQuote),
     tradeFills:
       value.tradeFills === undefined ? [] : strictArray(value.tradeFills, isTradeFill),
+    plannerConfig: optionalPlannerConfig(value.plannerConfig),
     preferences: {
       goldBasis: preferences.goldBasis === 'market' ? 'market' : 'buyBack',
       themeMode:
@@ -289,7 +350,7 @@ export function parseEnvelope(text: string): AnyBackupEnvelope {
   if (!isRecord(parsed) || parsed.format !== BACKUP_FORMAT) {
     throw new BackupError('not-a-backup')
   }
-  if (![1, 2, 3, 4, BACKUP_VERSION].includes(parsed.version as number)) {
+  if (![1, 2, 3, 4, 5, BACKUP_VERSION].includes(parsed.version as number)) {
     throw new BackupError('unsupported-version')
   }
   if (parsed.encrypted === false) {

@@ -4,12 +4,15 @@ import type {
   Asset,
   BackupData,
   Liability,
+  PlannerConfig,
+  PlannerConfigRecord,
   Quote,
   Settings,
   Snapshot,
   StockTradeFill,
   StoredHandle,
 } from '../domain/types'
+import { PLANNER_CONFIG_ID } from '../domain/types'
 
 export const SETTINGS_ID = 'app' as const
 export const BACKUP_FOLDER_ID = 'backup-folder' as const
@@ -23,6 +26,7 @@ export class AssetLedgerDB extends Dexie {
   tradeFills!: Table<StockTradeFill, string>
   settings!: Table<Settings, string>
   handles!: Table<StoredHandle, string>
+  plannerConfig!: Table<PlannerConfigRecord, string>
 
   constructor(name = 'asset-ledger') {
     super(name)
@@ -75,6 +79,20 @@ export class AssetLedgerDB extends Dexie {
       tradeFills: 'id, assetId, symbol, date, side, createdAt',
       settings: 'id',
       handles: 'id',
+      portfolioPlans: null,
+      portfolioBaselines: null,
+      portfolioScenarios: null,
+    })
+    this.version(6).stores({
+      assets: 'id, group, archived, updatedAt, symbol',
+      liabilities: 'id, term, updatedAt',
+      activities: 'id, date, type, assetId',
+      snapshots: 'id, period, origin, createdAt',
+      quotes: 'id, kind, symbol, fetchedAt',
+      tradeFills: 'id, assetId, symbol, date, side, createdAt',
+      settings: 'id',
+      handles: 'id',
+      plannerConfig: 'id',
       portfolioPlans: null,
       portfolioBaselines: null,
       portfolioScenarios: null,
@@ -157,18 +175,28 @@ export async function dataCounts(database: AssetLedgerDB = db): Promise<DataCoun
 
 /** Quotes do not count as user data; everything else does. */
 export async function isDatabaseEmpty(database: AssetLedgerDB = db): Promise<boolean> {
-  const counts = await dataCounts(database)
+  const [counts, plannerConfig] = await Promise.all([
+    dataCounts(database),
+    database.plannerConfig.count(),
+  ])
   return (
     counts.assets === 0 &&
     counts.liabilities === 0 &&
     counts.activities === 0 &&
     counts.snapshots === 0 &&
-    counts.tradeFills === 0
+    counts.tradeFills === 0 &&
+    plannerConfig === 0
   )
 }
 
+function configWithoutId(record: PlannerConfigRecord): PlannerConfig {
+  const { id, ...config } = record
+  void id
+  return config
+}
+
 export async function collectBackupData(database: AssetLedgerDB = db): Promise<BackupData> {
-  const [assets, liabilities, activities, snapshots, quotes, tradeFills, settings] =
+  const [assets, liabilities, activities, snapshots, quotes, tradeFills, settings, planner] =
     await Promise.all([
       database.assets.toArray(),
       database.liabilities.toArray(),
@@ -177,6 +205,7 @@ export async function collectBackupData(database: AssetLedgerDB = db): Promise<B
       database.quotes.toArray(),
       database.tradeFills.toArray(),
       ensureSettings(database),
+      database.plannerConfig.get(PLANNER_CONFIG_ID),
     ])
   return {
     assets,
@@ -185,6 +214,7 @@ export async function collectBackupData(database: AssetLedgerDB = db): Promise<B
     snapshots,
     quotes,
     tradeFills,
+    ...(planner ? { plannerConfig: configWithoutId(planner) } : {}),
     preferences: { goldBasis: settings.goldBasis, themeMode: settings.themeMode },
   }
 }
@@ -202,6 +232,7 @@ export async function replaceAllData(
       database.snapshots,
       database.quotes,
       database.tradeFills,
+      database.plannerConfig,
     ],
     async () => {
       await Promise.all([
@@ -211,6 +242,7 @@ export async function replaceAllData(
         database.snapshots.clear(),
         database.quotes.clear(),
         database.tradeFills.clear(),
+        database.plannerConfig.clear(),
       ])
       await database.assets.bulkPut(data.assets)
       await database.liabilities.bulkPut(data.liabilities)
@@ -218,6 +250,12 @@ export async function replaceAllData(
       await database.snapshots.bulkPut(data.snapshots)
       await database.quotes.bulkPut(data.quotes)
       await database.tradeFills.bulkPut(data.tradeFills)
+      if (data.plannerConfig) {
+        await database.plannerConfig.put({
+          id: PLANNER_CONFIG_ID,
+          ...data.plannerConfig,
+        })
+      }
     },
   )
 }
@@ -232,6 +270,7 @@ export async function deleteAllData(database: AssetLedgerDB = db): Promise<void>
       database.snapshots,
       database.quotes,
       database.tradeFills,
+      database.plannerConfig,
     ],
     async () => {
       await Promise.all([
@@ -241,6 +280,7 @@ export async function deleteAllData(database: AssetLedgerDB = db): Promise<void>
         database.snapshots.clear(),
         database.quotes.clear(),
         database.tradeFills.clear(),
+        database.plannerConfig.clear(),
       ])
     },
   )
