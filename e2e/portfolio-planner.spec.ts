@@ -133,6 +133,19 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
   await expect(assumptionsCard.locator('tbody td').first()).toHaveCSS('white-space', 'nowrap')
   await expect(page.getByText('Gói gợi ý', { exact: true })).toBeVisible()
 
+  const controlHeights = await page.evaluate(() => {
+    const selector =
+      '.btn, .segment, input.input:not([type="checkbox"]):not([type="radio"]), select.input'
+    return [
+      ...new Set(
+        [...document.querySelectorAll<HTMLElement>(selector)]
+          .filter((element) => element.checkVisibility())
+          .map((element) => Math.round(element.getBoundingClientRect().height * 100) / 100),
+      ),
+    ]
+  })
+  expect(controlHeights).toEqual([38])
+
   for (const width of [320, 390, 430, 768, 900]) {
     await page.setViewportSize({ width, height: 844 })
     expect(
@@ -233,6 +246,12 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Kế hoạch danh mục', exact: true })).toBeVisible()
   await expect(page.getByText('Retirement')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Tất cả kế hoạch' }).click()
+  const openPlan = page.getByRole('button', { name: 'Mở kế hoạch' })
+  await expect(openPlan).toBeVisible()
+  const openPlanHeight = await openPlan.boundingBox()
+  expect(Math.round((openPlanHeight?.height ?? 0) * 100) / 100).toBe(38)
 
   expect(await readAssetValue(page, 'cash-1')).toBe(100_000_000)
 

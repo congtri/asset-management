@@ -33,7 +33,8 @@ screenshot disagree, the rule wins.
 3. Use `width=device-width` and `viewport-fit=cover`.
 4. The page must never create horizontal page overflow. A table or chart may scroll inside its own
    container, but the document body must remain within the viewport.
-5. At 320 px, preserve at least 16 px horizontal page padding and 44 px touch targets.
+5. At 320 px, preserve at least 16 px horizontal page padding. Form controls use the shared
+   38 px control height; navigation and header icon targets keep 44 px.
 6. Do not use viewport-width values that can overflow the container. Prefer `min(100%, ...)`,
    `minmax(0, ...)`, `width: 100%`, and `overflow-x: auto`.
 
@@ -96,14 +97,16 @@ screenshot disagree, the rule wins.
    - do not allow labels to wrap or become clipped.
 4. Use icon + text for primary actions. Icon-only actions are allowed only where the accessible
    name is explicit and the action is secondary.
-5. Action hit areas must be at least 44 x 44 px. A visually smaller icon control may exist only
-   when it has a 44 x 44 px invisible hit area.
+5. Form controls (buttons, inputs, selects and segmented options) use the shared 38 px height on
+   mobile. Navigation and header icon controls keep a 44 x 44 px hit area; a visually smaller
+   icon control may exist only when it has an invisible hit area that reaches 44 x 44 px.
 6. Keep destructive actions visually separate and use the danger style. Never make a destructive
    action the primary accent action.
 7. Any button intended to be circular must have equal width and height, `aspect-ratio: 1`, and
    `border-radius: 50%`. Do not use a fixed width/height pair that can be overridden by a
-   component or responsive rule. The overview privacy toggle uses a 42 x 42 px circular hit area;
-   other icon-only circular controls must keep a 44 x 44 px hit area.
+   component or responsive rule. The overview privacy toggle is 30% smaller than the standard
+   control: 29 x 29 px on desktop and 27 x 27 px on mobile. Other icon-only circular controls
+   must keep a 44 x 44 px hit area.
 
 ## 5. Cards and grids
 
@@ -123,8 +126,9 @@ screenshot disagree, the rule wins.
 1. Form fields use one column on mobile. Never keep two fields side by side if either field has a
    long label or a long numeric value.
 2. The label is above the control. Keep hint/error text directly below the control.
-3. Inputs, selects, and textareas use the surrounding font, 14 px text, 9-11 px vertical/horizontal
-   padding, 9-11 px radius, and visible focus ring.
+3. Inputs and selects use the surrounding font at 14 px and the shared 38 px height with
+   vertically centered text; keep 9-11 px horizontal padding. Textareas keep multi-line sizing
+   with 9-11 px padding.
 4. Numeric fields use tabular figures and make the unit explicit.
 5. Segmented controls fill the available width and distribute options equally.
 6. A segmented control with 3 options uses 3 equal columns. At 320 px, shorten labels before
@@ -238,7 +242,8 @@ Before merging a mobile/PWA change, verify:
 - [ ] Header, tab bar, and content use safe-area offsets.
 - [ ] Primary action is full width and visually dominant.
 - [ ] Cards and forms collapse to one column.
-- [ ] All controls have 44 px touch targets and visible focus.
+- [ ] All form controls use the shared 38 px height; navigation controls keep 44 px touch targets
+      and every control has visible focus.
 - [ ] Tables/charts overflow only inside their own container.
 - [ ] Empty/loading/error states preserve layout and explain the next action.
 - [ ] Vietnamese labels fit without clipping.

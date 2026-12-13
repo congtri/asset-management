@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Link } from 'react-router-dom'
 import { AssetForm } from '../components/AssetForm'
 import { LiabilityManager } from '../components/LiabilityManager'
 import { Icon } from '../components/icons'
@@ -32,7 +31,6 @@ import {
 import { fetchStockQuote } from '../domain/stock'
 import { ASSET_GROUPS, GROUP_META, type Asset, type Quote } from '../domain/types'
 import { useI18n } from '../i18n'
-import { useApp } from '../store/app'
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -49,7 +47,6 @@ async function fetchStockQuoteWithRetry(symbol: string): Promise<Quote> {
 
 export function AssetsPage() {
   const { t, locale } = useI18n()
-  const { settings } = useApp()
   const { showToast } = useToast()
   const assets = useLiveQuery(() => db.assets.toArray(), [])
   const liabilities = useLiveQuery(() => db.liabilities.toArray(), [])
@@ -117,7 +114,8 @@ export function AssetsPage() {
     }
     setRefreshing(true)
     try {
-      const basis = settings?.goldBasis ?? 'buyBack'
+      // Gold is always valued at the shop buy-in price: the amount received on sale.
+      const basis = 'buyBack' as const
       const now = new Date()
       const applyQuote = async (asset: Asset, quote: Quote) => {
         await db.quotes.put(quote)
@@ -326,11 +324,7 @@ export function AssetsPage() {
                       )
                       const marketPrice =
                         asset.unitPrice ??
-                        (isGold
-                          ? settings?.goldBasis === 'market'
-                            ? asset.shopSellPrice ?? asset.shopBuyPrice
-                            : asset.shopBuyPrice ?? asset.shopSellPrice
-                          : undefined)
+                        (isGold ? asset.shopBuyPrice ?? asset.shopSellPrice : undefined)
                       const isPriceDetailsExpanded = expandedPriceAssetId === asset.id
                       const priceDetailsId = `asset-price-details-${asset.id}`
                       const currentForGain =
@@ -497,12 +491,9 @@ export function AssetsPage() {
 
           <p className="page-note">
             {t(
-              'Gold prices come from vang.today. Stock prices come from DNSE through a same-origin hosting function. The app shows shop buy-in and sell-out prices; the valuation basis can be changed in',
+              'Gold prices come from vang.today. Stock prices come from DNSE through a same-origin hosting function. Gold is always valued at the shop buy-in price.',
             )}{' '}
-            <Link className="text-link" to="/settings">
-              {t('Settings')}
-            </Link>
-            . {t('Archived assets are excluded from net worth.')}
+            {t('Archived assets are excluded from net worth.')}
           </p>
         </>
       )}

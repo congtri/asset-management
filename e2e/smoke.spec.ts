@@ -500,6 +500,62 @@ test('shows investment price details per unit and spaces the data retention note
   expect(marginTop).toBeGreaterThanOrEqual(10)
 })
 
+test('always values gold at the shop buy-in price', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+
+  await page.evaluate(async () => {
+    const request = indexedDB.open('asset-ledger')
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const now = new Date().toISOString()
+    const transaction = database.transaction(['assets', 'settings'], 'readwrite')
+    transaction.objectStore('assets').put({
+      id: 'legacy-gold',
+      name: 'Legacy gold',
+      group: 'gold',
+      priceKind: 'gold',
+      quantity: 1,
+      unit: 'chỉ',
+      shopBuyPrice: 10_000_000,
+      shopSellPrice: 12_000_000,
+      value: 10_000_000,
+      archived: false,
+      createdAt: now,
+      updatedAt: now,
+    })
+    const settingsStore = transaction.objectStore('settings')
+    const get = settingsStore.get('app')
+    const settings = await new Promise<{ goldBasis: string }>((resolve, reject) => {
+      get.onsuccess = () => resolve(get.result as { goldBasis: string })
+      get.onerror = () => reject(get.error)
+    })
+    settingsStore.put({ ...settings, goldBasis: 'market' })
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+      transaction.onabort = () => reject(transaction.error)
+    })
+    database.close()
+  })
+
+  await page.reload()
+  await page.getByRole('link', { name: 'Tài sản', exact: true }).click()
+
+  const goldRow = page.locator('.asset-row').filter({ hasText: 'Legacy gold' })
+  await goldRow.getByRole('button', { name: 'Xem chi tiết giá của Legacy gold' }).click()
+  const marketRow = goldRow
+    .locator('.asset-price-details div')
+    .filter({ hasText: 'Giá thị trường / chỉ' })
+  await expect(marketRow.locator('dd')).toContainText('10.000.000')
+
+  await page.getByRole('link', { name: 'Cài đặt', exact: true }).first().click()
+  await expect(page.getByText('Cách định giá vàng')).toHaveCount(0)
+  await expect(page.getByText('Giá cửa hàng mua vào')).toHaveCount(0)
+})
+
 test('colours balance-sheet holdings by gain and loss', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Thêm tài sản đầu tiên' }).click()
@@ -786,6 +842,20 @@ test('opens the pre-earnings simulator from Tools', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Hòa vốn' })).toBeVisible()
 })
 
+test('removes the open-tool label from the tools page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Công cụ' })).toBeVisible()
+
+  for (const width of [1280, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(page.getByText('Mở công cụ')).toHaveCount(0)
+    await expect(page.locator('.tool-card-open')).toHaveCount(0)
+  }
+})
+
 test('keeps post-earnings result values on one line', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
@@ -878,25 +948,28 @@ test('keeps the pre-earnings page within every required mobile viewport', async 
   }
 })
 
-test('uses one-column mobile layout and 44px touch targets', async ({ page }) => {
+test('uses one-column mobile layout and compact 38px form controls', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
   await page.locator('.mobile-settings').click()
   await page.locator('.settings-row').first().waitFor()
 
-  const touchTargets = await page.evaluate(() =>
-    ['.mobile-settings', '.segment', '.btn', '.input'].map((selector) => {
+  const headerTarget = await page.locator('.mobile-settings').boundingBox()
+  expect(headerTarget).not.toBeNull()
+  expect(headerTarget?.width ?? 0).toBeGreaterThanOrEqual(43.99)
+  expect(headerTarget?.height ?? 0).toBeGreaterThanOrEqual(43.99)
+
+  const controlHeights = await page.evaluate(() =>
+    ['.segment', '.btn', '.input'].map((selector) => {
       const element = document.querySelector(selector)
-      if (!element) return null
-      const rect = element.getBoundingClientRect()
-      return { width: rect.width, height: rect.height }
+      return element ? Math.round(element.getBoundingClientRect().height * 100) / 100 : null
     }),
   )
-  for (const target of touchTargets) {
-    expect(target).not.toBeNull()
-    expect(target?.width ?? 0).toBeGreaterThanOrEqual(43.99)
-    expect(target?.height ?? 0).toBeGreaterThanOrEqual(43.99)
+  for (const height of controlHeights) {
+    expect(height).not.toBeNull()
+    expect(height ?? 0).toBeGreaterThanOrEqual(37.99)
+    expect(height ?? 0).toBeLessThanOrEqual(38.01)
   }
 
   for (const width of [768, 900]) {
@@ -1001,8 +1074,10 @@ test('keeps the overview privacy toggle circular', async ({ page }) => {
   const toggle = page.locator('.overview-privacy-toggle')
   const box = await toggle.boundingBox()
   expect(box).not.toBeNull()
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(41.99)
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(41.99)
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(26.99)
+  expect(box?.width ?? 0).toBeLessThanOrEqual(27.01)
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(26.99)
+  expect(box?.height ?? 0).toBeLessThanOrEqual(27.01)
   expect(Math.abs((box?.width ?? 0) - (box?.height ?? 0))).toBeLessThanOrEqual(0.01)
   await expect(toggle).toHaveCSS('border-radius', '50%')
 
@@ -1015,6 +1090,13 @@ test('keeps the overview privacy toggle circular', async ({ page }) => {
   await expect(assetsTracked).toHaveText('***')
   await toggle.click()
   await expect(assetsTracked).toHaveText('0')
+
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const desktopBox = await toggle.boundingBox()
+  expect(desktopBox?.width ?? 0).toBeGreaterThanOrEqual(28.99)
+  expect(desktopBox?.width ?? 0).toBeLessThanOrEqual(29.01)
+  expect(desktopBox?.height ?? 0).toBeGreaterThanOrEqual(28.99)
+  expect(desktopBox?.height ?? 0).toBeLessThanOrEqual(29.01)
 })
 
 test('places the maximum-loss input beside the current ticker on desktop', async ({ page }) => {

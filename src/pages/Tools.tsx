@@ -26,7 +26,6 @@ export function ToolsPage() {
               )}
             </span>
           </span>
-          <span className="tool-card-open">{t('Open tool')}</span>
         </Link>
         <Link className="tool-card" to="/tools/trade-journal">
           <span className="tool-card-icon">
@@ -36,7 +35,6 @@ export function ToolsPage() {
             <strong>{t('Stock trade journal')}</strong>
             <span>{t('Log stock fills, compare execution with your plan, and track realized P&L.')}</span>
           </span>
-          <span className="tool-card-open">{t('Open tool')}</span>
         </Link>
         <Link className="tool-card" to="/tools/portfolio-risk">
           <span className="tool-card-icon">
@@ -46,7 +44,6 @@ export function ToolsPage() {
             <strong>{t('Portfolio concentration and stress test')}</strong>
             <span>{t('Analyze stock concentration by ticker and sector, and simulate price changes.')}</span>
           </span>
-          <span className="tool-card-open">{t('Open tool')}</span>
         </Link>
         <Link className="tool-card" to="/tools/portfolio-planner">
           <span className="tool-card-icon">
@@ -60,7 +57,6 @@ export function ToolsPage() {
               )}
             </span>
           </span>
-          <span className="tool-card-open">{t('Open tool')}</span>
         </Link>
         <Link className="tool-card" to="/tools/gold-prices">
 
@@ -71,7 +67,6 @@ export function ToolsPage() {
             <strong>{t('Gold prices')}</strong>
             <span>{t('Buy and sell prices for gold bars and rings, converted by weight.')}</span>
           </span>
-          <span className="tool-card-open">{t('Open tool')}</span>
         </Link>
       </div>
 

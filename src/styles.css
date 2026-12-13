@@ -29,6 +29,7 @@
   --radius: 22px;
   --radius-sm: 11px;
   --sidebar: 236px;
+  --privacy-toggle-size: 29px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -969,12 +970,12 @@ a {
 }
 
 .hero-eyebrow .overview-privacy-toggle {
-  width: 42px;
-  min-width: 42px;
-  height: 42px;
-  min-height: 42px;
+  width: var(--privacy-toggle-size);
+  min-width: var(--privacy-toggle-size);
+  height: var(--privacy-toggle-size);
+  min-height: var(--privacy-toggle-size);
   padding: 0;
-  flex: 0 0 42px;
+  flex: 0 0 var(--privacy-toggle-size);
   aspect-ratio: 1;
   border-radius: 50%;
   color: var(--muted);
@@ -3416,17 +3417,7 @@ select.input {
   .icon-btn,
   .tool-extra-input,
   .tool-inline-number .input {
-    min-height: 44px;
-  }
-
-  .icon-btn {
-    width: 44px;
-    height: 44px;
-  }
-
-  .tool-extra-toolbar--holdings .tool-extra-input,
-  .tool-extra-toolbar--holdings .tool-number .input {
-    height: 44px;
+    min-height: var(--control-height-mobile);
   }
 }
 
@@ -4226,15 +4217,6 @@ select.input {
   line-height: 1.45;
 }
 
-.tool-card-open {
-  margin-left: auto;
-  color: var(--accent-strong);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  align-self: center;
-}
-
 @media (max-width: 980px) {
   .tool-layout {
     grid-template-columns: 1fr;
@@ -4248,10 +4230,6 @@ select.input {
 
   .pre-earnings-page .tool-tiles {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
-  }
-
-  .tool-card-open {
-    display: none;
   }
 }
 
@@ -5033,5 +5011,52 @@ input[type='date'].input {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * Unified mobile/PWA control height.
+ * Reference: the "Mở kế hoạch" button rendered at 44 px.
+ * 44 × 0.86 = 37.84 px, rounded to a fixed 38 px for every form control.
+ */
+@media (max-width: 900px) {
+  :root {
+    --control-height-mobile: 38px;
+    --privacy-toggle-size: 27px;
+  }
+
+  .btn,
+  .segment,
+  .icon-btn,
+  input.input,
+  select.input,
+  .tool-extra-input,
+  .tool-inline-number .input,
+  .tool-extra-toolbar--holdings .tool-extra-input,
+  .tool-extra-toolbar--holdings .tool-number .input,
+  .pre-earnings-page .page-actions > .btn,
+  .pre-earnings-page .card-actions .btn {
+    height: var(--control-height-mobile);
+    min-height: var(--control-height-mobile);
+  }
+
+  .icon-btn {
+    width: var(--control-height-mobile);
+  }
+
+  input.input,
+  select.input {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .segment {
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 1.15;
+  }
+
+  textarea.input {
+    min-height: var(--control-height-mobile);
   }
 }

@@ -202,8 +202,8 @@ export const vi: Record<string, string> = {
     'Đã cập nhật {count} mức giá. Không thể cập nhật giá cho {symbols}. Giá hiện tại được giữ nguyên.',
   'Could not update prices for {symbols}. Current prices were kept.':
     'Không thể cập nhật giá cho {symbols}. Giá hiện tại được giữ nguyên.',
-  'Gold prices come from vang.today. Stock prices come from DNSE through a same-origin hosting function. The app shows shop buy-in and sell-out prices; the valuation basis can be changed in':
-    'Giá vàng lấy từ vang.today; giá cổ phiếu lấy từ DNSE qua API cùng máy chủ. Ứng dụng hiển thị giá cửa hàng mua vào và bán ra. Bạn có thể đổi cách định giá trong',
+  'Gold prices come from vang.today. Stock prices come from DNSE through a same-origin hosting function. Gold is always valued at the shop buy-in price.':
+    'Giá vàng lấy từ vang.today; giá cổ phiếu lấy từ DNSE qua API cùng máy chủ. Vàng luôn được định giá theo giá cửa hàng mua vào.',
   'See quarterly reports': 'Xem báo cáo quý',
   'Edit asset': 'Sửa tài sản',
   'Track quantity and unit price': 'Theo dõi số lượng và đơn giá',
@@ -242,8 +242,6 @@ export const vi: Record<string, string> = {
   'Gain/loss versus cost': 'Lãi/lỗ so với giá vốn',
   Cost: 'Giá vốn',
   'Enter a total amount greater than zero.': 'Nhập tổng tiền lớn hơn 0.',
-  'Shop buy-in is what you receive when you sell. Shop sell-out is what the shop charges. Gain/loss always uses buy-in.':
-    'Giá mua vào là số tiền cửa hàng trả khi bạn bán vàng; giá bán ra là số tiền bạn trả khi mua. Lãi/lỗ luôn được tính theo giá mua vào.',
   'Only stocks and gold refresh prices.': 'Chỉ có thể cập nhật giá cổ phiếu và vàng.',
   'Calculated value': 'Giá trị tính được',
   'Gold is valued at {basis} by default.': 'Mặc định, vàng được định giá theo {basis}.',
@@ -357,7 +355,6 @@ export const vi: Record<string, string> = {
   'Preferences, backups, encryption and local data.':
     'Quản lý tùy chọn, sao lưu, mã hóa và dữ liệu trên thiết bị.',
   Preferences: 'Tùy chọn',
-  'Theme and valuation': 'Giao diện và định giá',
   Theme: 'Giao diện',
   'Choose light, dark or follow your system setting.':
     'Chọn giao diện sáng, tối hoặc theo cài đặt hệ thống.',
@@ -365,8 +362,6 @@ export const vi: Record<string, string> = {
   Light: 'Sáng',
   Dark: 'Tối',
   'Gold valuation basis': 'Cách định giá vàng',
-  'Buy-back is what a shop pays you. Market is the selling price.':
-    'Giá thu mua là giá cửa hàng trả cho bạn. Giá thị trường là giá bán ra.',
   'Buy-back price': 'Giá thu mua',
   'Market price': 'Giá thị trường',
   Backups: 'Sao lưu',
@@ -440,7 +435,6 @@ export const vi: Record<string, string> = {
   'Type DELETE to confirm': 'Nhập DELETE để xác nhận',
   'Delete everything': 'Xóa tất cả',
   'All data deleted.': 'Đã xóa toàn bộ dữ liệu.',
-  'Gold basis updated': 'Đã cập nhật cách định giá vàng',
   'Theme updated': 'Đã cập nhật giao diện',
   'Backup saved as {name}': 'Đã lưu bản sao lưu: {name}',
   'Backup downloaded as {name}': 'Đã tải bản sao lưu: {name}',
@@ -574,7 +568,6 @@ export const vi: Record<string, string> = {
   'Pre-earnings simulator': 'Mô phỏng trước BCTC',
   'Size a trim before earnings, stress-test the result and reconcile the plan with actual prices.':
     'Tính mức hạ tỷ trọng trước BCTC, kiểm tra rủi ro và đối chiếu kế hoạch với giá thực tế.',
-  'Open tool': 'Mở công cụ',
   'The toolkit runs entirely in your browser. Nothing is uploaded and the inputs are saved on this device.':
     'Bộ công cụ chạy hoàn toàn trong trình duyệt. Không tải dữ liệu lên và các thông số được lưu trên thiết bị này.',
   'Stock trade journal': 'Nhật ký giao dịch cổ phiếu',

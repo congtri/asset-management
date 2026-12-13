@@ -357,11 +357,6 @@ export function SettingsPage() {
     }
   }
 
-  const changeBasis = async (value: 'buyBack' | 'market') => {
-    await saveSettings({ goldBasis: value })
-    showToast(t('Gold basis updated'))
-  }
-
   const changeTheme = async (value: ThemeMode) => {
     await saveSettings({ themeMode: value })
     showToast(t('Theme updated'))
@@ -382,11 +377,7 @@ export function SettingsPage() {
       />
 
       <div className="settings-stack">
-        <Card
-          title={t('Preferences')}
-          subtitle={t('Theme and valuation')}
-          className="preferences-card"
-        >
+        <Card title={t('Preferences')} className="preferences-card">
           <div className="settings-row">
             <div>
               <strong>{t('Theme')}</strong>
@@ -401,26 +392,6 @@ export function SettingsPage() {
               ]}
               onChange={(value) => void changeTheme(value)}
               ariaLabel={t('Theme')}
-            />
-          </div>
-
-          <div className="settings-row">
-            <div>
-              <strong>{t('Gold valuation basis')}</strong>
-              <p className="muted small">
-                {t(
-                  'Shop buy-in is what you receive when you sell. Shop sell-out is what the shop charges. Gain/loss always uses buy-in.',
-                )}
-              </p>
-            </div>
-            <Segmented
-              value={settings?.goldBasis ?? 'buyBack'}
-              options={[
-                { value: 'buyBack', label: t('Shop buy-in') },
-                { value: 'market', label: t('Shop sell-out') },
-              ]}
-              onChange={(value) => void changeBasis(value)}
-              ariaLabel={t('Gold valuation basis')}
             />
           </div>
         </Card>
