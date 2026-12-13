@@ -2617,6 +2617,20 @@ select.input {
   box-shadow: var(--shadow-sm);
 }
 
+/* Keep three-option segmented controls inside narrow dialogs. */
+.modal .segmented-full .segment {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .modal .segment {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+
 /* ---------- Notices ---------- */
 
 .notice {
@@ -2718,6 +2732,7 @@ select.input {
 .modal-body {
   padding: 20px;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .modal-foot {
