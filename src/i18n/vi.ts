@@ -809,13 +809,13 @@ export const vi: Record<string, string> = {
   'Goal gap': 'Chênh lệch mục tiêu',
   'Goal status': 'Trạng thái mục tiêu',
   Gradual: 'Dần dần',
-  'Group stress test': 'Kiểm tra sốc theo nhóm',
+  'Group stress test': 'Kiểm tra biến động theo nhóm',
   High: 'Cao',
   'High liquidity': 'Thanh khoản cao',
   Hold: 'Giữ',
   Holding: 'Tài sản nắm giữ',
   'Hypothetical group shocks on baseline values. Liabilities stay unchanged. This is not a probabilistic loss estimate.':
-    'Sốc giả định theo nhóm trên giá trị baseline. Nợ giữ nguyên. Đây không phải ước lượng tổn thất theo xác suất.',
+    'Biến động giả định theo nhóm trên giá trị baseline. Nợ giữ nguyên. Đây không phải ước lượng tổn thất theo xác suất.',
   'If the optimizer cannot meet the goal, adjust the horizon, contributions, target or constraints. The app never changes them for you.':
     'Nếu bộ tối ưu không đạt mục tiêu, hãy điều chỉnh thời hạn, khoản góp, mục tiêu hoặc ràng buộc. Ứng dụng không bao giờ tự đổi các giá trị này.',
   'Illiquid allocation is above the maximum.': 'Tỷ trọng kém thanh khoản vượt mức tối đa.',
@@ -928,15 +928,15 @@ export const vi: Record<string, string> = {
   'Scenario name': 'Tên kịch bản',
   'Set a target date after the baseline date.': 'Chọn ngày mục tiêu sau ngày baseline.',
   'Set a target date after today.': 'Chọn ngày mục tiêu sau hôm nay.',
-  Shock: 'Sốc',
+  Shock: 'Biến động',
   'Side-by-side': 'So sánh song song',
   'Spread over months': 'Chia đều trong số tháng',
   Status: 'Trạng thái',
-  'Stocks shock for comparison': 'Sốc cổ phiếu để so sánh',
-  'Stress impact': 'Tác động sốc',
-  'Stress shock for {group}': 'Mức sốc cho {group}',
-  'Stressed net worth': 'Tài sản ròng sau sốc',
-  'Stressed value': 'Giá trị sau sốc',
+  'Stocks shock for comparison': 'Biến động cổ phiếu để so sánh',
+  'Stress impact': 'Tác động biến động',
+  'Stress shock for {group}': 'Mức biến động cho {group}',
+  'Stressed net worth': 'Tài sản ròng sau biến động',
+  'Stressed value': 'Giá trị sau biến động',
   'Target NAV': 'Tài sản ròng mục tiêu',
   'Target allocation weights': 'Tỷ trọng phân bổ mục tiêu',
   'Target annual volatility': 'Độ biến động hằng năm mục tiêu',
@@ -1140,4 +1140,32 @@ export const vi: Record<string, string> = {
   'This plan no longer exists.': 'Kế hoạch này không còn tồn tại.',
   'This plan needs a saved baseline and scenario before it can be simulated.':
     'Kế hoạch cần baseline và kịch bản đã lưu trước khi mô phỏng.',
+  'A deterministic projection is an illustration, not a forecast or a guarantee. Monte Carlo probability and path drawdowns are available in the Advanced tab of the plan.':
+    'Dự phóng tất định chỉ là minh họa, không phải dự báo hay bảo đảm. Xác suất Monte Carlo và sụt giảm theo đường có trong tab Nâng cao của kế hoạch.',
+  'Baseline date': 'Ngày baseline',
+  'Contributions are new external capital. Internal transfers between your own assets are not counted.':
+    'Khoản góp là vốn mới từ bên ngoài. Chuyển tiền giữa các tài sản của bạn không được tính.',
+  'Correlations configured': 'Số tương quan đã cấu hình',
+  'Everything this simulation assumes, in one place.':
+    'Toàn bộ giả định của mô phỏng này ở một nơi.',
+  'Fees and taxes are not modelled in the deterministic projection.':
+    'Phí và thuế không được mô hình hóa trong dự phóng tất định.',
+  Horizon: 'Thời hạn',
+  'How the simulation works': 'Cách mô phỏng hoạt động',
+  'No target allocation saved yet.': 'Chưa lưu phân bổ mục tiêu.',
+  'Nominal target at target date': 'Mục tiêu danh nghĩa tại ngày mục tiêu',
+  'Non-investable asset value': 'Giá trị tài sản không thể đầu tư',
+  'Non-investable assets and liabilities follow the advanced assumptions. Without them they stay unchanged.':
+    'Tài sản không thể đầu tư và nợ tuân theo giả định nâng cao. Nếu không có, chúng giữ nguyên.',
+  'Non-investable growth': 'Tăng trưởng tài sản không thể đầu tư',
+  'Not configured': 'Chưa cấu hình',
+  'Plan and goal': 'Kế hoạch và mục tiêu',
+  'Plan explanation': 'Giải thích kế hoạch',
+  'Returns are compounded monthly and external contributions are applied at the configured timing.':
+    'Lợi nhuận được tính lãi kép hằng tháng và khoản góp bên ngoài được áp theo thời điểm đã cấu hình.',
+  'Saved plan': 'Kế hoạch đã lưu',
+  'Target allocation': 'Phân bổ mục tiêu',
+  'The target allocation is assumed to be rebalanced periodically through the projection.':
+    'Phân bổ mục tiêu được giả định tái cân bằng định kỳ trong suốt dự phóng.',
+  '{months} months': '{months} tháng',
 }

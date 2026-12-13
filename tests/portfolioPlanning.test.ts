@@ -4,6 +4,7 @@ import {
   baselineTotals,
   buildPortfolioBaseline,
   contributionForMonth,
+  defaultObjective,
   investableValueAtHorizon,
   monthlyToAnnual,
   nominalTargetNav,
@@ -119,6 +120,12 @@ describe('baseline capture', () => {
     expect(total.investableAssetValue).toBe(100)
     expect(total.nonInvestableAssetValue).toBe(900)
     expect(total.liquidAssetValue).toBe(100)
+  })
+})
+
+describe('defaults', () => {
+  it('starts with a five percent inflation assumption', () => {
+    expect(defaultObjective().inflationRate).toBe(0.05)
   })
 })
 

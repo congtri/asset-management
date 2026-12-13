@@ -46,7 +46,7 @@ export function defaultObjective(now: Date = new Date()): PlanningObjective {
     targetNav: 0,
     targetDate: todayIso(target),
     targetType: 'nominal',
-    inflationRate: 0,
+    inflationRate: 0.05,
     monthlyContribution: 0,
     contributionGrowthRate: 0,
     contributionTiming: 'end_of_month',

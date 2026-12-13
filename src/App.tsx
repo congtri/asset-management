@@ -95,6 +95,9 @@ export default function App() {
     let startX = 0
     let startY = 0
     let tracking = false
+    let edgeSwipeAt = 0
+    let edgeSwipeUrl = ''
+    let edgeSwipeState: unknown = null
 
     const onTouchStart = (event: TouchEvent) => {
       if (event.touches.length !== 1) {
@@ -115,16 +118,31 @@ export default function App() {
       const deltaX = touch.clientX - startX
       const deltaY = touch.clientY - startY
       if (Math.abs(deltaX) > 12 && Math.abs(deltaX) > Math.abs(deltaY)) {
+        edgeSwipeAt = Date.now()
+        edgeSwipeUrl = window.location.href
+        edgeSwipeState = window.history.state
         event.preventDefault()
         tracking = false
       }
     }
 
+    const onPopState = (event: PopStateEvent) => {
+      // A browser back/forward swipe fires popstate. Restore the guarded URL
+      // before React Router sees it, while leaving the hardware back button
+      // and normal in-app navigation untouched.
+      if (edgeSwipeAt === 0 || Date.now() - edgeSwipeAt > 2000) return
+      event.stopImmediatePropagation()
+      window.history.pushState(edgeSwipeState, '', edgeSwipeUrl)
+      edgeSwipeAt = 0
+    }
+
     document.addEventListener('touchstart', onTouchStart, { passive: true })
     document.addEventListener('touchmove', onTouchMove, { passive: false })
+    window.addEventListener('popstate', onPopState, true)
     return () => {
       document.removeEventListener('touchstart', onTouchStart)
       document.removeEventListener('touchmove', onTouchMove)
+      window.removeEventListener('popstate', onPopState, true)
     }
   }, [])
 

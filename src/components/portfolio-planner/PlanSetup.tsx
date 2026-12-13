@@ -412,6 +412,7 @@ export function PlanSetup({
       </Card>
 
       <Card
+        className="planner-action-card"
         title={t('Baseline asset classification')}
         subtitle={t('Investability is stored in this plan baseline and never changes the asset record.')}
         actions={
@@ -661,6 +662,7 @@ export function PlanSetup({
       </Card>
 
       <Card
+        className="planner-action-card"
         title={t('Correlations')}
         subtitle={t('Correlations are required before risk calculations. Missing pairs stay missing.')}
         actions={

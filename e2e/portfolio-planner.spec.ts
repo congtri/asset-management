@@ -121,6 +121,18 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
   await expect(page.getByText('Apartment')).toBeVisible()
   await expect(page.getByText('Suggested package', { exact: true })).toBeVisible()
 
+  const baselineCard = page
+    .locator('.planner-action-card')
+    .filter({ hasText: 'Baseline asset classification' })
+  await expect(baselineCard.locator('.card-head')).toHaveCSS('flex-wrap', 'wrap')
+  const headWidth = await baselineCard
+    .locator('.card-head')
+    .evaluate((element) => element.getBoundingClientRect().width)
+  const actionsWidth = await baselineCard
+    .locator('.card-actions')
+    .evaluate((element) => element.getBoundingClientRect().width)
+  expect(Math.abs(headWidth - actionsWidth)).toBeLessThan(2)
+
   await page.getByLabel('Expected return for Cash').fill('3')
   await page.getByLabel('Volatility for Cash').fill('2')
   await page.getByLabel('Expected return for Stocks').fill('10')
@@ -143,6 +155,7 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
     page.getByText('Bull, Base and Bear projection', { exact: true }),
   ).toBeVisible()
   await expect(page.locator('.planner-series')).toHaveCount(3)
+  await expect(page.getByText('Plan explanation', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Back to plan' }).click()
   await expect(page.getByRole('heading', { name: 'Portfolio planner' })).toBeVisible()
 
@@ -187,6 +200,28 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
     () => document.documentElement.scrollWidth - window.innerWidth,
   )
   expect(narrowOverflow).toBeLessThanOrEqual(1)
+})
+
+test('keeps the new plan dialog inside a 320px viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Explore overview' }).click()
+  await page.getByRole('link', { name: 'Tools', exact: true }).click()
+  await page.getByRole('link', { name: /Portfolio planner/ }).click()
+  await page.getByRole('button', { name: 'New plan' }).click()
+
+  const overflow = await page
+    .locator('.modal-body')
+    .evaluate((element) => element.scrollWidth - element.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(1)
+
+  const date = await page.getByLabel('Target date').boundingBox()
+  const body = await page.locator('.modal-body').boundingBox()
+  expect(date).not.toBeNull()
+  expect(body).not.toBeNull()
+  if (date && body) {
+    expect(date.x + date.width).toBeLessThanOrEqual(body.x + body.width + 1)
+  }
 })
 
 test('reports missing assumptions instead of inventing an allocation', async ({ page }) => {

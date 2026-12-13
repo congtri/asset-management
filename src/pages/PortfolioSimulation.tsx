@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { db } from '../db/db'
 import { SimulationDashboard } from '../components/portfolio-planner/SimulationDashboard'
+import { SimulationExplanation } from '../components/portfolio-planner/SimulationExplanation'
 import { Button, Card, PageHeader } from '../components/ui'
 import { useI18n } from '../i18n'
 
@@ -60,7 +61,14 @@ export function PortfolioSimulationPage() {
           <Button onClick={backToPlan}>{t('Back to plan')}</Button>
         </Card>
       ) : (
-        <SimulationDashboard plan={plan} baseline={baseline} scenario={activeScenario} />
+        <div className="planner-stack">
+          <SimulationDashboard plan={plan} baseline={baseline} scenario={activeScenario} />
+          <SimulationExplanation
+            plan={plan}
+            baseline={baseline}
+            scenario={activeScenario}
+          />
+        </div>
       )}
     </>
   )

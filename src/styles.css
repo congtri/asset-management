@@ -4470,6 +4470,23 @@ select.input {
   align-items: center;
 }
 
+.planner-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.planner-form .input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+input[type='date'].input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .planner-form-grid,
 .planner-compare-pickers {
   display: grid;
@@ -4565,6 +4582,37 @@ select.input {
   flex-direction: column;
   gap: 4px;
   margin: 6px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.planner-explanation-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 28px;
+}
+
+.planner-explanation-section h3,
+.planner-explanation-notes h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.planner-explanation-facts {
+  margin-top: 16px;
+}
+
+.planner-explanation-notes {
+  margin-top: 22px;
+}
+
+.planner-explanation-notes ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
   padding-left: 18px;
   color: var(--muted);
   font-size: 13px;
@@ -4807,11 +4855,26 @@ select.input {
   .planner-form-grid,
   .planner-correlation-grid,
   .planner-compare-pickers,
-  .planner-mc-controls {
+  .planner-mc-controls,
+  .planner-explanation-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .planner-mc-actions > .btn {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .planner-action-card > .card-head {
+    flex-wrap: wrap;
+  }
+
+  .planner-action-card > .card-head .card-actions {
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .planner-action-card > .card-head .card-actions > .btn {
     flex: 1 1 100%;
     width: 100%;
   }
