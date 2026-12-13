@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_RETURNS,
   badCaseDrawdown,
+  clampShare,
+  classifyRisk,
   computePlannerResult,
   contributionNeeded,
   defaultPlannerConfig,
@@ -9,8 +11,9 @@ import {
   expectedReturn,
   fullAllocation,
   ledgerAllocation,
+  maxShare,
   nominalTarget,
-  otherShare,
+  normalizeAllocation,
   portfolioVolatility,
   projectedNav,
   projectionSeries,
@@ -67,7 +70,7 @@ describe('target conversion', () => {
 })
 
 describe('allocation', () => {
-  it('derives shares from active assets', () => {
+  it('derives shares from active assets, including other', () => {
     const allocation = ledgerAllocation([
       asset({ group: 'cash', value: 100_000_000 }),
       asset({ group: 'stocks', value: 300_000_000 }),
@@ -76,25 +79,77 @@ describe('allocation', () => {
     ])
     expect(allocation.cash).toBeCloseTo(0.2, 10)
     expect(allocation.stocks).toBeCloseTo(0.6, 10)
-    expect(otherShare(allocation)).toBeCloseTo(0.2, 10)
+    expect(allocation.other).toBeCloseTo(0.2, 10)
   })
 
-  it('calculates Other as the remainder and keeps it within 0..1', () => {
-    expect(otherShare({ gold: 0.1, cash: 0.1, savings: 0.1, stocks: 0.1, realEstate: 0.1 })).toBeCloseTo(0.5)
-    expect(otherShare({ gold: 0.2, cash: 0.2, savings: 0.2, stocks: 0.2, realEstate: 0.2 })).toBe(0)
-    expect(otherShare({ gold: 0, cash: 0, savings: 0, stocks: 0, realEstate: 0 })).toBe(1)
+  it('keeps other as an explicit slider value', () => {
+    const check = fullAllocation({
+      gold: 0.1,
+      cash: 0.1,
+      savings: 0.1,
+      stocks: 0.1,
+      realEstate: 0.1,
+      other: 0.4,
+    })
+    expect(check.ok).toBe(true)
+    if (!check.ok) return
+    expect(check.weights.other).toBeCloseTo(0.4, 10)
+    expect(check.total).toBeCloseTo(0.9, 10)
+    expect(check.unallocated).toBeCloseTo(0.1, 10)
   })
 
   it('rejects shares summing above 100%', () => {
     const check = fullAllocation({
-      gold: 0.21,
-      cash: 0.21,
-      savings: 0.21,
-      stocks: 0.21,
-      realEstate: 0.21,
+      gold: 0.2,
+      cash: 0.2,
+      savings: 0.2,
+      stocks: 0.2,
+      realEstate: 0.2,
+      other: 0.2,
     })
     expect(check.ok).toBe(false)
     if (!check.ok) expect(check.reason).toBe('exceeds')
+  })
+
+  it('fills the old automatic Other share from legacy records', () => {
+    const allocation = normalizeAllocation({
+      gold: 0.1,
+      cash: 0.2,
+      savings: 0.2,
+      stocks: 0.3,
+      realEstate: 0.1,
+    })
+    expect(allocation.other).toBeCloseTo(0.1, 10)
+  })
+
+  it('caps each share at the remaining headroom', () => {
+    const allocation = {
+      gold: 0.1,
+      cash: 0.1,
+      savings: 0.1,
+      stocks: 0.1,
+      realEstate: 0.1,
+      other: 0.1,
+    }
+    expect(maxShare(allocation, 'stocks')).toBeCloseTo(0.5, 10)
+    expect(clampShare(allocation, 'stocks', 1)).toBeCloseTo(0.5, 10)
+    expect(clampShare(allocation, 'stocks', 0.2)).toBeCloseTo(0.2, 10)
+  })
+})
+
+describe('risk profile', () => {
+  it('rates a return above the allocation expectation as risky', () => {
+    expect(classifyRisk(0.12, 0.09)).toBe('risky')
+    expect(classifyRisk(0.096, 0.09)).toBe('risky')
+  })
+
+  it('rates a return in line with the allocation expectation as neutral', () => {
+    expect(classifyRisk(0.09, 0.09)).toBe('neutral')
+    expect(classifyRisk(0.085, 0.09)).toBe('neutral')
+  })
+
+  it('returns null when the desired return is not entered', () => {
+    expect(classifyRisk(null, 0.09)).toBeNull()
   })
 })
 
@@ -106,6 +161,7 @@ describe('returns', () => {
       savings: 0.2,
       stocks: 0.3,
       realEstate: 0.1,
+      other: 0.1,
     })
     expect(weights.ok).toBe(true)
     if (!weights.ok) return
@@ -169,7 +225,9 @@ describe('projection', () => {
   })
 
   it('computes three scenario series for the chart', () => {
-    const value = config()
+    const value = config({
+      allocation: { gold: 0, cash: 0, savings: 0, stocks: 1, realEstate: 0, other: 0 },
+    })
     for (const scenario of ['bear', 'base', 'bull'] as const) {
       const series = scenarioSeries(value, 1_000_000_000, scenario)
       expect(series).toHaveLength(6)
@@ -253,7 +311,7 @@ describe('planner result', () => {
       targetMode: 'nominal',
       years: 5,
       inflationRate: 0,
-      allocation: { gold: 0, cash: 0, savings: 0, stocks: 1, realEstate: 0 },
+      allocation: { gold: 0, cash: 0, savings: 0, stocks: 1, realEstate: 0, other: 0 },
       returns: { ...DEFAULT_RETURNS.base, stocks: 0.2 },
     })
     const result = computePlannerResult(value, 1_000_000_000)
@@ -269,13 +327,28 @@ describe('planner result', () => {
       targetMode: 'nominal',
       years: 5,
       inflationRate: 0,
-      allocation: { gold: 0, cash: 0, savings: 0, stocks: 1, realEstate: 0 },
+      allocation: { gold: 0, cash: 0, savings: 0, stocks: 1, realEstate: 0, other: 0 },
       returns: { ...DEFAULT_RETURNS.base, stocks: 0.09 },
     })
     const result = computePlannerResult(value, 1_000_000_000)
     expect(result.status).toBe('not-met')
     expect(result.gap!).toBeLessThan(0)
     expect(result.contributionNeeded).not.toBeNull()
+  })
+
+  it('rates the scenario against the desired return', () => {
+    const value = config({
+      targetNav: 5_000_000_000,
+      targetMode: 'nominal',
+      years: 5,
+      inflationRate: 0,
+      allocation: { gold: 0, cash: 0, savings: 0, stocks: 1, realEstate: 0, other: 0 },
+      desiredReturn: 0.15,
+      returns: { ...DEFAULT_RETURNS.base, stocks: 0.09 },
+    })
+    const result = computePlannerResult(value, 1_000_000_000)
+    expect(result.riskProfile).toBe('risky')
+    expect(result.desiredReturn).toBe(0.15)
   })
 
   it('reports insufficient data when current NAV is zero', () => {

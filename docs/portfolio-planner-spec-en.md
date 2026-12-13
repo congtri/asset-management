@@ -75,7 +75,7 @@ Below this area, show a note: "Inflation and returns are estimates, not forecast
 
 Three scenario buttons at the top: **Bearish | Base | Bullish**. Selecting one changes the expected returns of each group (see 3.3). It does not change the allocation.
 
-Six rows, in this order:
+Six slider rows, in this order:
 
 | Vietnamese label | English label | Matching `AssetGroup` | Slider? |
 |---|---|---|---|
@@ -84,14 +84,22 @@ Six rows, in this order:
 | Tiết kiệm | Savings | `savings` | Yes |
 | Cổ phiếu | Stocks | `stocks` | Yes |
 | Bất động sản | Real estate | `realEstate` | Yes |
-| Khác (gồm trái phiếu) | Other (incl. bonds) | `other` | No, automatic |
+| Khác (gồm trái phiếu) | Other (incl. bonds) | `other` | Yes |
 
 **Slider rules:**
-- The first five sliders are draggable, step 1%, range 0% to 100%.
-- The "Other" row is not draggable. Its value is `100% − sum of the other five`.
-- If the sum of the five draggable sliders would exceed 100%, block further dragging and show: "Total allocation exceeds 100%."
+- Each slider is draggable, step 1%, range 0% to the remaining headroom.
+- The combined allocation may reach exactly 100% but must never exceed it. Dragging is capped at the remaining headroom.
+- When the total reaches 100%, show: "Allocation reached 100%."
+- When the total is below 100%, show how much is not yet allocated. Unallocated NAV is treated as cash (0%/year) in the projection.
+- Every row has a small `?` button that expands a short explanation for that group.
 - Each row shows % and amount: `share × investable NAV`.
-- Under the "Other" row, show a note: "Includes bonds, funds, and other assets. Default expected return follows government bonds."
+- Under the "Other" row, the help text explains that it includes bonds, funds, and other assets and that the default expected return follows government bonds.
+
+**Expected return and scenario rating:**
+- Add an "Expected return (%/year)" field to the allocation area. It is the annual return the user hopes to earn and may be empty.
+- When entered, compare it with the allocation's expected return (4.2). If it is more than 0.5 percentage point above that return, rate the scenario **Risky**; otherwise rate it **Neutral**.
+- Show the rating as a badge next to the field and as a result metric with an explanation.
+- The desired return is used only for the rating. Projections continue to use the selected scenario's return.
 
 **Initial allocation:** Derived from the ledger. For each group, `share = group value / total active assets (archived excluded)`. Groups with no value are 0.
 
@@ -107,8 +115,9 @@ Show these in order:
 4. **Gap to target:** `Projected NAV − Nominal target`. Green if not negative, red if negative.
 5. **Monthly contribution needed:** shown only when the gap is negative. See 4.4.
 6. **Estimated volatility (%/year):** see 4.5.
-7. **Bad-case drawdown estimate:** see 4.6.
-8. **Line chart:** NAV for each year from 0 to N, with a dashed target line. Show all three scenarios at once; the selected one is bold, the other two faded. Update on any change to allocation or scenario.
+7. **Scenario rating:** Neutral or Risky, shown when the expected return is entered. See 2.2.
+8. **Bad-case drawdown estimate:** see 4.6.
+9. **Line chart:** NAV for each year from 0 to N, with a dashed target line. Show all three scenarios at once; the selected one is bold, the other two faded. Update on any change to allocation or scenario.
 
 **Status messages:**
 - Met: "With this allocation, the target is achievable." (green)
@@ -136,8 +145,8 @@ interface PlannerConfig {
   inflationRate: number        // 0.05 = 5%
   monthlyContribution: number  // VND
   scenario: 'bear' | 'base' | 'bull' | 'custom'
-  allocation: Record<'gold' | 'cash' | 'savings' | 'stocks' | 'realEstate', number> // shares, 0..1
-  // 'other' is not stored; it is 1 − sum of the five above
+  allocation: Record<'gold' | 'cash' | 'savings' | 'stocks' | 'realEstate' | 'other', number> // shares, 0..1, sum <= 1
+  desiredReturn: number | null // user's expected annual return for scenario rating
   returns: Record<PlannerGroup, number>       // expected return in use, annual, decimal
   volatility: Record<PlannerGroup, number>    // decimal
   correlation: number          // rho, 0..1
@@ -148,7 +157,8 @@ type PlannerGroup = 'gold' | 'cash' | 'savings' | 'stocks' | 'realEstate' | 'oth
 ```
 
 - Store in a new Dexie table `plannerConfig` (single row, `id = 'default'`), or in `settings`. If a new table is created, bump the `asset-ledger` schema version.
-- On opening the page, apply the base scenario by default. When the user drags a slider or edits a return, set `scenario` to `custom` and save the values in use to `returns`.
+- On opening the page, apply the base scenario by default. When the user changes the scenario, save that scenario's returns in use. Changing the allocation does not change the scenario.
+- Older configurations without `other` or `desiredReturn` load with `other = 1 − sum of the five ledger groups` and `desiredReturn = null`.
 
 **Note:** Keep "the selected scenario's default values" separate from "the values in use." Editing a return must not overwrite the scenario defaults table.
 
@@ -174,7 +184,7 @@ The ledger's `other` group covers bonds and other assets. Do not add a `bonds` g
 | realEstate | 0 | 7 | 10 | Prices rose about 59% over 5 years, but rental yield is about 4%; after costs and illiquidity |
 | other | 1 | 5 | 7 | Vietnamese 10-year government bond yield around 4.4%/year (October 2026) |
 
-**Note for users:** These are starting points. Each value is editable. Show: "Reference values based on historical data and current interest rates in Vietnam. Not a forecast."
+**Note for users:** These are the starting points for each scenario. The UI selects the whole scenario; it does not expose per-group return editing.
 
 ### 3.4 Default volatility and correlation
 
@@ -188,7 +198,7 @@ The ledger's `other` group covers bonds and other assets. Do not add a `bonds` g
 | other | 6 |
 
 - Default `correlation`: **0.5**.
-- This is a simplifying assumption. Document it in an "Advanced assumptions" section, collapsed by default.
+- Volatility and correlation are internal simplifying assumptions. They are not exposed in the UI.
 
 ---
 
@@ -214,7 +224,13 @@ When `monthlyContribution > 0`, do not use the formula above. Instead, solve for
 
 `r_p = Σ w_i × r_i`
 
-Include the "Other" group with `w_other = 1 − Σ(other w_i)`.
+`w_i` are the six stored shares. Any unallocated remainder (`1 − Σ w_i`) earns 0%/year, as if held in cash.
+
+When the user enters an expected return, rate the scenario:
+- `desiredReturn > r_p + 0.005` → **Risky**
+- otherwise → **Neutral**
+
+The rating uses the returns of the selected scenario and does not change the projection.
 
 ### 4.3 Projected NAV after N years
 
@@ -285,16 +301,21 @@ The MVP assumes the full NAV is allocated by the chosen shares. Liabilities are 
 - `NAV(n)` with m = 0 and m > 0.
 - `C*` for the example in 4.4 (tolerance ≤ 1 million VND).
 - Volatility cases in 4.5.
-- Five draggable shares summing above 100% → function returns an error, no calculation.
-- "Other" = 1 − sum of the five groups, always within [0, 1].
+- Six shares summing above 100% → function returns an error, no calculation.
+- Dragging a slider clamps the share to the remaining headroom.
+- An allocation below 100% reports the unallocated remainder.
+- Scenario rating: a desired return above the allocation expectation is risky; equal or lower is neutral.
+- Old records without `other` load with `other = 1 − sum of the five ledger groups`.
 - Target below current NAV → `r_req` negative, no error.
 
 ### 5.2 Component tests
 
-- Dragging a slider updates the total and the "Other" row.
+- Dragging any slider updates the total and the 100% notice.
 - Changing scenario changes returns but not the allocation.
 - "Reset to ledger" restores the allocation from the ledger.
-- Total above 100% → dragging is blocked and the message appears.
+- Total above 100% → dragging is capped and the 100% notice appears.
+- The `?` button expands and collapses the explanation for a group.
+- Entering an expected return updates the Neutral/Risky badge and result metric.
 
 ### 5.3 E2E (Playwright)
 
@@ -325,7 +346,7 @@ The MVP assumes the full NAV is allocated by the chosen shares. Liabilities are 
 2. Every formula in Section 4 has unit tests, including the worked checks.
 3. Dragging a slider updates results immediately, without a button.
 4. The three scenario buttons change returns but not the allocation.
-5. The "Other" row is calculated automatically and never negative or above 100%.
+5. All six groups use sliders, the total never exceeds 100%, and reaching 100% shows the completion notice.
 6. When the target is not met, the monthly contribution needed is shown.
 7. The chart shows all three scenarios and the target line.
 8. The disclaimer footer is always visible.

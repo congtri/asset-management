@@ -185,17 +185,7 @@ export const PLANNER_GROUPS = [
 
 export type PlannerGroup = (typeof PLANNER_GROUPS)[number]
 
-export type PlannerAllocationGroup = Exclude<PlannerGroup, 'other'>
-
-export const PLANNER_ALLOCATION_GROUPS: PlannerAllocationGroup[] = [
-  'gold',
-  'cash',
-  'savings',
-  'stocks',
-  'realEstate',
-]
-
-export type PlannerAllocation = Record<PlannerAllocationGroup, number>
+export type PlannerAllocation = Record<PlannerGroup, number>
 
 export const PLANNER_SCENARIOS = ['bear', 'base', 'bull'] as const
 
@@ -217,6 +207,8 @@ export interface PlannerConfig {
   monthlyContribution: number
   scenario: PlannerScenarioChoice
   allocation: PlannerAllocation
+  /** Annual return the user hopes to earn. Null when not entered. */
+  desiredReturn: number | null
   /** Values in use, annual decimals. */
   returns: Record<PlannerGroup, number>
   /** Annual decimals. */

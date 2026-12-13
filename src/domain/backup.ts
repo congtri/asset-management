@@ -12,7 +12,6 @@ import {
   BACKUP_FORMAT,
   BACKUP_VERSION,
   LIABILITY_TERMS,
-  PLANNER_ALLOCATION_GROUPS,
   PLANNER_GROUPS,
   PLANNER_SCENARIOS,
   type Activity,
@@ -22,12 +21,15 @@ import {
   type EncryptedBackupEnvelope,
   type EncryptionSettings,
   type Liability,
+  type PlannerAllocation,
   type PlannerConfig,
+  type PlannerGroup,
   type Quote,
   type Snapshot,
   type StockTradeFill,
 } from './types'
 import { isValidIsoDate, isValidPeriod } from './periods'
+import { normalizeAllocation } from './planner'
 
 export type BackupErrorCode =
   | 'not-a-backup'
@@ -279,17 +281,22 @@ function isGroupRates(
   return groups.every((group) => isFiniteRate(value[group], min, max))
 }
 
-function isPlannerConfig(value: unknown): value is PlannerConfig {
-  if (!isRecord(value)) return false
-  const allocation = value.allocation
-  if (!isRecord(allocation)) return false
+function plannerAllocationOf(value: unknown): PlannerAllocation | null {
+  if (!isRecord(value)) return null
   let total = 0
-  for (const group of PLANNER_ALLOCATION_GROUPS) {
-    const share = allocation[group]
-    if (!isFiniteRate(share, 0, 1)) return false
+  for (const group of PLANNER_GROUPS) {
+    const share = value[group]
+    if (group === 'other' && share === undefined) continue
+    if (!isFiniteRate(share, 0, 1)) return null
     total += share
   }
-  if (total > 1 + 1e-9) return false
+  if (total > 1 + 1e-9) return null
+  return normalizeAllocation(value as Partial<Record<PlannerGroup, number>>)
+}
+
+function isPlannerConfig(value: unknown): value is PlannerConfig {
+  if (!isRecord(value)) return false
+  if (!plannerAllocationOf(value.allocation)) return false
   return (
     value.version === 1 &&
     isFiniteNumber(value.targetNav) &&
@@ -304,6 +311,9 @@ function isPlannerConfig(value: unknown): value is PlannerConfig {
     value.monthlyContribution >= 0 &&
     (value.scenario === 'custom' ||
       PLANNER_SCENARIOS.includes(value.scenario as (typeof PLANNER_SCENARIOS)[number])) &&
+    (value.desiredReturn === undefined ||
+      value.desiredReturn === null ||
+      isFiniteRate(value.desiredReturn, -1, 5)) &&
     isGroupRates(value.returns, PLANNER_GROUPS, -1, 5) &&
     isGroupRates(value.volatility, PLANNER_GROUPS, 0, 5) &&
     isFiniteRate(value.correlation, 0, 1) &&
@@ -314,7 +324,14 @@ function isPlannerConfig(value: unknown): value is PlannerConfig {
 function optionalPlannerConfig(value: unknown): PlannerConfig | undefined {
   if (value === undefined) return undefined
   if (!isPlannerConfig(value)) throw new BackupError('invalid-data')
-  return value
+  return {
+    ...value,
+    allocation: normalizeAllocation(value.allocation),
+    desiredReturn:
+      typeof value.desiredReturn === 'number' && Number.isFinite(value.desiredReturn)
+        ? value.desiredReturn
+        : null,
+  }
 }
 
 export function validateBackupData(value: unknown): BackupData {

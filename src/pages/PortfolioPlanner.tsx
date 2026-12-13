@@ -9,23 +9,30 @@ import {
   scenarioReturns,
   scenarioSeries,
   computePlannerResult,
-  PLANNER_ALLOCATION_GROUPS,
+  clampShare,
 } from '../domain/planner'
 import {
   PLANNER_CONFIG_ID,
-  PLANNER_GROUPS,
   PLANNER_SCENARIOS,
-  GROUP_META,
-  type PlannerAllocationGroup,
   type PlannerConfig,
+  type PlannerGroup,
   type PlannerScenario,
 } from '../domain/types'
 import { formatMoney, formatPercent } from '../domain/money'
 import { useI18n } from '../i18n'
-import { Button, Card, Field, InlineNotice, PageHeader, Segmented } from '../components/ui'
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  InlineNotice,
+  PageHeader,
+  Segmented,
+} from '../components/ui'
 import { MoneyInput, PercentInput } from '../components/planner/inputs'
 import { AllocationSliders } from '../components/planner/AllocationSliders'
 import { PlannerChart } from '../components/planner/PlannerChart'
+import { HelpButton } from '../components/planner/HelpButton'
 
 function Metric({
   label,
@@ -55,7 +62,7 @@ export function PortfolioPlannerPage() {
   const [config, setConfig] = useState<PlannerConfig | null>(null)
   const [hydrated, setHydrated] = useState(false)
   const [navOverride, setNavOverride] = useState<number | null>(null)
-  const [exceeds, setExceeds] = useState(false)
+  const [expectedHelp, setExpectedHelp] = useState(false)
 
   useEffect(() => {
     if (hydrated || stored === undefined || assets === undefined || liabilities === undefined) {
@@ -111,28 +118,23 @@ export function PortfolioPlannerPage() {
     patch({ scenario, returns: scenarioReturns(scenario) })
   }
 
-  const changeShare = (group: PlannerAllocationGroup, share: number) => {
-    const otherTotal = PLANNER_ALLOCATION_GROUPS.filter((entry) => entry !== group).reduce(
-      (sum, entry) => sum + config.allocation[entry],
-      0,
-    )
-    if (otherTotal + share > 1 + 1e-9) {
-      setExceeds(true)
-      return
-    }
-    setExceeds(false)
-    patch({
-      scenario: 'custom',
-      allocation: { ...config.allocation, [group]: share },
+  const changeShare = (group: PlannerGroup, share: number) => {
+    setConfig((current) => {
+      if (!current) return current
+      const next = clampShare(current.allocation, group, share)
+      if (Math.abs(next - current.allocation[group]) < 1e-12) return current
+      return {
+        ...current,
+        allocation: { ...current.allocation, [group]: next },
+        updatedAt: new Date().toISOString(),
+      }
     })
   }
 
   const resetAllocation = () => {
     patch({ allocation: ledgerAllocation(assets ?? []) })
-    setExceeds(false)
   }
 
-  const labelOf = (group: (typeof PLANNER_GROUPS)[number]) => t(GROUP_META[group].label)
   const selectedScenario = config.scenario === 'custom' ? 'base' : config.scenario
   const targetInvalid = config.targetNav <= 0
   const navInvalid = currentNav <= 0
@@ -270,7 +272,7 @@ export function PortfolioPlannerPage() {
           actions={
             <Segmented<PlannerScenario | ''>
               ariaLabel={t('Scenario')}
-              value={config.scenario === 'custom' ? '' : config.scenario}
+              value={selectedScenario}
               options={[
                 { value: 'bear', label: t('Bearish') },
                 { value: 'base', label: t('Base') },
@@ -285,10 +287,50 @@ export function PortfolioPlannerPage() {
           <AllocationSliders
             allocation={config.allocation}
             currentNav={currentNav}
-            exceeds={exceeds}
             onChange={changeShare}
             onReset={resetAllocation}
           />
+
+          <div className="field planner-expectation">
+            <div className="planner-field-head">
+              <label className="field-label" htmlFor="planner-expected-return">
+                {t('Expected return (%/year)')}
+              </label>
+              <span className="planner-field-tools">
+                {result.riskProfile ? (
+                  <Badge tone={result.riskProfile === 'risky' ? 'danger' : 'accent'}>
+                    {result.riskProfile === 'risky' ? t('Risky') : t('Neutral')}
+                  </Badge>
+                ) : null}
+                <HelpButton
+                  label={t('Explain expected return')}
+                  expanded={expectedHelp}
+                  controls="planner-expected-return-help"
+                  onClick={() => setExpectedHelp((open) => !open)}
+                />
+              </span>
+            </div>
+            <PercentInput
+              id="planner-expected-return"
+              value={config.desiredReturn}
+              allowEmpty
+              onChange={(value) => patch({ desiredReturn: value })}
+              ariaLabel={t('Expected return (%/year)')}
+            />
+            {expectedHelp ? (
+              <p className="planner-help" id="planner-expected-return-help">
+                {t(
+                  'This is the annual return you hope to earn. The tool compares it with the return the current allocation is expected to produce.',
+                )}
+              </p>
+            ) : (
+              <p className="field-hint">
+                {t(
+                  "Used to rate the scenario as neutral or risky. Projections still use the selected scenario's return.",
+                )}
+              </p>
+            )}
+          </div>
         </Card>
 
         <Card title={t('Results')}>
@@ -330,6 +372,13 @@ export function PortfolioPlannerPage() {
                   : formatPercent(result.volatility, locale)
               }
             />
+            {result.riskProfile ? (
+              <Metric
+                label={t('Risk profile')}
+                value={result.riskProfile === 'risky' ? t('Risky') : t('Neutral')}
+                tone={result.riskProfile === 'risky' ? 'danger' : 'accent'}
+              />
+            ) : null}
             {result.gap !== null &&
             result.gap < 0 &&
             result.contributionNeeded !== null ? (
@@ -339,6 +388,32 @@ export function PortfolioPlannerPage() {
               />
             ) : null}
           </div>
+
+          {result.riskProfile === 'risky' &&
+          result.desiredReturn !== null &&
+          result.expectedReturn !== null ? (
+            <p className="tool-note">
+              {t(
+                'Your expected return of {desired} is above the {expected} this allocation is expected to produce, so this scenario is risky.',
+                {
+                  desired: formatPercent(result.desiredReturn, locale),
+                  expected: formatPercent(result.expectedReturn, locale),
+                },
+              )}
+            </p>
+          ) : result.riskProfile === 'neutral' &&
+            result.desiredReturn !== null &&
+            result.expectedReturn !== null ? (
+            <p className="tool-note">
+              {t(
+                'Your expected return of {desired} is in line with the {expected} this allocation is expected to produce, so this scenario is neutral.',
+                {
+                  desired: formatPercent(result.desiredReturn, locale),
+                  expected: formatPercent(result.expectedReturn, locale),
+                },
+              )}
+            </p>
+          ) : null}
 
           {result.drawdown === null ? null : (
             <>
@@ -363,62 +438,6 @@ export function PortfolioPlannerPage() {
             />
           )}
         </Card>
-
-        <details className="planner-advanced card">
-          <summary>{t('Advanced assumptions')}</summary>
-          <p className="tool-note">
-            {t(
-              'Reference values based on historical data and current interest rates in Vietnam. Not a forecast.',
-            )}
-          </p>
-
-          <div className="planner-form-grid">
-            {PLANNER_GROUPS.map((group) => (
-              <Field
-                key={group}
-                label={`${labelOf(group)} (%)`}
-                htmlFor={`planner-return-${group}`}
-              >
-                <PercentInput
-                  id={`planner-return-${group}`}
-                  value={config.returns[group]}
-                  onChange={(value) =>
-                    patch({
-                      scenario: 'custom',
-                      returns: { ...config.returns, [group]: value ?? 0 },
-                    })
-                  }
-                  ariaLabel={t('Expected return for {group}', { group: labelOf(group) })}
-                />
-              </Field>
-            ))}
-            <Field label={t('Correlation')} htmlFor="planner-correlation">
-              <PercentInput
-                id="planner-correlation"
-                value={config.correlation}
-                onChange={(value) =>
-                  patch({ correlation: Math.min(1, Math.max(0, value ?? 0)) })
-                }
-                ariaLabel={t('Correlation')}
-              />
-            </Field>
-          </div>
-
-          <h3 className="planner-advanced-heading">{t('Volatility by group')}</h3>
-          <ul className="planner-volatility-list">
-            {PLANNER_GROUPS.map((group) => (
-              <li key={group}>
-                <span>{labelOf(group)}</span>
-                <b className="num">{formatPercent(config.volatility[group], locale)}</b>
-              </li>
-            ))}
-          </ul>
-          <p className="tool-note">
-            {t(
-              'Returns, volatility and correlation are simplifying assumptions. They are not a forecast.',
-            )}
-          </p>
-        </details>
 
         <Card>
           <p className="tool-note">

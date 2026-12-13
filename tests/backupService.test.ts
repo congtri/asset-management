@@ -60,7 +60,15 @@ const plannerConfig: PlannerConfig = {
   inflationRate: 0.04,
   monthlyContribution: 5_000_000,
   scenario: 'bull',
-  allocation: { gold: 0.2, cash: 0.1, savings: 0.2, stocks: 0.3, realEstate: 0.1 },
+  allocation: {
+    gold: 0.2,
+    cash: 0.1,
+    savings: 0.2,
+    stocks: 0.3,
+    realEstate: 0.1,
+    other: 0.1,
+  },
+  desiredReturn: 0.1,
   returns: {
     gold: 0.1,
     cash: 0,

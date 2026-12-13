@@ -1,6 +1,5 @@
 import { balanceSheetOf, totalsOf } from './netWorth'
 import {
-  PLANNER_ALLOCATION_GROUPS,
   PLANNER_GROUPS,
   type Asset,
   type Liability,
@@ -9,8 +8,6 @@ import {
   type PlannerGroup,
   type PlannerScenario,
 } from './types'
-
-export { PLANNER_ALLOCATION_GROUPS }
 
 export const DEFAULT_TARGET_NAV = 5_000_000_000
 export const DEFAULT_YEARS = 5
@@ -58,19 +55,47 @@ export function scenarioReturns(scenario: PlannerScenario): Record<PlannerGroup,
 }
 
 export function emptyPlannerAllocation(): PlannerAllocation {
-  return { gold: 0, cash: 0, savings: 0, stocks: 0, realEstate: 0 }
+  return { gold: 0, cash: 0, savings: 0, stocks: 0, realEstate: 0, other: 0 }
+}
+
+/**
+ * Normalises a stored allocation. Older configurations stored only the five
+ * ledger groups, so the leftover share becomes "Other" for backward
+ * compatibility. Invalid or negative values are dropped.
+ */
+export function normalizeAllocation(
+  value: Partial<Record<PlannerGroup, number>> | null | undefined,
+): PlannerAllocation {
+  const allocation = emptyPlannerAllocation()
+  if (!value) return allocation
+
+  let total = 0
+  for (const group of PLANNER_GROUPS) {
+    if (group === 'other') continue
+    const share = value[group]
+    if (typeof share !== 'number' || !Number.isFinite(share) || share <= 0) continue
+    allocation[group] = share
+    total += share
+  }
+
+  const other = value.other
+  allocation.other =
+    typeof other === 'number' && Number.isFinite(other) && other >= 0
+      ? other
+      : Math.max(0, Math.min(1, 1 - total))
+  return allocation
 }
 
 /**
  * Allocation shares derived from active (non-archived) asset values.
- * The remainder, including the ledger's `other` group, becomes the automatic
- * "Other" share.
+ * All six groups are stored explicitly; the sum is 100% when the ledger has
+ * assets.
  */
 export function ledgerAllocation(assets: Asset[]): PlannerAllocation {
   const totals = totalsOf(assets)
   const allocation = emptyPlannerAllocation()
   if (totals.total <= 0) return allocation
-  for (const group of PLANNER_ALLOCATION_GROUPS) {
+  for (const group of PLANNER_GROUPS) {
     allocation[group] = totals.groups[group] / totals.total
   }
   return allocation
@@ -86,6 +111,7 @@ export function defaultPlannerConfig(assets: Asset[]): PlannerConfig {
     monthlyContribution: 0,
     scenario: 'base',
     allocation: ledgerAllocation(assets),
+    desiredReturn: null,
     returns: scenarioReturns('base'),
     volatility: { ...DEFAULT_VOLATILITY },
     correlation: DEFAULT_CORRELATION,
@@ -98,13 +124,18 @@ export function currentNavOf(assets: Asset[], liabilities: Liability[]): number 
 }
 
 export type AllocationCheck =
-  | { ok: true; weights: Record<PlannerGroup, number> }
+  | {
+      ok: true
+      weights: Record<PlannerGroup, number>
+      total: number
+      unallocated: number
+    }
   | { ok: false; reason: 'negative' | 'exceeds' }
 
-/** Expands the five stored shares with the automatic "Other" share. */
+/** Validates the six stored shares and reports any unallocated remainder. */
 export function fullAllocation(allocation: PlannerAllocation): AllocationCheck {
   let sum = 0
-  for (const group of PLANNER_ALLOCATION_GROUPS) {
+  for (const group of PLANNER_GROUPS) {
     const value = allocation[group]
     if (!Number.isFinite(value) || value < 0) return { ok: false, reason: 'negative' }
     sum += value
@@ -112,16 +143,46 @@ export function fullAllocation(allocation: PlannerAllocation): AllocationCheck {
   if (sum > 1 + 1e-9) return { ok: false, reason: 'exceeds' }
   return {
     ok: true,
-    weights: {
-      ...allocation,
-      other: Math.min(1, Math.max(0, 1 - sum)),
-    },
+    weights: { ...allocation },
+    total: Math.min(1, sum),
+    unallocated: Math.max(0, 1 - sum),
   }
 }
 
-export function otherShare(allocation: PlannerAllocation): number {
-  const check = fullAllocation(allocation)
-  return check.ok ? check.weights.other : 0
+/** Largest share the group can take without pushing the total above 100%. */
+export function maxShare(allocation: PlannerAllocation, group: PlannerGroup): number {
+  const total = PLANNER_GROUPS.reduce((sum, entry) => sum + allocation[entry], 0)
+  const headroom = allocation[group] + (1 - total)
+  return Math.max(0, Math.min(1, headroom))
+}
+
+export function clampShare(
+  allocation: PlannerAllocation,
+  group: PlannerGroup,
+  share: number,
+): number {
+  if (!Number.isFinite(share) || share <= 0) return 0
+  return Math.min(share, maxShare(allocation, group))
+}
+
+export type PlannerRiskProfile = 'neutral' | 'risky'
+
+/** A return above the allocation's expected return is treated as risky. */
+export const RISK_TOLERANCE = 0.005
+
+export function classifyRisk(
+  desiredReturn: number | null,
+  expectedReturn: number | null,
+): PlannerRiskProfile | null {
+  if (
+    desiredReturn === null ||
+    expectedReturn === null ||
+    !Number.isFinite(desiredReturn) ||
+    !Number.isFinite(expectedReturn)
+  ) {
+    return null
+  }
+  return desiredReturn > expectedReturn + RISK_TOLERANCE ? 'risky' : 'neutral'
 }
 
 /** Nominal target at the target date, in whole VND. */
@@ -330,6 +391,8 @@ export interface PlannerResult {
   nominalTarget: number
   equivalentToday: number
   expectedReturn: number | null
+  desiredReturn: number | null
+  riskProfile: PlannerRiskProfile | null
   requiredReturn: number | null
   projectedNav: number | null
   gap: number | null
@@ -347,6 +410,8 @@ export function computePlannerResult(config: PlannerConfig, currentNav: number):
     nominalTarget: nominal,
     equivalentToday: today,
     expectedReturn: null,
+    desiredReturn: config.desiredReturn,
+    riskProfile: null,
     requiredReturn: null,
     projectedNav: null,
     gap: null,
@@ -368,6 +433,7 @@ export function computePlannerResult(config: PlannerConfig, currentNav: number):
 
   const weights = allocation.weights
   const expected = expectedReturn(weights, config.returns)
+  const riskProfile = classifyRisk(config.desiredReturn, expected)
   const projected = projectedNav(
     currentNav,
     expected,
@@ -384,7 +450,14 @@ export function computePlannerResult(config: PlannerConfig, currentNav: number):
   const drawdown = badCaseDrawdown(weights, config.volatility)
 
   if (projected === null) {
-    return { ...base, weights, expectedReturn: expected, volatility, drawdown }
+    return {
+      ...base,
+      weights,
+      expectedReturn: expected,
+      riskProfile,
+      volatility,
+      drawdown,
+    }
   }
 
   const gap = projected - nominal
@@ -395,6 +468,8 @@ export function computePlannerResult(config: PlannerConfig, currentNav: number):
     nominalTarget: nominal,
     equivalentToday: today,
     expectedReturn: expected,
+    desiredReturn: config.desiredReturn,
+    riskProfile,
     requiredReturn: required,
     projectedNav: projected,
     gap,

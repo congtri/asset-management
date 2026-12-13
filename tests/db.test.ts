@@ -90,7 +90,15 @@ const plannerConfig: PlannerConfig = {
   inflationRate: 0.05,
   monthlyContribution: 0,
   scenario: 'base',
-  allocation: { gold: 0.1, cash: 0.2, savings: 0.2, stocks: 0.3, realEstate: 0.1 },
+  allocation: {
+    gold: 0.1,
+    cash: 0.2,
+    savings: 0.2,
+    stocks: 0.3,
+    realEstate: 0.1,
+    other: 0.1,
+  },
+  desiredReturn: null,
   returns: {
     gold: 0.06,
     cash: 0,

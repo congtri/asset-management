@@ -728,14 +728,31 @@ export const vi: Record<string, string> = {
     'Nếu thị trường giảm mạnh đúng như giả định biến động, tài sản ròng có thể giảm khoảng {value}.',
   'This is not a maximum drawdown, a probability, or a forecast.':
     'Đây không phải mức sụt giảm tối đa, xác suất hay dự báo.',
-  'Advanced assumptions': 'Giả định nâng cao',
-  'Reference values based on historical data and current interest rates in Vietnam. Not a forecast.':
-    'Giá trị tham chiếu dựa trên dữ liệu lịch sử và lãi suất hiện tại ở Việt Nam. Không phải dự báo.',
-  'Expected return for {group}': 'Lợi nhuận kỳ vọng cho {group}',
+  'Expected return (%/year)': 'Lợi nhuận kỳ vọng (%/năm)',
+  'Explain expected return': 'Giải thích lợi nhuận kỳ vọng',
+  'This is the annual return you hope to earn. The tool compares it with the return the current allocation is expected to produce.':
+    'Đây là mức lợi nhuận hằng năm bạn mong muốn. Công cụ sẽ so sánh với mức lợi nhuận mà phân bổ hiện tại được kỳ vọng tạo ra.',
+  "Used to rate the scenario as neutral or risky. Projections still use the selected scenario's return.":
+    'Dùng để đánh giá kịch bản là trung tính hay rủi ro. Phần dự phóng vẫn dùng lợi nhuận của kịch bản đã chọn.',
+  'Risk profile': 'Hồ sơ rủi ro',
+  Risky: 'Rủi ro',
+  Neutral: 'Trung tính',
+  'Your expected return of {desired} is above the {expected} this allocation is expected to produce, so this scenario is risky.':
+    'Lợi nhuận kỳ vọng {desired} của bạn cao hơn mức {expected} mà phân bổ này được kỳ vọng tạo ra, nên kịch bản này là rủi ro.',
+  'Your expected return of {desired} is in line with the {expected} this allocation is expected to produce, so this scenario is neutral.':
+    'Lợi nhuận kỳ vọng {desired} của bạn phù hợp với mức {expected} mà phân bổ này được kỳ vọng tạo ra, nên kịch bản này là trung tính.',
+  'Gold does not pay income and can swing with world prices.':
+    'Vàng không tạo thu nhập định kỳ và có thể biến động mạnh theo giá thế giới.',
+  'Cash and demand deposits earn almost nothing and lose purchasing power to inflation.':
+    'Tiền mặt và tiền gửi không kỳ hạn gần như không sinh lời và bị lạm phát làm giảm sức mua.',
+  'Term deposits earn bank interest with low volatility.':
+    'Tiền gửi có kỳ hạn hưởng lãi suất ngân hàng và ít biến động.',
+  'Stocks and equity funds can grow faster but fall sharply in bad markets.':
+    'Cổ phiếu và quỹ cổ phiếu có thể tăng nhanh hơn nhưng giảm mạnh khi thị trường xấu.',
+  'Real estate is slow to sell and this estimate excludes taxes and transaction costs.':
+    'Bất động sản khó bán nhanh và ước tính này chưa gồm thuế, phí giao dịch.',
   Correlation: 'Tương quan',
   'Volatility by group': 'Độ biến động theo nhóm',
-  'Returns, volatility and correlation are simplifying assumptions. They are not a forecast.':
-    'Lợi nhuận, độ biến động và tương quan là các giả định đơn giản hóa. Chúng không phải dự báo.',
   'This is an illustrative model based on assumptions. It is not a forecast or a guarantee of returns.':
     'Đây là mô hình minh họa dựa trên giả định. Không phải dự báo hay bảo đảm lợi nhuận.',
   'Real estate and gold are not quickly convertible to cash. Transaction costs and taxes are not included.':
@@ -747,12 +764,16 @@ export const vi: Record<string, string> = {
     'Với phân bổ này, mục tiêu có thể đạt được.',
   'With this allocation and these assumptions, the target is not met.':
     'Với phân bổ và các giả định này, mục tiêu chưa đạt được.',
-  'Total allocation exceeds 100%.': 'Tổng phân bổ vượt quá 100%.',
+  'Total allocation must be 100%.': 'Tổng phân bổ phải đạt 100%.',
+  'Allocation reached 100%.': 'Đã đạt 100% phân bổ.',
+  '{value} is not allocated yet and is treated as cash.':
+    'Còn {value} chưa được phân bổ và được tính như tiền mặt.',
   'Other (incl. bonds)': 'Khác (gồm trái phiếu)',
   'Includes bonds, funds, and other assets. Default expected return follows government bonds.':
     'Gồm trái phiếu, quỹ và tài sản khác. Lợi nhuận kỳ vọng mặc định theo trái phiếu chính phủ.',
   'Reset to ledger': 'Đặt lại theo sổ tài sản',
   'Allocation for {group}': 'Tỷ trọng cho {group}',
+  'Explain {group}': 'Giải thích {group}',
   'Projected net worth by scenario': 'Tài sản ròng dự phóng theo kịch bản',
   Target: 'Mục tiêu',
   Hold: 'Giữ',

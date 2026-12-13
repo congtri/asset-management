@@ -94,7 +94,15 @@ const plannerConfig: PlannerConfig = {
   inflationRate: 0.05,
   monthlyContribution: 0,
   scenario: 'base',
-  allocation: { gold: 0.1, cash: 0.2, savings: 0.2, stocks: 0.3, realEstate: 0.1 },
+  allocation: {
+    gold: 0.1,
+    cash: 0.2,
+    savings: 0.2,
+    stocks: 0.3,
+    realEstate: 0.1,
+    other: 0.1,
+  },
+  desiredReturn: null,
   returns: {
     gold: 0.06,
     cash: 0,
@@ -342,6 +350,25 @@ describe('envelopes', () => {
     expect(parsed.encrypted).toBe(false)
     if (!parsed.encrypted) {
       expect(parsed.data.plannerConfig).toEqual(plannerConfig)
+    }
+  })
+
+  it('fills missing planner fields from older backups', () => {
+    const { other, ...legacyAllocation } = plannerConfig.allocation
+    void other
+    const { desiredReturn, ...legacyConfig } = plannerConfig
+    void desiredReturn
+    const legacy = {
+      ...legacyConfig,
+      allocation: legacyAllocation,
+    } as unknown as PlannerConfig
+    const parsed = parseEnvelope(
+      serializeEnvelope(buildEnvelope({ ...data, plannerConfig: legacy }, at)),
+    )
+    expect(parsed.encrypted).toBe(false)
+    if (!parsed.encrypted) {
+      expect(parsed.data.plannerConfig?.allocation.other).toBeCloseTo(0.1, 10)
+      expect(parsed.data.plannerConfig?.desiredReturn).toBeNull()
     }
   })
 

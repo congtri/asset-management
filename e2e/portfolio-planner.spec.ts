@@ -55,50 +55,84 @@ test('plans toward a target without changing ledger data', async ({ page }) => {
 
   const cash = page.locator('#planner-share-cash')
   const stocks = page.locator('#planner-share-stocks')
-  const otherRow = page.locator('.planner-slider-row.is-auto')
+  const other = page.locator('#planner-share-other')
+  const reached = page.getByText('Đã đạt 100% phân bổ.')
 
   await expect(cash).toHaveValue('100')
-  await expect(otherRow).toContainText('0%')
+  await expect(other).toHaveValue('0')
+  await expect(reached).toBeVisible()
+
+  await page.getByRole('button', { name: 'Giải thích Tiền mặt' }).click()
+  await expect(
+    page.getByText(
+      'Tiền mặt và tiền gửi không kỳ hạn gần như không sinh lời và bị lạm phát làm giảm sức mua.',
+    ),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Giải thích Tiền mặt' }).click()
 
   await setRange(cash, 60)
-  await expect(otherRow).toContainText('40%')
+  await expect(
+    page.getByText('Còn 40% chưa được phân bổ và được tính như tiền mặt.'),
+  ).toBeVisible()
   await setRange(stocks, 40)
   await expect(stocks).toHaveValue('40')
-  await expect(otherRow).toContainText('0%')
-
-  await setRange(cash, 50)
-  await expect(otherRow).toContainText('10%')
+  await expect(other).toHaveValue('0')
+  await expect(reached).toBeVisible()
 
   await setRange(stocks, 60)
   await expect(stocks).toHaveValue('40')
-  await expect(page.getByText('Tổng phân bổ vượt quá 100%.')).toBeVisible()
+  await expect(reached).toBeVisible()
 
   await page.getByRole('button', { name: 'Đặt lại theo sổ tài sản' }).click()
   await expect(cash).toHaveValue('100')
   await expect(stocks).toHaveValue('0')
-  await expect(otherRow).toContainText('0%')
+  await expect(other).toHaveValue('0')
+  await expect(reached).toBeVisible()
+
   await setRange(cash, 50)
+  await expect(
+    page.getByText('Còn 50% chưa được phân bổ và được tính như tiền mặt.'),
+  ).toBeVisible()
   await setRange(stocks, 40)
-  await expect(otherRow).toContainText('10%')
+  await expect(stocks).toHaveValue('40')
+  await expect(
+    page.getByText('Còn 10% chưa được phân bổ và được tính như tiền mặt.'),
+  ).toBeVisible()
 
   const expectedMetric = page
     .locator('.planner-metric')
     .filter({ hasText: 'Lợi nhuận kỳ vọng của phân bổ' })
+  await expect(expectedMetric.locator('strong')).toHaveText('3,6%')
+
+  await setRange(other, 10)
+  await expect(reached).toBeVisible()
   await expect(expectedMetric.locator('strong')).toHaveText('4,1%')
+
+  const riskMetric = page.locator('.planner-metric').filter({ hasText: 'Hồ sơ rủi ro' })
+  const expectedInput = page.locator('#planner-expected-return')
+  await expectedInput.fill('12')
+  await expect(riskMetric.locator('strong')).toHaveText('Rủi ro')
+  await expectedInput.fill('4')
+  await expect(riskMetric.locator('strong')).toHaveText('Trung tính')
 
   await page.getByRole('button', { name: 'Tăng', exact: true }).click()
   await expect(expectedMetric.locator('strong')).toHaveText('6,3%')
   await expect(cash).toHaveValue('50')
   await expect(stocks).toHaveValue('40')
+  await expect(other).toHaveValue('10')
   await expect(page.locator('.planner-chart-series')).toHaveCount(3)
   await expect(page.locator('.planner-chart-series.is-selected.is-bull')).toHaveCount(1)
+  await expect(page.getByText('Giả định nâng cao')).toHaveCount(0)
 
   await page.waitForTimeout(400)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Kế hoạch danh mục' })).toBeVisible()
   await expect(page.locator('#planner-share-cash')).toHaveValue('50')
   await expect(page.locator('#planner-share-stocks')).toHaveValue('40')
+  await expect(page.locator('#planner-share-other')).toHaveValue('10')
+  await expect(page.locator('#planner-expected-return')).toHaveValue('4')
   await expect(expectedMetric.locator('strong')).toHaveText('6,3%')
+  await expect(riskMetric.locator('strong')).toHaveText('Trung tính')
 
   await page.locator('#planner-current-nav').fill('200000000')
   await page.getByRole('button', { name: 'Đặt lại theo hiện tại' }).click()
