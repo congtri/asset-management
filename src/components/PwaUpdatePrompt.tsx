@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { APP_VERSION } from '../appVersion'
 import { useI18n } from '../i18n'
 import { dismissPwaUpdate, registerPwaUpdates, type PwaUpdate } from '../pwa'
 import { Button } from './ui'
@@ -56,6 +57,12 @@ export function PwaUpdateProvider({ children }: { children: ReactNode }) {
         <section className="pwa-update-banner" role="status" aria-live="polite">
           <div>
             <strong>{t('A new version is available')}</strong>
+            <p className="pwa-update-version">
+              {t('Version {version} - build {build}', {
+                version: APP_VERSION,
+                build: update.build,
+              })}
+            </p>
             <p>{t('Update now to use the latest version of Asset Ledger.')}</p>
             {error && <p className="pwa-update-error">{error}</p>}
           </div>

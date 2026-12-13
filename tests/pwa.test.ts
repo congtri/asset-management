@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  buildPwaBuildLabel,
   buildPwaUpdateId,
   dismissPwaUpdate,
   registerPwaUpdates,
@@ -83,6 +84,11 @@ afterEach(() => {
 })
 
 describe('PWA updates', () => {
+  it('formats a four-character build label', () => {
+    expect(buildPwaBuildLabel('abc')).toBe('0abc')
+    expect(buildPwaBuildLabel('abcdef')).toBe('abcd')
+  })
+
   it('creates build-generated IDs from service worker contents', () => {
     expect(buildPwaUpdateId('first-build')).not.toBe(buildPwaUpdateId('second-build'))
   })
@@ -101,6 +107,7 @@ describe('PWA updates', () => {
     })
 
     await vi.waitFor(() => expect(update).toBeDefined())
+    expect(update?.build).toBe(buildPwaBuildLabel(update?.id ?? ''))
     expect(serviceWorker.register).toHaveBeenCalledWith('/sw.js', {
       scope: '/',
       updateViaCache: 'none',

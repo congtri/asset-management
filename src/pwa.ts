@@ -3,6 +3,7 @@ const PWA_UPDATE_TIMEOUT_MS = 15_000
 
 export interface PwaUpdate {
   id: string
+  build: string
   activate: () => Promise<void>
 }
 
@@ -18,6 +19,10 @@ export function buildPwaUpdateId(source: string): string {
     hash = Math.imul(hash, 0x01000193)
   }
   return (hash >>> 0).toString(36)
+}
+
+export function buildPwaBuildLabel(id: string): string {
+  return id.slice(0, 4).padStart(4, '0')
 }
 
 async function getPwaBuildId(): Promise<string> {
@@ -119,6 +124,7 @@ export function registerPwaUpdates(callbacks: PwaUpdateCallbacks): () => void {
         notifiedId = id
         callbacks.onUpdateAvailable({
           id,
+          build: buildPwaBuildLabel(id),
           activate: async () => {
             await activateWaitingWorker(currentRegistration, waiting)
             try {
