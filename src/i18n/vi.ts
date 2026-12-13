@@ -96,6 +96,7 @@ export const vi: Record<string, string> = {
   '{count} archived': '{count} đã lưu trữ',
   '{count} assets': '{count} tài sản',
   '{count} entries': '{count} mục',
+  '{count} holdings': '{count} tài sản',
 
   // Groups
   Cash: 'Tiền mặt',
@@ -732,6 +733,8 @@ export const vi: Record<string, string> = {
     'Kịch bản cơ sở, giả định duy trì phân bổ mục tiêu.',
   Baseline: 'Mốc cơ sở',
   'Baseline asset classification': 'Phân loại tài sản tại mốc cơ sở',
+  'Baseline investable for {group}': 'Khả năng đầu tư tại mốc cơ sở cho {group}',
+  'Baseline liquidity for {group}': 'Thanh khoản tại mốc cơ sở cho {group}',
   'Baseline value': 'Giá trị mốc cơ sở',
   Bear: 'Giảm',
   'Beginning of month': 'Đầu tháng',
@@ -826,8 +829,8 @@ export const vi: Record<string, string> = {
     'Chuyển tiền nội bộ không phải khoản góp bên ngoài. Giá khớp, phí và thuế thực tế có thể khác; công cụ không mô hình hóa phí.',
   'Internal transfers between your own assets are not contributions.':
     'Chuyển tiền giữa các tài sản của bạn không phải khoản góp.',
-  'Investability is stored in this plan baseline and never changes the asset record.':
-    'Khả năng đầu tư được lưu trong mốc cơ sở của kế hoạch này và không bao giờ thay đổi bản ghi tài sản.',
+  'Classify each asset group once. Changes apply to every holding in the group and never change the asset record.':
+    'Chỉ cần phân loại mỗi nhóm tài sản một lần. Thay đổi áp dụng cho mọi tài sản trong nhóm và không thay đổi bản ghi tài sản.',
   Investable: 'Có thể đầu tư',
   'Investable asset value': 'Giá trị tài sản có thể đầu tư',
   'Investable share of assets': 'Tỷ lệ tài sản có thể đầu tư',
@@ -858,6 +861,7 @@ export const vi: Record<string, string> = {
   'Minimum liquid allocation': 'Tỷ trọng thanh khoản tối thiểu',
   'Minimum weight for {group}': 'Tỷ trọng tối thiểu cho {group}',
   'Missing market returns': 'Thiếu lợi nhuận thị trường',
+  Mixed: 'Hỗn hợp',
   Moderate: 'Vừa phải',
   'Monthly adjustments over {months} months': 'Điều chỉnh hằng tháng trong {months} tháng',
   'Monthly contribution': 'Khoản góp hằng tháng',

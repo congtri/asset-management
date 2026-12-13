@@ -118,12 +118,26 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
   await dialog.getByRole('button', { name: 'Tạo kế hoạch' }).click()
 
   await expect(page.getByText('Retirement')).toBeVisible()
-  await expect(page.getByText('Apartment')).toBeVisible()
-  await expect(page.getByText('Gói gợi ý', { exact: true })).toBeVisible()
-
   const baselineCard = page
     .locator('.planner-action-card')
     .filter({ hasText: 'Phân loại tài sản tại mốc cơ sở' })
+  const baselineRows = baselineCard.locator('tbody tr')
+  await expect(baselineRows.filter({ hasText: 'Bất động sản' })).toHaveCount(1)
+  await expect(baselineRows.filter({ hasText: 'Cổ phiếu' })).toHaveCount(1)
+  await expect(baselineCard.getByText('Apartment')).toHaveCount(0)
+  await expect(baselineCard.getByText('FPT')).toHaveCount(0)
+  await expect(baselineRows.first().locator('td').first()).toHaveCSS('white-space', 'nowrap')
+  await expect(page.getByText('Gói gợi ý', { exact: true })).toBeVisible()
+
+  for (const width of [320, 390, 430, 768, 900]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0)
+    await expect(baselineRows.first()).toBeVisible()
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+
   await expect(baselineCard.locator('.card-head')).toHaveCSS('flex-wrap', 'wrap')
   const headWidth = await baselineCard
     .locator('.card-head')

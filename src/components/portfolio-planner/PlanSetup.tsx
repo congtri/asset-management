@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  ASSET_GROUPS,
   type AssetGroup,
   type AssetGroupAssumption,
   type LiquidityLevel,
@@ -36,7 +37,7 @@ export function PlanSetup({
   scenario,
   busy,
   onSaveInputs,
-  onBaselinePolicy,
+  onBaselineGroupPolicy,
   onRefreshBaseline,
   onApplyTemplate,
   onViewResults,
@@ -52,8 +53,8 @@ export function PlanSetup({
     details: { name: string; description: string },
     advanced: AdvancedPlanningAssumptions,
   ) => Promise<void> | void
-  onBaselinePolicy: (
-    assetId: string,
+  onBaselineGroupPolicy: (
+    group: AssetGroup,
     patch: Partial<Pick<PlanningBaselineAsset, 'investable' | 'liquidity' | 'exclusionNote'>>,
   ) => void
   onRefreshBaseline: () => void
@@ -96,6 +97,21 @@ export function PlanSetup({
       correlationPairs.push([enabledGroups[i], enabledGroups[j]])
     }
   }
+
+  const baselineGroups = ASSET_GROUPS.map((group) => {
+    const assets = baseline.assets.filter((asset) => asset.group === group)
+    const firstLiquidity = assets[0]?.liquidity
+    return {
+      group,
+      count: assets.length,
+      value: assets.reduce((sum, asset) => sum + asset.value, 0),
+      investableCount: assets.filter((asset) => asset.investable).length,
+      uniformLiquidity:
+        assets.length > 0 && assets.every((asset) => asset.liquidity === firstLiquidity)
+          ? firstLiquidity
+          : null,
+    }
+  }).filter((entry) => entry.count > 0)
 
   const updateAssumption = (
     group: AssetGroup,
@@ -414,7 +430,9 @@ export function PlanSetup({
       <Card
         className="planner-action-card"
         title={t('Baseline asset classification')}
-        subtitle={t('Investability is stored in this plan baseline and never changes the asset record.')}
+        subtitle={t(
+          'Classify each asset group once. Changes apply to every holding in the group and never change the asset record.',
+        )}
         actions={
           <Button size="sm" variant="soft" onClick={onRefreshBaseline} loading={busy}>
             {t('Refresh baseline')}
@@ -426,14 +444,13 @@ export function PlanSetup({
             date: formatDate(baseline.capturedAt.slice(0, 10), locale),
           })}
         </p>
-        {baseline.assets.length === 0 ? (
+        {baselineGroups.length === 0 ? (
           <InlineNotice tone="warning">{t('The baseline has no active assets.')}</InlineNotice>
         ) : (
           <div className="table-wrap">
-            <table className="data-table planner-table">
+            <table className="data-table planner-table planner-baseline-table">
               <thead>
                 <tr>
-                  <th>{t('Holding')}</th>
                   <th>{t('Group')}</th>
                   <th className="right">{t('Value')}</th>
                   <th>{t('Investable')}</th>
@@ -441,48 +458,73 @@ export function PlanSetup({
                 </tr>
               </thead>
               <tbody>
-                {baseline.assets.map((asset) => (
-                  <tr key={asset.assetId}>
-                    <td>
-                      <strong>{asset.name}</strong>
-                      {asset.symbol ? <span className="muted small"> · {asset.symbol}</span> : null}
-                    </td>
-                    <td>{groupLabel(t, asset.group)}</td>
-                    <td className="right num">{formatMoney(asset.value, locale)}</td>
-                    <td>
-                      <label className="planner-check">
-                        <input
-                          type="checkbox"
-                          checked={asset.investable}
+                {baselineGroups.map((entry) => {
+                  const allInvestable = entry.investableCount === entry.count
+                  const someInvestable = entry.investableCount > 0
+                  return (
+                    <tr key={entry.group}>
+                      <td>
+                        <strong>{groupLabel(t, entry.group)}</strong>
+                        <span className="muted small">
+                          {' · '}
+                          {t('{count} holdings', { count: entry.count })}
+                        </span>
+                      </td>
+                      <td className="right num">{formatMoney(entry.value, locale)}</td>
+                      <td>
+                        <label className="planner-check">
+                          <input
+                            type="checkbox"
+                            checked={allInvestable}
+                            ref={(node) => {
+                              if (node) node.indeterminate = someInvestable && !allInvestable
+                            }}
+                            aria-label={t('Baseline investable for {group}', {
+                              group: groupLabel(t, entry.group),
+                            })}
+                            onChange={(event) =>
+                              onBaselineGroupPolicy(entry.group, {
+                                investable: event.target.checked,
+                              })
+                            }
+                          />
+                          <span>
+                            {allInvestable
+                              ? t('Yes')
+                              : someInvestable
+                                ? t('Mixed')
+                                : t('No')}
+                          </span>
+                        </label>
+                      </td>
+                      <td>
+                        <select
+                          className="input planner-liquidity-select"
+                          aria-label={t('Baseline liquidity for {group}', {
+                            group: groupLabel(t, entry.group),
+                          })}
+                          value={entry.uniformLiquidity ?? ''}
                           onChange={(event) =>
-                            onBaselinePolicy(asset.assetId, {
-                              investable: event.target.checked,
+                            onBaselineGroupPolicy(entry.group, {
+                              liquidity: event.target.value as LiquidityLevel,
                             })
                           }
-                        />
-                        <span>{asset.investable ? t('Yes') : t('No')}</span>
-                      </label>
-                    </td>
-                    <td>
-                      <select
-                        className="input planner-liquidity-select"
-                        aria-label={t('Liquidity for {name}', { name: asset.name })}
-                        value={asset.liquidity}
-                        onChange={(event) =>
-                          onBaselinePolicy(asset.assetId, {
-                            liquidity: event.target.value as LiquidityLevel,
-                          })
-                        }
-                      >
-                        {LIQUIDITY_OPTIONS.map((option) => (
-                          <option key={option} value={option}>
-                            {liquidityLabel(t, option)}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                  </tr>
-                ))}
+                        >
+                          {entry.uniformLiquidity === null ? (
+                            <option value="" disabled>
+                              {t('Mixed')}
+                            </option>
+                          ) : null}
+                          {LIQUIDITY_OPTIONS.map((option) => (
+                            <option key={option} value={option}>
+                              {liquidityLabel(t, option)}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

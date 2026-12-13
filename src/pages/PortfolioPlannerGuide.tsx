@@ -66,8 +66,8 @@ export function PortfolioPlannerGuidePage() {
             </li>
             <li>
               <strong>Thiết lập.</strong> Chọn loại mục tiêu danh nghĩa hay thực, lạm phát,
-              khoản góp và thời điểm góp, hồ sơ rủi ro, rồi phân loại tài sản trong mốc cơ sở:
-              tài sản nào có thể đầu tư và mức thanh khoản của từng tài sản.
+              khoản góp và thời điểm góp, hồ sơ rủi ro, rồi phân loại theo nhóm tài sản trong
+              mốc cơ sở: nhóm nào có thể đầu tư và mức thanh khoản của cả nhóm.
             </li>
             <li>
               <strong>Phân bổ.</strong> Chọn chế độ tự động để hệ thống tối ưu tỷ trọng, hoặc
@@ -157,11 +157,11 @@ export function PortfolioPlannerGuidePage() {
             entries={[
               [
                 'Có thể đầu tư',
-                'Chỉ tài sản được đánh dấu mới tham gia vào danh mục được phân bổ và mô phỏng. Tài sản không đầu tư như nhà ở vẫn được tính vào tài sản ròng và giữ nguyên giá trị.',
+                'Đánh dấu theo nhóm tài sản. Mọi tài sản trong nhóm dùng chung lựa chọn; chỉ nhóm được đánh dấu mới tham gia vào danh mục được phân bổ và mô phỏng. Tài sản không đầu tư như nhà ở vẫn được tính vào tài sản ròng và giữ nguyên giá trị.',
               ],
               [
                 'Thanh khoản',
-                'Mức dễ bán của từng tài sản: cao, trung bình hay thấp. Giá trị này dùng cho các ràng buộc thanh khoản.',
+                'Mức dễ bán của cả nhóm tài sản: cao, trung bình hay thấp. Giá trị này dùng cho các ràng buộc thanh khoản.',
               ],
               [
                 'Làm mới mốc cơ sở',

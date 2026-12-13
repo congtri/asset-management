@@ -11,6 +11,7 @@ import {
   planningHorizon,
   requiredReturn,
   totalContributions,
+  updateBaselineGroupPolicy,
 } from '../src/domain/portfolioPlanning'
 import type { Asset, Liability, PlanningObjective } from '../src/domain/types'
 
@@ -120,6 +121,32 @@ describe('baseline capture', () => {
     expect(total.investableAssetValue).toBe(100)
     expect(total.nonInvestableAssetValue).toBe(900)
     expect(total.liquidAssetValue).toBe(100)
+  })
+
+  it('applies a group policy to every holding in the group', () => {
+    const result = buildPortfolioBaseline({
+      planId: 'plan',
+      capturedAt: now,
+      assets: [
+        asset({ name: 'Stock A', group: 'stocks', value: 100 }),
+        asset({ name: 'Stock B', group: 'stocks', value: 200 }),
+        asset({ name: 'Gold ring', group: 'gold', value: 300 }),
+      ],
+      liabilities: [],
+    })
+
+    const next = updateBaselineGroupPolicy(result, 'stocks', {
+      investable: false,
+      liquidity: 'low',
+    })
+
+    const stocks = next.assets.filter((entry) => entry.group === 'stocks')
+    expect(stocks).toHaveLength(2)
+    expect(stocks.every((entry) => !entry.investable && entry.liquidity === 'low')).toBe(true)
+    const gold = next.assets.find((entry) => entry.group === 'gold')
+    expect(gold?.investable).toBe(true)
+    expect(next.totals.investableAssetValue).toBe(300)
+    expect(next.totals.liquidAssetValue).toBe(0)
   })
 })
 

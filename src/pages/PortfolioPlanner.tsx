@@ -13,7 +13,7 @@ import {
   investableGroupsOf,
   refreshPlanBaseline,
   savePortfolioScenario,
-  updatePlanBaselinePolicy,
+  updatePlanBaselineGroupPolicy,
   updatePortfolioPlan,
 } from '../db/portfolioPlanner'
 import {
@@ -23,6 +23,7 @@ import { calculateScenarioResult } from '../domain/portfolioSimulation'
 import { portfolioTemplate, templateInputs } from '../domain/portfolioTemplates'
 import type {
   AdvancedPlanningAssumptions,
+  AssetGroup,
   PlanningBaselineAsset,
   PlanningObjective,
   PlanningRiskProfile,
@@ -211,12 +212,12 @@ export function PortfolioPlannerPage() {
     }
   }
 
-  const handleBaselinePolicy = async (
-    assetId: string,
+  const handleBaselineGroupPolicy = async (
+    group: AssetGroup,
     patch: Partial<Pick<PlanningBaselineAsset, 'investable' | 'liquidity' | 'exclusionNote'>>,
   ) => {
     if (!scenarioBaseline) return
-    await updatePlanBaselinePolicy(scenarioBaseline.id, assetId, patch)
+    await updatePlanBaselineGroupPolicy(scenarioBaseline.id, group, patch)
   }
 
   const handleRefreshBaseline = async () => {
@@ -465,7 +466,7 @@ export function PortfolioPlannerPage() {
               scenario={activeScenario}
               busy={busy}
               onSaveInputs={handleSaveInputs}
-              onBaselinePolicy={handleBaselinePolicy}
+              onBaselineGroupPolicy={handleBaselineGroupPolicy}
               onRefreshBaseline={handleRefreshBaseline}
               onApplyTemplate={handleApplyTemplate}
               onViewResults={() => {

@@ -17,6 +17,7 @@ import {
   defaultObjective,
   defaultRiskProfile,
   updateBaselinePolicy as applyBaselinePolicy,
+  updateBaselineGroupPolicy as applyBaselineGroupPolicy,
 } from '../domain/portfolioPlanning'
 import { portfolioTemplate, templateInputs } from '../domain/portfolioTemplates'
 import { db, type AssetLedgerDB } from './db'
@@ -241,6 +242,21 @@ export async function updatePlanBaselinePolicy(
   const baseline = await database.portfolioBaselines.get(baselineId)
   if (!baseline) throw new Error('Baseline not found.')
   const next = applyBaselinePolicy(baseline, assetId, patch)
+  await database.portfolioBaselines.put(next)
+  return next
+}
+
+export async function updatePlanBaselineGroupPolicy(
+  baselineId: string,
+  group: AssetGroup,
+  patch: Partial<
+    Pick<PlanningBaselineAsset, 'investable' | 'liquidity' | 'exclusionNote'>
+  >,
+  database: AssetLedgerDB = db,
+): Promise<PortfolioBaseline> {
+  const baseline = await database.portfolioBaselines.get(baselineId)
+  if (!baseline) throw new Error('Baseline not found.')
+  const next = applyBaselineGroupPolicy(baseline, group, patch)
   await database.portfolioBaselines.put(next)
   return next
 }

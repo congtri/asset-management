@@ -4626,6 +4626,11 @@ input[type='date'].input {
   min-width: 560px;
 }
 
+/* Baseline group rows stay on one line; the card contains any horizontal scroll. */
+.planner-baseline-table td {
+  white-space: nowrap;
+}
+
 /* Keep the full liquidity label visible in the assumption tables. */
 .planner-liquidity-select {
   width: 100%;

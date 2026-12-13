@@ -245,25 +245,46 @@ export function buildPortfolioBaseline(input: {
   }
 }
 
+export type BaselinePolicyPatch = Partial<
+  Pick<PlanningBaselineAsset, 'investable' | 'liquidity' | 'exclusionNote'>
+>
+
+function applyBaselinePolicyPatch(
+  asset: PlanningBaselineAsset,
+  patch: BaselinePolicyPatch,
+): PlanningBaselineAsset {
+  const next = { ...asset, ...patch }
+  if (patch.exclusionNote !== undefined) {
+    const note = patch.exclusionNote.trim()
+    if (note) next.exclusionNote = note
+    else delete next.exclusionNote
+  }
+  return next
+}
+
 export function updateBaselinePolicy(
   baseline: PortfolioBaseline,
   assetId: string,
-  patch: Partial<
-    Pick<PlanningBaselineAsset, 'investable' | 'liquidity' | 'exclusionNote'>
-  >,
+  patch: BaselinePolicyPatch,
 ): PortfolioBaseline {
   const assets = baseline.assets.map((asset) =>
-    asset.assetId === assetId
-      ? {
-          ...asset,
-          ...patch,
-          ...(patch.exclusionNote === undefined
-            ? {}
-            : patch.exclusionNote.trim()
-              ? { exclusionNote: patch.exclusionNote.trim() }
-              : { exclusionNote: undefined }),
-        }
-      : asset,
+    asset.assetId === assetId ? applyBaselinePolicyPatch(asset, patch) : asset,
+  )
+  return { ...baseline, assets, totals: baselineTotals(assets, baseline.liabilities) }
+}
+
+/**
+ * Baseline classification is edited per asset group. The patch applies to every
+ * captured asset in the group so downstream calculations keep their per-asset
+ * detail without asking the user to classify each holding.
+ */
+export function updateBaselineGroupPolicy(
+  baseline: PortfolioBaseline,
+  group: AssetGroup,
+  patch: BaselinePolicyPatch,
+): PortfolioBaseline {
+  const assets = baseline.assets.map((asset) =>
+    asset.group === group ? applyBaselinePolicyPatch(asset, patch) : asset,
   )
   return { ...baseline, assets, totals: baselineTotals(assets, baseline.liabilities) }
 }
