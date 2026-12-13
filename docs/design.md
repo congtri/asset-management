@@ -5,7 +5,7 @@
 - **Local-first:** asset records, liabilities, activities, snapshots, and settings remain in the
   user's browser storage.
 - **Useful without a network:** the core ledger and cached data remain available offline; failed
-  quote refreshes fall back to demo prices rather than blocking the app.
+  quote refreshes report an error and leave current asset prices unchanged.
 - **Financial clarity:** amounts are represented in whole VND, numeric values use tabular figures,
   and the UI separates assets, liabilities, and net worth.
 - **Progressive workflows:** onboarding, empty states, inline feedback, and confirmations guide

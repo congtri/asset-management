@@ -1,4 +1,4 @@
-import { goldPricePerUnit } from './gold'
+import { goldPricePerUnit, goldProductCode } from './gold'
 import { roundVnd } from './money'
 import type { Asset, PriceKind, Quote } from './types'
 
@@ -56,8 +56,8 @@ export function quoteId(kind: PriceKind, symbol: string): string {
 }
 
 /**
- * Deterministic dummy quote: the same symbol and five-minute bucket always
- * produce the same price, so tests and refreshes behave predictably.
+ * Development/test-only deterministic quote. Production refreshes must use
+ * live quote providers and never call this function.
  */
 export function dummyQuote(kind: PriceKind, rawSymbol: string, at: Date = new Date()): Quote {
   const fallback = kind === 'gold' ? 'SJC' : 'FPT'
@@ -78,6 +78,78 @@ export function dummyQuote(kind: PriceKind, rawSymbol: string, at: Date = new Da
     fetchedAt: at.toISOString(),
     source: 'dummy',
   }
+}
+
+export interface RefreshAssetPricesOptions {
+  assets: Asset[]
+  fetchGoldQuotes: () => Promise<Map<string, Quote>>
+  fetchStockQuote: (symbol: string) => Promise<Quote>
+  applyQuote: (asset: Asset, quote: Quote) => Promise<void>
+  goldLabel: (symbol: string | undefined) => string
+  onError?: (kind: PriceKind, symbol: string, error: unknown) => void
+}
+
+export interface RefreshAssetPricesResult {
+  updated: number
+  failedSymbols: string[]
+}
+
+/**
+ * Applies only live quotes. Failed fetches or writes are reported and leave the
+ * corresponding asset unchanged.
+ */
+export async function refreshAssetPrices({
+  assets,
+  fetchGoldQuotes,
+  fetchStockQuote,
+  applyQuote,
+  goldLabel,
+  onError,
+}: RefreshAssetPricesOptions): Promise<RefreshAssetPricesResult> {
+  const goldAssets = assets.filter((asset) => asset.priceKind === 'gold')
+  const stockAssets = assets.filter((asset) => asset.priceKind === 'stock')
+  let goldQuotes: Map<string, Quote> | null = null
+
+  if (goldAssets.length > 0) {
+    try {
+      goldQuotes = await fetchGoldQuotes()
+    } catch (error) {
+      onError?.('gold', 'all', error)
+    }
+  }
+
+  let updated = 0
+  const failedSymbols: string[] = []
+
+  for (const asset of stockAssets) {
+    const symbol = asset.symbol!
+    try {
+      const quote = await fetchStockQuote(symbol)
+      await applyQuote(asset, quote)
+      updated += 1
+    } catch (error) {
+      failedSymbols.push(symbol)
+      onError?.('stock', symbol, error)
+    }
+  }
+
+  for (const asset of goldAssets) {
+    const label = goldLabel(asset.symbol)
+    const quote = goldQuotes?.get(goldProductCode(asset.symbol))
+    if (!quote) {
+      failedSymbols.push(label)
+      continue
+    }
+    try {
+      await applyQuote(asset, quote)
+      updated += 1
+    } catch (error) {
+      failedSymbols.push(label)
+      onError?.('gold', label, error)
+    }
+  }
+
+  return { updated, failedSymbols }
 }
 
 export function goldUnitPrice(quote: Quote, basis: 'buyBack' | 'market'): number {

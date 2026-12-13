@@ -54,7 +54,7 @@ folder backups are pruned to the newest 30, while pinned backups are retained.
 3. The shared handler validates the symbol, calls DNSE, retries transient failures, and normalizes
    the quote to whole VND.
 4. The client validates the response and persists the resulting quote in IndexedDB.
-5. If the request fails, callers can use deterministic demo quotes; the app remains usable.
+5. If the request fails, the app reports the error and keeps the current asset price.
 
 Gold prices are fetched directly from `https://www.vang.today/api/prices`. This call is subject to
 the external service's availability and browser CORS policy. Both live price sources are optional

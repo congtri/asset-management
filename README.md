@@ -17,7 +17,7 @@ choose. Small hosting functions proxy stock quotes; they do not receive asset re
 - **Assets with or without prices.** Enter a plain VND value, or track quantity, the buy price you
   paid and the current price for stocks and gold, with gain/loss per holding. Gold prices come live
   from the Vietnamese market feed vang.today; stock quotes come from DNSE through a same-origin
-  hosting function, with a demo-price fallback.
+  hosting function. Failed live requests keep the current price unchanged.
 - **Activity that explains change.** Income, expenses, interest paid, dividends, interest received
   and principal repaid. Principal repaid is memo-only and never changes net worth.
 - **Quarterly reports.** Capture the current quarter from live data, or type past group totals by
@@ -142,10 +142,10 @@ The function only forwards stock symbols to DNSE — asset values and backups st
 
 DNSE's chart endpoint is the same public endpoint used by their website, not a formal SLA. It
 returns the latest daily close (updated during the trading session). If it changes or blocks the
-request, refresh falls back to demo prices instead of breaking the app.
+request, refresh reports an error and keeps the current asset price unchanged.
 
 The function never caches errors, retries DNSE once, and the client retries once more. When a
-symbol still falls back, the toast names it, for example: `Demo prices used for PVT`.
+symbol still fails, the toast names it and explains that the current price was kept.
 
 ### Option A: connect a Git repository
 
@@ -167,7 +167,7 @@ npx netlify-cli deploy --prod --dir=dist
 ### Local development with functions
 
 `npm run dev` and `npm run preview` do not run Netlify Functions. Stock refresh then falls back to
-demo prices. To run the app and function together locally:
+live prices. To run the app and function together locally:
 
 ```bash
 npx netlify-cli dev
@@ -288,8 +288,7 @@ Vietnamese shop prices in VND per tael (lượng). Refreshing prices:
 - Converts the per-tael price to the asset's unit (`chỉ`, `phân`, `gram`, `kg`, `oz`).
 - Shows both market prices: **shop buy-in** (what you receive when you sell) and **shop sell-out**
   (what the shop charges). Gold value and gain/loss use the shop buy-in price.
-- Falls back to deterministic demo prices if the feed is unreachable, so the app keeps working
-  offline.
+- Keeps current prices unchanged and reports an error if a live feed is unreachable.
 
 For gold, record the **total amount paid** (for example 124,930,000 for 8 chỉ) rather than a
 per-unit price. The app derives the cost per chỉ and compares it with the current shop buy-in price,
@@ -299,7 +298,7 @@ Stock prices come from DNSE's chart API through the same-origin `/api/stock` fun
 deploys `netlify/functions/stock-price.ts`; Cloudflare Pages deploys `functions/api/stock.ts`. Both
 use the shared handler in `src/server/stock-price.ts`, normalize DNSE's thousands-of-VND quotes to
 whole VND, and keep the browser away from DNSE directly. If the function or DNSE is unavailable,
-refreshing falls back to the built-in deterministic demo provider, so the app still works offline.
+refreshing reports an error and keeps current prices unchanged.
 
 Refreshing prices updates `quantity × unit price` for active stock and gold assets that have a
 symbol.
@@ -352,7 +351,8 @@ React 19, TypeScript (strict), Vite, Dexie 4, vite-plugin-pwa, Vitest, Playwrigh
 
 - Single-device local storage; there is no sync between devices. Move data with backup/restore.
 - No Excel/CSV import. Past quarters are entered as per-group totals in Reports.
-- Demo prices are not real quotes.
+- Deterministic demo quotes exist only for development and tests; production refreshes never use
+  them.
 - Restoring or deleting data requires a page reload to re-lock encryption cleanly.
 
 ## License

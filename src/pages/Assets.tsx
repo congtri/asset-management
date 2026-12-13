@@ -20,12 +20,15 @@ import { db } from '../db/db'
 import {
   fetchGoldQuotes,
   goldPricePerUnit,
-  goldProductCode,
   goldProductLabel,
 } from '../domain/gold'
 import { formatMoney, formatNumber, formatPercent, roundVnd } from '../domain/money'
 import { gainLossOf } from '../domain/performance'
-import { assetUnitPrice, dummyQuote, priceAsset } from '../domain/prices'
+import {
+  assetUnitPrice,
+  priceAsset,
+  refreshAssetPrices,
+} from '../domain/prices'
 import { fetchStockQuote } from '../domain/stock'
 import { ASSET_GROUPS, GROUP_META, type Asset, type Quote } from '../domain/types'
 import { useI18n } from '../i18n'
@@ -116,19 +119,6 @@ export function AssetsPage() {
     try {
       const basis = settings?.goldBasis ?? 'buyBack'
       const now = new Date()
-      const goldAssets = priceable.filter((asset) => asset.priceKind === 'gold')
-      const stockAssets = priceable.filter((asset) => asset.priceKind === 'stock')
-
-      let goldQuotes: Map<string, Quote> | null = null
-      if (goldAssets.length > 0) {
-        try {
-          goldQuotes = await fetchGoldQuotes()
-        } catch {
-          goldQuotes = null
-        }
-      }
-
-      let updated = 0
       const applyQuote = async (asset: Asset, quote: Quote) => {
         await db.quotes.put(quote)
         await db.assets.update(asset.id, {
@@ -142,41 +132,35 @@ export function AssetsPage() {
             : {}),
           updatedAt: now.toISOString(),
         })
-        updated += 1
       }
 
-      const failedSymbols: string[] = []
-      for (const [index, asset] of stockAssets.entries()) {
-        if (index > 0) await sleep(500)
-        let quote: Quote
-        try {
-          quote = await fetchStockQuoteWithRetry(asset.symbol!)
-        } catch (error) {
-          failedSymbols.push(asset.symbol!)
-          console.warn(`Live stock price unavailable for ${asset.symbol}`, error)
-          quote = dummyQuote('stock', asset.symbol!, now)
-        }
-        await applyQuote(asset, quote)
-      }
-
-      for (const asset of goldAssets) {
-        const quote = goldQuotes?.get(goldProductCode(asset.symbol))
-        if (quote) {
-          await applyQuote(asset, quote)
-        } else {
-          failedSymbols.push(goldProductLabel(asset.symbol, locale))
-          await applyQuote(asset, dummyQuote('gold', asset.symbol!, now))
-        }
-      }
+      let stockRequestIndex = 0
+      const { updated, failedSymbols } = await refreshAssetPrices({
+        assets: priceable,
+        fetchGoldQuotes,
+        fetchStockQuote: async (symbol) => {
+          if (stockRequestIndex > 0) await sleep(500)
+          stockRequestIndex += 1
+          return fetchStockQuoteWithRetry(symbol)
+        },
+        applyQuote,
+        goldLabel: (symbol) => goldProductLabel(symbol, locale),
+        onError: (kind, symbol, error) =>
+          console.warn(`Live ${kind} price unavailable for ${symbol}`, error),
+      })
 
       showToast(
         failedSymbols.length > 0
-          ? t('Updated {count} prices. Demo prices used for {symbols}.', {
-              count: updated,
-              symbols: failedSymbols.join(', '),
-            })
+          ? updated > 0
+            ? t(
+                'Updated {count} prices. Could not update prices for {symbols}. Current prices were kept.',
+                { count: updated, symbols: failedSymbols.join(', ') },
+              )
+            : t('Could not update prices for {symbols}. Current prices were kept.', {
+                symbols: failedSymbols.join(', '),
+              })
           : t('Updated {count} prices', { count: updated }),
-        failedSymbols.length > 0 ? 'info' : 'success',
+        failedSymbols.length > 0 ? 'error' : 'success',
       )
     } finally {
       setRefreshing(false)

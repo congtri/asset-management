@@ -622,7 +622,7 @@ export function AssetForm({
                   htmlFor="asset-symbol"
                   hint={
                     priceKind
-                      ? t('Used to fetch demo stock prices.')
+                      ? t('Used to fetch live stock prices.')
                       : t('Only stocks and gold refresh prices.')
                   }
                 >

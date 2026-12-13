@@ -5,7 +5,9 @@ import {
   goldUnitPrice,
   priceAsset,
   quoteId,
+  refreshAssetPrices,
 } from '../src/domain/prices'
+import type { Asset, Quote } from '../src/domain/types'
 
 const at = new Date('2026-11-27T10:00:00.000Z')
 
@@ -54,6 +56,71 @@ describe('dummyQuote', () => {
 describe('quote helpers', () => {
   it('builds a stable quote id', () => {
     expect(quoteId('gold', 'SJC')).toBe('gold:SJC')
+  })
+
+  describe('refreshAssetPrices', () => {
+    const asset = (id: string, priceKind: 'stock' | 'gold', symbol: string): Asset => ({
+      id,
+      name: symbol,
+      group: priceKind === 'stock' ? 'stocks' : 'gold',
+      value: 100,
+      quantity: 1,
+      priceKind,
+      symbol,
+      archived: false,
+      createdAt: '2026-11-27T10:00:00.000Z',
+      updatedAt: '2026-11-27T10:00:00.000Z',
+    })
+
+    const quote = (kind: 'stock' | 'gold', symbol: string): Quote => ({
+      id: `${kind}:${symbol}`,
+      kind,
+      symbol,
+      market: 100,
+      buyBack: 100,
+      currency: 'VND',
+      fetchedAt: at.toISOString(),
+      source: kind === 'stock' ? 'dnse' : 'vang.today',
+    })
+
+    it('does not apply a quote when stock or gold fetching fails', async () => {
+      const applied: string[] = []
+      const result = await refreshAssetPrices({
+        assets: [asset('stock-1', 'stock', 'FPT'), asset('gold-1', 'gold', 'SJC')],
+        fetchGoldQuotes: async () => {
+          throw new Error('gold unavailable')
+        },
+        fetchStockQuote: async () => {
+          throw new Error('stock unavailable')
+        },
+        applyQuote: async (item) => {
+          applied.push(item.id)
+        },
+        goldLabel: (symbol) => symbol ?? '',
+      })
+
+      expect(result).toEqual({ updated: 0, failedSymbols: ['FPT', 'SJC'] })
+      expect(applied).toEqual([])
+    })
+
+    it('applies successful quotes and reports only failed symbols', async () => {
+      const applied: string[] = []
+      const result = await refreshAssetPrices({
+        assets: [asset('stock-1', 'stock', 'FPT'), asset('stock-2', 'stock', 'VCB')],
+        fetchGoldQuotes: async () => new Map(),
+        fetchStockQuote: async (symbol) => {
+          if (symbol === 'VCB') throw new Error('stock unavailable')
+          return quote('stock', symbol)
+        },
+        applyQuote: async (item) => {
+          applied.push(item.id)
+        },
+        goldLabel: (symbol) => symbol ?? '',
+      })
+
+      expect(result).toEqual({ updated: 1, failedSymbols: ['VCB'] })
+      expect(applied).toEqual(['stock-1'])
+    })
   })
 
   it('selects the gold unit price by basis', () => {

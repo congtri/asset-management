@@ -157,7 +157,7 @@ Stock requests use the same-origin route `/api/stock?symbol=...`. `src/server/st
 validates and normalizes the symbol, requests recent daily candles from DNSE, converts DNSE's
 thousands-of-VND quote to whole VND, and returns a small JSON response. Transient errors are
 retried; invalid symbols and upstream failures return explicit non-success responses. The client
-can fall back to deterministic demo prices if a refresh fails.
+report an error and leave the current asset prices unchanged.
 
 Gold prices are requested by the browser directly from `vang.today`. They do not use the stock
 proxy. Neither price flow sends the user's asset database or backups to the provider.
@@ -170,7 +170,7 @@ foreground resume, and prompts before activating a waiting worker. A build-gener
 identifier prevents repeated notifications for the same deployment. Workbox precaches the static
 application shell, cleans obsolete application caches, and supports offline access to
 already-cached app files. External price feeds still require network access; unavailable live
-quotes have a deterministic demo fallback.
+quotes are only applied when the live response is valid.
 
 The displayed application version uses the package version as a normal semantic version. Update
 the package version deliberately for releases; the build-generated service worker identifier

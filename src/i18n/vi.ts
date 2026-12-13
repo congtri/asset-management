@@ -198,12 +198,10 @@ export const vi: Record<string, string> = {
   'No priced assets to refresh. Add a symbol to a stock or gold asset.':
     'Không có giá nào cần cập nhật. Hãy thêm mã cho tài sản cổ phiếu hoặc vàng.',
   'Updated {count} prices': 'Đã cập nhật {count} giá',
-  'Updated {count} prices. Live gold prices were unavailable, so gold used demo prices.':
-    'Đã cập nhật {count} mức giá. Không lấy được giá vàng trực tuyến nên đã dùng giá mẫu.',
-  'Updated {count} prices. Some live prices were unavailable, so demo prices were used.':
-    'Đã cập nhật {count} mức giá. Không lấy được một số giá trực tuyến nên đã dùng giá mẫu.',
-  'Updated {count} prices. Demo prices used for {symbols}.':
-    'Đã cập nhật {count} mức giá. Đã dùng giá mẫu cho {symbols}.',
+  'Updated {count} prices. Could not update prices for {symbols}. Current prices were kept.':
+    'Đã cập nhật {count} mức giá. Không thể cập nhật giá cho {symbols}. Giá hiện tại được giữ nguyên.',
+  'Could not update prices for {symbols}. Current prices were kept.':
+    'Không thể cập nhật giá cho {symbols}. Giá hiện tại được giữ nguyên.',
   'Gold prices come from vang.today. Stock prices come from DNSE through a same-origin hosting function. The app shows shop buy-in and sell-out prices; the valuation basis can be changed in':
     'Giá vàng lấy từ vang.today; giá cổ phiếu lấy từ DNSE qua API cùng máy chủ. Ứng dụng hiển thị giá cửa hàng mua vào và bán ra. Bạn có thể đổi cách định giá trong',
   'See quarterly reports': 'Xem báo cáo quý',
@@ -211,7 +209,7 @@ export const vi: Record<string, string> = {
   'Track quantity and unit price': 'Theo dõi số lượng và đơn giá',
   'Useful for stocks and gold; value updates when prices refresh.':
     'Phù hợp với cổ phiếu và vàng; giá trị sẽ được cập nhật khi làm mới giá.',
-  'Used to fetch demo stock prices.': 'Dùng để lấy giá cổ phiếu mẫu.',
+  'Used to fetch live stock prices.': 'Dùng để lấy giá cổ phiếu trực tuyến.',
   'Live gold prices from vang.today.': 'Giá vàng trực tuyến từ vang.today.',
   'Gold prices are per tael; chỉ, gram and other units are converted.':
     'Giá vàng được niêm yết theo lượng; ứng dụng sẽ quy đổi sang chỉ, gram và các đơn vị khác.',
