@@ -4482,6 +4482,12 @@ select.input {
   min-width: 560px;
 }
 
+/* Keep the full liquidity label visible in the assumption tables. */
+.planner-liquidity-select {
+  width: 100%;
+  min-width: 200px;
+}
+
 .planner-table.is-muted td {
   opacity: 0.6;
 }

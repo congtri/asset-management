@@ -406,7 +406,7 @@ export function PlanSetup({
                     </td>
                     <td>
                       <select
-                        className="input"
+                        className="input planner-liquidity-select"
                         aria-label={t('Liquidity for {name}', { name: asset.name })}
                         value={asset.liquidity}
                         onChange={(event) =>
@@ -535,7 +535,7 @@ export function PlanSetup({
                   </td>
                   <td>
                     <select
-                      className="input"
+                      className="input planner-liquidity-select"
                       aria-label={t('Liquidity for {group}', {
                         group: groupLabel(t, entry.group),
                       })}
