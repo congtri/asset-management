@@ -510,6 +510,7 @@ export const vi: Record<string, string> = {
 
   // PWA updates
   'A new version is available': 'Đã có phiên bản mới',
+  'Version {version} - build {build}': 'Phiên bản {version} - bản dựng {build}',
   'Update now to use the latest version of Asset Ledger.':
     'Cập nhật ngay để sử dụng phiên bản Asset Ledger mới nhất.',
   'Update now': 'Cập nhật ngay',
@@ -694,4 +695,312 @@ export const vi: Record<string, string> = {
     'Các dòng chiếm từ 40% giá trị cổ phiếu trở lên được làm nổi bật.',
   Unclassified: 'Chưa phân loại',
   'Stock trade fills': 'Lần khớp lệnh cổ phiếu',
+
+  // Portfolio planner
+  'A weight is above its configured maximum.': 'Một tỷ trọng vượt mức tối đa đã cấu hình.',
+  'A weight is below its configured minimum.': 'Một tỷ trọng thấp hơn mức tối thiểu đã cấu hình.',
+  Achieved: 'Đạt mục tiêu',
+  Action: 'Hành động',
+  'Actions are informational estimates. The app never places trades or changes your holdings.':
+    'Các hành động chỉ mang tính tham khảo. Ứng dụng không đặt lệnh hay thay đổi tài sản của bạn.',
+  'Active scenario': 'Kịch bản đang dùng',
+  'Add an annual volatility for every enabled group.':
+    'Nhập độ biến động hằng năm cho mọi nhóm đã bật.',
+  'Add an expected return for every enabled group.':
+    'Nhập lợi nhuận kỳ vọng cho mọi nhóm đã bật.',
+  'Add the missing correlations before running the optimizer.':
+    'Bổ sung các tương quan còn thiếu trước khi chạy tối ưu.',
+  Adjustment: 'Điều chỉnh',
+  'Adjustment per month': 'Điều chỉnh mỗi tháng',
+  Aggressive: 'Táo bạo',
+  'All plans': 'Tất cả kế hoạch',
+  'Allocation generated.': 'Đã tạo phân bổ.',
+  'Allocation mode': 'Chế độ phân bổ',
+  'Allocation satisfies the configured constraints.':
+    'Phân bổ thỏa các ràng buộc đã cấu hình.',
+  'Annualized standard deviation from the covariance matrix.':
+    'Độ lệch chuẩn hằng năm từ ma trận hiệp phương sai.',
+  'Applied to both scenarios using their own baselines.':
+    'Áp dụng cho cả hai kịch bản theo baseline riêng của từng kịch bản.',
+  'Apply illustrative preset': 'Áp dụng bộ tham số minh họa',
+  'Arithmetic weighted average of the group assumptions.':
+    'Trung bình cộng có trọng số của các giả định theo nhóm.',
+  'Asset-class assumptions': 'Giả định theo nhóm tài sản',
+  'Asset-group concentration': 'Tập trung theo nhóm tài sản',
+  Automatic: 'Tự động',
+  'Automatic allocation': 'Phân bổ tự động',
+  Base: 'Cơ sở',
+  'Base path, assuming the target allocation is maintained.':
+    'Kịch bản cơ sở, giả định duy trì phân bổ mục tiêu.',
+  Baseline: 'Baseline',
+  'Baseline asset classification': 'Phân loại tài sản trong baseline',
+  'Baseline value': 'Giá trị baseline',
+  Bear: 'Giảm',
+  'Beginning of month': 'Đầu tháng',
+  'Blank assumptions stay blank until you enter or accept a labeled preset.':
+    'Giả định để trống sẽ vẫn trống cho đến khi bạn nhập hoặc chấp nhận một bộ minh họa có nhãn.',
+  Bull: 'Tăng',
+  'Bull, Base and Bear projection': 'Dự phóng Tăng, Cơ sở và Giảm',
+  'Bull: {bull}. Bear: {bear}.': 'Tăng: {bull}. Giảm: {bear}.',
+  Calculated: 'Đã tính',
+  'Capital preservation priority': 'Ưu tiên bảo toàn vốn',
+  'Captured {date} from active assets and liabilities.':
+    'Ghi nhận ngày {date} từ tài sản và nợ đang hoạt động.',
+  'Compare scenarios': 'So sánh kịch bản',
+  'Comparing {plan}. Both scenarios must use a saved baseline.':
+    'Đang so sánh {plan}. Cả hai kịch bản phải dùng baseline đã lưu.',
+  'Concentration (HHI)': 'Mức tập trung (HHI)',
+  Conservative: 'Thận trọng',
+  'Contribution growth rate': 'Tốc độ tăng khoản góp',
+  'Contribution this month': 'Khoản góp tháng này',
+  'Contribution timing': 'Thời điểm góp',
+  'Contribution-based rebalancing': 'Tái cân bằng bằng khoản góp',
+  'Contributions alone can reach the target, so no positive return is required.':
+    'Chỉ riêng các khoản góp đã đủ đạt mục tiêu nên không cần lợi nhuận dương.',
+  'Copy to manual and edit': 'Sao chép sang thủ công để sửa',
+  Correlations: 'Tương quan',
+  'Correlations are required before risk calculations. Missing pairs stay missing.':
+    'Cần có tương quan trước khi tính rủi ro. Các cặp còn thiếu sẽ giữ trống.',
+  'Create a plan to test whether your current assets can reach a target net worth.':
+    'Tạo kế hoạch để kiểm tra liệu tài sản hiện tại có thể đạt mục tiêu tài sản ròng không.',
+  'Create at least two scenarios to compare them side by side.':
+    'Tạo ít nhất hai kịch bản để so sánh song song.',
+  'Create plan': 'Tạo kế hoạch',
+  'Create scenario': 'Tạo kịch bản',
+  'Current net worth': 'Tài sản ròng hiện tại',
+  'Current value': 'Giá trị hiện tại',
+  'Current weight': 'Tỷ trọng hiện tại',
+  'Delete plan': 'Xóa kế hoạch',
+  'Delete plan?': 'Xóa kế hoạch?',
+  'Delete scenario': 'Xóa kịch bản',
+  'Delete scenario?': 'Xóa kịch bản?',
+  Description: 'Mô tả',
+  'Deterministic monthly compounding. This is an illustration, not a forecast or a guarantee.':
+    'Tính lãi kép hằng tháng tất định. Đây là minh họa, không phải dự báo hay bảo đảm.',
+  Disabled: 'Đã tắt',
+  Draft: 'Bản nháp',
+  Duplicate: 'Nhân bản',
+  'Each path is a deterministic illustration, not a forecast.':
+    'Mỗi kịch bản là một minh họa tất định, không phải dự báo.',
+  'Each scenario keeps the inputs it was saved with.':
+    'Mỗi kịch bản giữ nguyên các đầu vào khi được lưu.',
+  'Effective annual growth of the contribution.': 'Tăng trưởng hằng năm hiệu dụng của khoản góp.',
+  'Effective annual rate used when the target is real.':
+    'Lãi suất hằng năm hiệu dụng dùng khi mục tiêu tính theo giá trị thực.',
+  'Enable at least one asset group with valid assumptions.':
+    'Bật ít nhất một nhóm tài sản có giả định hợp lệ.',
+  'Enable at least two asset groups to set correlations.':
+    'Bật ít nhất hai nhóm tài sản để đặt tương quan.',
+  Enabled: 'Bật',
+  'End of month': 'Cuối tháng',
+  'Enter a plan name.': 'Nhập tên kế hoạch.',
+  'Enter a target net worth greater than zero.': 'Nhập mục tiêu tài sản ròng lớn hơn 0.',
+  Error: 'Lỗi',
+  'Even the highest tested return does not reach the target.':
+    'Ngay cả mức lợi nhuận cao nhất đã thử cũng không đạt mục tiêu.',
+  'Expected annual return': 'Lợi nhuận kỳ vọng hằng năm',
+  'Expected return': 'Lợi nhuận kỳ vọng',
+  'Expected return for {group}': 'Lợi nhuận kỳ vọng cho {group}',
+  Feasible: 'Khả thi',
+  'From contributions': 'Từ khoản góp',
+  'Gap to target': 'Khoảng cách tới mục tiêu',
+  'Gap to target (Base)': 'Khoảng cách tới mục tiêu (Cơ sở)',
+  'Generate allocation': 'Tạo phân bổ',
+  'Goal gap': 'Chênh lệch mục tiêu',
+  'Goal status': 'Trạng thái mục tiêu',
+  Gradual: 'Dần dần',
+  'Group stress test': 'Kiểm tra sốc theo nhóm',
+  High: 'Cao',
+  'High liquidity': 'Thanh khoản cao',
+  Hold: 'Giữ',
+  Holding: 'Tài sản nắm giữ',
+  'Hypothetical group shocks on baseline values. Liabilities stay unchanged. This is not a probabilistic loss estimate.':
+    'Sốc giả định theo nhóm trên giá trị baseline. Nợ giữ nguyên. Đây không phải ước lượng tổn thất theo xác suất.',
+  'If the optimizer cannot meet the goal, adjust the horizon, contributions, target or constraints. The app never changes them for you.':
+    'Nếu bộ tối ưu không đạt mục tiêu, hãy điều chỉnh thời hạn, khoản góp, mục tiêu hoặc ràng buộc. Ứng dụng không bao giờ tự đổi các giá trị này.',
+  'Illiquid allocation is above the maximum.': 'Tỷ trọng kém thanh khoản vượt mức tối đa.',
+  Immediate: 'Ngay lập tức',
+  Impact: 'Tác động',
+  Incomplete: 'Chưa đầy đủ',
+  Infeasible: 'Không khả thi',
+  'Inflation rate': 'Tỷ lệ lạm phát',
+  'Internal transfers are not external contributions. Actual execution prices, fees and taxes may differ, and no fees are modelled.':
+    'Chuyển tiền nội bộ không phải khoản góp bên ngoài. Giá khớp, phí và thuế thực tế có thể khác; công cụ không mô hình hóa phí.',
+  'Internal transfers between your own assets are not contributions.':
+    'Chuyển tiền giữa các tài sản của bạn không phải khoản góp.',
+  'Investability is stored in this plan baseline and never changes the asset record.':
+    'Khả năng đầu tư được lưu trong baseline của kế hoạch này và không bao giờ thay đổi bản ghi tài sản.',
+  Investable: 'Có thể đầu tư',
+  'Investable asset value': 'Giá trị tài sản có thể đầu tư',
+  'Investable share of assets': 'Tỷ lệ tài sản có thể đầu tư',
+  'Largest group: {group} at {weight}.': 'Nhóm lớn nhất: {group} với {weight}.',
+  'Largest weight: {group} at {weight}.': 'Tỷ trọng lớn nhất: {group} với {weight}.',
+  'Leave blank for no limit.': 'Để trống nếu không giới hạn.',
+  'Liquid allocation is below the minimum.': 'Tỷ trọng thanh khoản thấp hơn mức tối thiểu.',
+  'Liquid share of investable assets': 'Tỷ lệ thanh khoản trong tài sản có thể đầu tư',
+  'Liquid target allocation': 'Tỷ trọng thanh khoản mục tiêu',
+  Liquidity: 'Thanh khoản',
+  'Liquidity for {group}': 'Thanh khoản cho {group}',
+  'Liquidity for {name}': 'Thanh khoản cho {name}',
+  Low: 'Thấp',
+  'Low liquidity': 'Thanh khoản thấp',
+  'Market paths': 'Các kịch bản thị trường',
+  'Max weight': 'Tỷ trọng tối đa',
+  'Maximum drawdown and probability of reaching the goal are not available. Deterministic projections cannot provide them.':
+    'Chưa có mức sụt giảm tối đa và xác suất đạt mục tiêu. Dự phóng tất định không thể cung cấp các chỉ số này.',
+  'Maximum drawdown tolerance': 'Mức chịu đựng sụt giảm tối đa',
+  'Maximum illiquid allocation': 'Tỷ trọng kém thanh khoản tối đa',
+  'Maximum weight for {group}': 'Tỷ trọng tối đa cho {group}',
+  Medium: 'Trung bình',
+  'Medium liquidity': 'Thanh khoản trung bình',
+  Metric: 'Chỉ số',
+  'Min weight': 'Tỷ trọng tối thiểu',
+  'Minimizes portfolio variance subject to weights, return and liquidity constraints.':
+    'Tối thiểu hóa phương sai danh mục theo các ràng buộc tỷ trọng, lợi nhuận và thanh khoản.',
+  'Minimum liquid allocation': 'Tỷ trọng thanh khoản tối thiểu',
+  'Minimum weight for {group}': 'Tỷ trọng tối thiểu cho {group}',
+  'Missing market returns': 'Thiếu lợi nhuận thị trường',
+  Moderate: 'Vừa phải',
+  'Monthly adjustments over {months} months': 'Điều chỉnh hằng tháng trong {months} tháng',
+  'Monthly contribution': 'Khoản góp hằng tháng',
+  'Net worth impact': 'Tác động lên tài sản ròng',
+  'New external contributions go to underweight groups first, before any selling.':
+    'Khoản góp mới được phân bổ vào các nhóm thiếu tỷ trọng trước khi bán.',
+  'New external money added each month. Internal transfers do not count.':
+    'Tiền mới từ bên ngoài thêm vào mỗi tháng. Chuyển tiền nội bộ không được tính.',
+  'New plan': 'Kế hoạch mới',
+  'New portfolio plan': 'Kế hoạch danh mục mới',
+  'New scenario': 'Kịch bản mới',
+  No: 'Không',
+  'No allocation satisfies every constraint.': 'Không có phân bổ nào thỏa mọi ràng buộc.',
+  'No investable assets or external contributions, so a required return cannot be calculated.':
+    'Không có tài sản có thể đầu tư hoặc khoản góp bên ngoài nên không thể tính lợi nhuận yêu cầu.',
+  'No portfolio plans yet': 'Chưa có kế hoạch danh mục',
+  'No target weight assigned yet.': 'Chưa gán tỷ trọng mục tiêu.',
+  Nominal: 'Danh nghĩa',
+  'Non-investable assets already cover the target after liabilities.':
+    'Tài sản không thể đầu tư đã đủ bù mục tiêu sau khi trừ nợ.',
+  'Non-investable assets and liabilities are held constant during the projection. Contributions are applied at the configured timing and the target allocation is assumed to be rebalanced periodically.':
+    'Tài sản không thể đầu tư và nợ được giữ nguyên trong suốt dự phóng. Khoản góp được áp dụng theo thời điểm đã cấu hình và phân bổ mục tiêu được giả định tái cân bằng định kỳ.',
+  'Non-investable share of assets': 'Tỷ lệ tài sản không thể đầu tư',
+  'Not achieved': 'Chưa đạt',
+  'Not run': 'Chưa chạy',
+  Objective: 'Mục tiêu',
+  'Open plan': 'Mở kế hoạch',
+  'Optimization status': 'Trạng thái tối ưu',
+  Path: 'Kịch bản',
+  'Plan how investable assets could reach a target net worth under explicit assumptions.':
+    'Lập kế hoạch để tài sản có thể đầu tư đạt mục tiêu tài sản ròng theo các giả định rõ ràng.',
+  'Plan how investable assets could reach a target net worth, with explicit assumptions and risks.':
+    'Lập kế hoạch để tài sản có thể đầu tư đạt mục tiêu tài sản ròng, với các giả định và rủi ro rõ ràng.',
+  'Plan name': 'Tên kế hoạch',
+  'Planner sections': 'Các mục của kế hoạch',
+  'Portfolio planner': 'Kế hoạch danh mục',
+  'Portfolio volatility': 'Độ biến động danh mục',
+  Profile: 'Hồ sơ',
+  'Projected NAV': 'Tài sản ròng dự phóng',
+  'Projected NAV (Base)': 'Tài sản ròng dự phóng (Cơ sở)',
+  'Projected net worth at target date': 'Tài sản ròng dự phóng tại ngày mục tiêu',
+  'Projected net worth for Bull, Base and Bear paths':
+    'Tài sản ròng dự phóng theo kịch bản Tăng, Cơ sở và Giảm',
+  'Projected net worth minus target net worth.':
+    'Tài sản ròng dự phóng trừ mục tiêu tài sản ròng.',
+  'Projection needs a complete allocation and market returns.':
+    'Dự phóng cần phân bổ đầy đủ và lợi nhuận thị trường.',
+  Real: 'Thực',
+  'Rebalancing mode': 'Chế độ tái cân bằng',
+  'Refresh baseline': 'Làm mới baseline',
+  Rename: 'Đổi tên',
+  'Rename scenario': 'Đổi tên kịch bản',
+  'Required annual return': 'Lợi nhuận yêu cầu hằng năm',
+  'Required return': 'Lợi nhuận yêu cầu',
+  'Required return is available.': 'Đã tính được lợi nhuận yêu cầu.',
+  'Retirement, house, financial independence': 'Nghỉ hưu, mua nhà, tự do tài chính',
+  'Risk limits are planning constraints, not guarantees.':
+    'Các giới hạn rủi ro là ràng buộc khi lập kế hoạch, không phải bảo đảm.',
+  'Risk profile': 'Hồ sơ rủi ro',
+  'Save scenario': 'Lưu kịch bản',
+  'Save setup inputs': 'Lưu thông số thiết lập',
+  'Saved results are recalculated when setup inputs change.':
+    'Kết quả đã lưu sẽ được tính lại khi thông số thiết lập thay đổi.',
+  'Scenario A': 'Kịch bản A',
+  'Scenario B': 'Kịch bản B',
+  'Scenario name': 'Tên kịch bản',
+  'Set a target date after the baseline date.': 'Chọn ngày mục tiêu sau ngày baseline.',
+  'Set a target date after today.': 'Chọn ngày mục tiêu sau hôm nay.',
+  Shock: 'Sốc',
+  'Side-by-side': 'So sánh song song',
+  'Spread over months': 'Chia đều trong số tháng',
+  Status: 'Trạng thái',
+  'Stocks shock for comparison': 'Sốc cổ phiếu để so sánh',
+  'Stress impact': 'Tác động sốc',
+  'Stress shock for {group}': 'Mức sốc cho {group}',
+  'Stressed net worth': 'Tài sản ròng sau sốc',
+  'Stressed value': 'Giá trị sau sốc',
+  'Target NAV': 'Tài sản ròng mục tiêu',
+  'Target allocation weights': 'Tỷ trọng phân bổ mục tiêu',
+  'Target annual volatility': 'Độ biến động hằng năm mục tiêu',
+  'Target date': 'Ngày mục tiêu',
+  'Target net worth': 'Tài sản ròng mục tiêu',
+  'Target type': 'Loại mục tiêu',
+  'Target value': 'Giá trị mục tiêu',
+  'Target versus current': 'Mục tiêu so với hiện tại',
+  'Target weight': 'Tỷ trọng mục tiêu',
+  'Target weight for {group}': 'Tỷ trọng mục tiêu cho {group}',
+  'Target weights apply to investable asset value, not total net worth.':
+    'Tỷ trọng mục tiêu áp dụng cho giá trị tài sản có thể đầu tư, không phải tổng tài sản ròng.',
+  'Target weights must add up to 100%.': 'Tỷ trọng mục tiêu phải cộng lại bằng 100%.',
+  'The baseline has no active assets.': 'Baseline không có tài sản đang hoạt động.',
+  'The correlation matrix is not positive semi-definite.':
+    'Ma trận tương quan không nửa xác định dương.',
+  'The illustrative preset is editable sample data provided by the app, not a market forecast.':
+    'Bộ tham số minh họa là dữ liệu mẫu có thể sửa do ứng dụng cung cấp, không phải dự báo thị trường.',
+  'The minimum and maximum weights cannot sum to 100%.':
+    'Tỷ trọng tối thiểu và tối đa không thể cộng lại bằng 100%.',
+  'The optimizer needs a return and volatility for every enabled group, plus correlations.':
+    'Bộ tối ưu cần lợi nhuận và độ biến động cho mọi nhóm đã bật, cùng với tương quan.',
+  'The plan captures a copy of your active assets and liabilities now. Your actual Asset Ledger records are never changed.':
+    'Kế hoạch ghi lại bản sao tài sản và nợ đang hoạt động tại thời điểm này. Bản ghi Asset Ledger thực tế của bạn không bao giờ bị thay đổi.',
+  'The plan targets total net worth, not only investable assets.':
+    'Kế hoạch nhắm tới tổng tài sản ròng, không chỉ tài sản có thể đầu tư.',
+  'The required return is higher than the best possible allocation allows.':
+    'Lợi nhuận yêu cầu cao hơn mức phân bổ tốt nhất có thể đạt.',
+  'The solver could not find a feasible allocation.':
+    'Bộ giải không tìm được phân bổ khả thi.',
+  'There are no underweight groups at the current target allocation.':
+    'Không có nhóm nào thiếu tỷ trọng so với phân bổ mục tiêu hiện tại.',
+  'This asset group has no investable holdings in the baseline.':
+    'Nhóm tài sản này không có tài sản có thể đầu tư trong baseline.',
+  'This asset group is disabled for this plan.': 'Nhóm tài sản này đã bị tắt cho kế hoạch này.',
+  'This deletes only the planner records for this plan. Your assets, liabilities and activities are not changed.':
+    'Thao tác này chỉ xóa dữ liệu kế hoạch của kế hoạch này. Tài sản, nợ và hoạt động của bạn không bị thay đổi.',
+  'This deletes only this saved scenario. Other scenarios and your Asset Ledger records are not changed.':
+    'Thao tác này chỉ xóa kịch bản đã lưu này. Các kịch bản khác và dữ liệu Asset Ledger của bạn không bị thay đổi.',
+  'This plan baseline is missing. Refresh the baseline to continue.':
+    'Không tìm thấy baseline của kế hoạch này. Hãy làm mới baseline để tiếp tục.',
+  'This plan has no scenario yet. Create one to start planning.':
+    'Kế hoạch này chưa có kịch bản. Hãy tạo một kịch bản để bắt đầu.',
+  Total: 'Tổng',
+  'Total assets minus liabilities, in VND': 'Tổng tài sản trừ nợ, tính bằng VND',
+  'Total external contributions': 'Tổng khoản góp bên ngoài',
+  'Unallocated contribution': 'Khoản góp chưa phân bổ',
+  Volatility: 'Độ biến động',
+  'Volatility for {group}': 'Độ biến động cho {group}',
+  'Volatility needs a complete correlation matrix.': 'Độ biến động cần ma trận tương quan đầy đủ.',
+  'Weights must be between 0% and 100%.': 'Tỷ trọng phải nằm trong khoảng 0% đến 100%.',
+  Yes: 'Có',
+  '{count} groups have a non-zero target weight.': 'Có {count} nhóm có tỷ trọng mục tiêu khác 0.',
+  '{market} return for {group}': 'Lợi nhuận {market} cho {group}',
+  Setup: 'Thiết lập',
+  Simulation: 'Mô phỏng',
+  'Action plan': 'Kế hoạch hành động',
+  Compare: 'So sánh',
+  Created: 'Ngày tạo',
+  'Last updated': 'Cập nhật gần nhất',
+  'Liquid asset value': 'Giá trị tài sản thanh khoản',
+  'Investment gain (Base)': 'Lợi nhuận đầu tư (Cơ sở)',
+  'Volatility is above the target.': 'Độ biến động vượt mức mục tiêu.',
+  'Plan details': 'Thông tin kế hoạch',
+  'The baseline has no investable holdings yet. Classify a holding as investable first.':
+    'Baseline chưa có tài sản nào được đánh dấu có thể đầu tư. Hãy phân loại một tài sản trước.',
 }

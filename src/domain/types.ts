@@ -174,6 +174,195 @@ export interface BackupPreferences {
   themeMode: ThemeMode
 }
 
+export type LiquidityLevel = 'high' | 'medium' | 'low'
+
+export type PlanningTargetType = 'nominal' | 'real'
+
+export type ContributionTiming = 'beginning_of_month' | 'end_of_month'
+
+export type PlanningRiskProfileName = 'conservative' | 'moderate' | 'aggressive'
+
+export type CapitalPreservationPriority = 'low' | 'medium' | 'high'
+
+export type ScenarioMode = 'manual' | 'automatic'
+
+export type ScenarioStatus = 'draft' | 'calculated' | 'infeasible' | 'error'
+
+export type OptimizationStatus = 'not_run' | 'feasible' | 'infeasible' | 'error'
+
+export type OptimizationObjective = 'minimum_variance'
+
+export type MarketScenario = 'bull' | 'base' | 'bear'
+
+export type GoalStatus = 'achieved' | 'not_achieved' | 'incomplete'
+
+export type PortfolioActionKind = 'buy' | 'sell' | 'hold'
+
+export interface PlanningObjective {
+  /** Target total net worth at the target date, in whole VND. */
+  targetNav: number
+  /** Local ISO date, YYYY-MM-DD. */
+  targetDate: string
+  targetType: PlanningTargetType
+  /** Effective annual inflation as a decimal fraction. */
+  inflationRate: number
+  /** External monthly contribution into the investable portfolio, whole VND. */
+  monthlyContribution: number
+  /** Effective annual external contribution growth as a decimal fraction. */
+  contributionGrowthRate: number
+  contributionTiming: ContributionTiming
+}
+
+export interface PlanningRiskProfile {
+  profile: PlanningRiskProfileName
+  targetAnnualVolatility: number
+  maximumDrawdownTolerance: number
+  minimumLiquidAllocation: number
+  maximumIlliquidAllocation?: number
+  capitalPreservation: CapitalPreservationPriority
+}
+
+export interface PortfolioPlan {
+  id: string
+  name: string
+  description?: string
+  status: 'active' | 'archived'
+  baseCurrency: 'VND'
+  objective: PlanningObjective
+  riskProfile: PlanningRiskProfile
+  baselineId: string
+  activeScenarioId?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PlanningBaselineAsset {
+  assetId: string
+  name: string
+  group: AssetGroup
+  /** Immutable copy of the asset value at capture time, whole VND. */
+  value: number
+  /** Assets are only captured while active, so this is always false. */
+  archived: boolean
+  symbol?: string
+  sector?: string
+  investable: boolean
+  liquidity: LiquidityLevel
+  exclusionNote?: string
+}
+
+export interface PlanningBaselineLiability {
+  liabilityId: string
+  name: string
+  term: LiabilityTerm
+  amount: number
+}
+
+export interface PlanningBaselineTotals {
+  totalAssets: number
+  totalLiabilities: number
+  totalNav: number
+  investableAssetValue: number
+  nonInvestableAssetValue: number
+  liquidAssetValue: number
+}
+
+export interface PortfolioBaseline {
+  id: string
+  planId: string
+  capturedAt: string
+  source: 'live_assets'
+  assets: PlanningBaselineAsset[]
+  liabilities: PlanningBaselineLiability[]
+  totals: PlanningBaselineTotals
+}
+
+export interface AssetGroupAssumption {
+  group: AssetGroup
+  enabled: boolean
+  expectedAnnualReturn: number | null
+  annualVolatility: number | null
+  minimumWeight: number
+  maximumWeight: number
+  liquidity: LiquidityLevel
+}
+
+export interface CorrelationAssumption {
+  groupA: AssetGroup
+  groupB: AssetGroup
+  correlation: number
+}
+
+export interface MarketReturns {
+  bull: Partial<Record<AssetGroup, number>>
+  base: Partial<Record<AssetGroup, number>>
+  bear: Partial<Record<AssetGroup, number>>
+}
+
+export interface PortfolioScenarioAssumptions {
+  assetGroups: AssetGroupAssumption[]
+  correlations: CorrelationAssumption[]
+  marketReturns: MarketReturns
+}
+
+export interface PortfolioScenarioOptimization {
+  status: OptimizationStatus
+  objective: OptimizationObjective
+  message?: string
+  iterations?: number
+}
+
+export interface PortfolioScenarioResult {
+  calculationVersion: number
+  calculatedAt: string
+  requiredAnnualReturn: number | null
+  expectedAnnualReturn: number | null
+  annualVolatility: number | null
+  projectedNavAtTargetDate: Record<MarketScenario, number>
+  goalGapAtTargetDate: Record<MarketScenario, number>
+  totalExternalContributions: number
+  goalStatus: Record<MarketScenario, GoalStatus>
+}
+
+export interface PortfolioScenario {
+  id: string
+  planId: string
+  name: string
+  mode: ScenarioMode
+  status: ScenarioStatus
+  baselineId: string
+  /**
+   * Objective and risk profile are copied into the scenario so a saved result
+   * stays reproducible after the plan-level defaults change.
+   */
+  objective: PlanningObjective
+  riskProfile: PlanningRiskProfile
+  assumptions: PortfolioScenarioAssumptions
+  allocation: Partial<Record<AssetGroup, number>>
+  optimization?: PortfolioScenarioOptimization
+  result?: PortfolioScenarioResult
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PortfolioProjectionPoint {
+  period: string
+  marketScenario: MarketScenario
+  investablePortfolioValue: number
+  totalNav: number
+  cumulativeExternalContributions: number
+}
+
+export interface PortfolioAction {
+  group: AssetGroup
+  currentInvestableValue: number
+  currentWeight: number
+  targetValue: number
+  targetWeight: number
+  adjustmentValue: number
+  action: PortfolioActionKind
+}
+
 export interface BackupData {
   assets: Asset[]
   liabilities: Liability[]
@@ -181,12 +370,15 @@ export interface BackupData {
   snapshots: Snapshot[]
   quotes: Quote[]
   tradeFills: StockTradeFill[]
+  portfolioPlans: PortfolioPlan[]
+  portfolioBaselines: PortfolioBaseline[]
+  portfolioScenarios: PortfolioScenario[]
   preferences: BackupPreferences
 }
 
 export const BACKUP_FORMAT = 'asset-ledger-backup'
-export const BACKUP_VERSION = 3
-export type BackupVersion = 1 | 2 | typeof BACKUP_VERSION
+export const BACKUP_VERSION = 4
+export type BackupVersion = 1 | 2 | 3 | typeof BACKUP_VERSION
 
 export interface BackupEnvelope {
   format: typeof BACKUP_FORMAT

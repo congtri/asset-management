@@ -82,6 +82,9 @@ const data: BackupData = {
   ],
   quotes: [quote],
   tradeFills: [],
+  portfolioPlans: [],
+  portfolioBaselines: [],
+  portfolioScenarios: [],
   preferences: { goldBasis: 'buyBack', themeMode: 'system' },
 }
 
@@ -270,6 +273,33 @@ describe('envelopes', () => {
         ),
       ),
     ).toBe('not-a-backup')
+  })
+
+  it('accepts version 3 backups without planner data', () => {
+    const legacy = { ...data } as Record<string, unknown>
+    delete legacy.portfolioPlans
+    delete legacy.portfolioBaselines
+    delete legacy.portfolioScenarios
+    const parsed = parseEnvelope(
+      JSON.stringify({ ...buildEnvelope(data, at), version: 3, data: legacy }),
+    )
+    expect(parsed.encrypted).toBe(false)
+    if (!parsed.encrypted) {
+      expect(parsed.version).toBe(BACKUP_VERSION)
+      expect(parsed.data.portfolioPlans).toEqual([])
+      expect(parsed.data.portfolioBaselines).toEqual([])
+      expect(parsed.data.portfolioScenarios).toEqual([])
+    }
+  })
+
+  it('accepts a version 4 backup with planner data', () => {
+    const parsed = parseEnvelope(serializeEnvelope(buildEnvelope(data, at)))
+    expect(parsed.encrypted).toBe(false)
+    if (!parsed.encrypted) {
+      expect(parsed.data.portfolioPlans).toEqual([])
+      expect(parsed.data.portfolioBaselines).toEqual([])
+      expect(parsed.data.portfolioScenarios).toEqual([])
+    }
   })
 
   it('rejects an unsupported version', async () => {

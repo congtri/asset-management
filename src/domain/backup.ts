@@ -19,6 +19,11 @@ import {
   type EncryptedBackupEnvelope,
   type EncryptionSettings,
   type Liability,
+  type PlanningObjective,
+  type PlanningRiskProfile,
+  type PortfolioBaseline,
+  type PortfolioPlan,
+  type PortfolioScenario,
   type Quote,
   type Snapshot,
   type StockTradeFill,
@@ -257,6 +262,251 @@ function strictArray<T>(value: unknown, guard: (item: unknown) => item is T): T[
   return value
 }
 
+function optionalArray<T>(value: unknown, guard: (item: unknown) => item is T): T[] {
+  return value === undefined ? [] : strictArray(value, guard)
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isOptionalString(value: unknown): boolean {
+  return value === undefined || typeof value === 'string'
+}
+
+function isOptionalFinite(value: unknown): boolean {
+  return value === undefined || isFiniteNumber(value)
+}
+
+function isFraction(value: unknown, min = 0, max = 1): value is number {
+  return isFiniteNumber(value) && value >= min && value <= max
+}
+
+const LIQUIDITY_LEVELS = ['high', 'medium', 'low'] as const
+
+function isLiquidity(value: unknown): boolean {
+  return LIQUIDITY_LEVELS.includes(value as (typeof LIQUIDITY_LEVELS)[number])
+}
+
+function isPlanningObjective(value: unknown): value is PlanningObjective {
+  if (!isRecord(value)) return false
+  return (
+    isFiniteNumber(value.targetNav) &&
+    value.targetNav >= 0 &&
+    typeof value.targetDate === 'string' &&
+    isValidIsoDate(value.targetDate) &&
+    (value.targetType === 'nominal' || value.targetType === 'real') &&
+    isFraction(value.inflationRate, -1, 10) &&
+    isFiniteNumber(value.monthlyContribution) &&
+    value.monthlyContribution >= 0 &&
+    isFraction(value.contributionGrowthRate, -1, 10) &&
+    (value.contributionTiming === 'beginning_of_month' ||
+      value.contributionTiming === 'end_of_month')
+  )
+}
+
+function isPlanningRiskProfile(value: unknown): value is PlanningRiskProfile {
+  if (!isRecord(value)) return false
+  return (
+    (value.profile === 'conservative' ||
+      value.profile === 'moderate' ||
+      value.profile === 'aggressive') &&
+    isFraction(value.targetAnnualVolatility) &&
+    isFraction(value.maximumDrawdownTolerance) &&
+    isFraction(value.minimumLiquidAllocation) &&
+    (value.maximumIlliquidAllocation === undefined ||
+      value.maximumIlliquidAllocation === null ||
+      isFraction(value.maximumIlliquidAllocation)) &&
+    (value.capitalPreservation === 'low' ||
+      value.capitalPreservation === 'medium' ||
+      value.capitalPreservation === 'high')
+  )
+}
+
+function isPortfolioPlan(value: unknown): value is PortfolioPlan {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    isOptionalString(value.description) &&
+    (value.status === 'active' || value.status === 'archived') &&
+    value.baseCurrency === 'VND' &&
+    isPlanningObjective(value.objective) &&
+    isPlanningRiskProfile(value.riskProfile) &&
+    typeof value.baselineId === 'string' &&
+    isOptionalString(value.activeScenarioId) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+  )
+}
+
+function isBaselineAsset(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.assetId === 'string' &&
+    typeof value.name === 'string' &&
+    ASSET_GROUPS.includes(value.group as Asset['group']) &&
+    isFiniteNumber(value.value) &&
+    (value.archived === undefined || typeof value.archived === 'boolean') &&
+    isOptionalString(value.symbol) &&
+    isOptionalString(value.sector) &&
+    typeof value.investable === 'boolean' &&
+    isLiquidity(value.liquidity) &&
+    isOptionalString(value.exclusionNote)
+  )
+}
+
+function isBaselineLiability(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.liabilityId === 'string' &&
+    typeof value.name === 'string' &&
+    LIABILITY_TERMS.includes(value.term as Liability['term']) &&
+    isFiniteNumber(value.amount) &&
+    value.amount >= 0
+  )
+}
+
+function isBaselineTotals(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return (
+    isFiniteNumber(value.totalAssets) &&
+    isFiniteNumber(value.totalLiabilities) &&
+    isFiniteNumber(value.totalNav) &&
+    isFiniteNumber(value.investableAssetValue) &&
+    isFiniteNumber(value.nonInvestableAssetValue) &&
+    isFiniteNumber(value.liquidAssetValue)
+  )
+}
+
+function isPortfolioBaseline(value: unknown): value is PortfolioBaseline {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.id === 'string' &&
+    typeof value.planId === 'string' &&
+    typeof value.capturedAt === 'string' &&
+    value.source === 'live_assets' &&
+    Array.isArray(value.assets) &&
+    value.assets.every(isBaselineAsset) &&
+    Array.isArray(value.liabilities) &&
+    value.liabilities.every(isBaselineLiability) &&
+    isBaselineTotals(value.totals)
+  )
+}
+
+function isGroupAssumption(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return (
+    ASSET_GROUPS.includes(value.group as Asset['group']) &&
+    typeof value.enabled === 'boolean' &&
+    (value.expectedAnnualReturn === null ||
+      isFiniteNumber(value.expectedAnnualReturn)) &&
+    (value.annualVolatility === null || isFraction(value.annualVolatility)) &&
+    isFraction(value.minimumWeight) &&
+    isFraction(value.maximumWeight) &&
+    isLiquidity(value.liquidity)
+  )
+}
+
+function isCorrelation(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return (
+    ASSET_GROUPS.includes(value.groupA as Asset['group']) &&
+    ASSET_GROUPS.includes(value.groupB as Asset['group']) &&
+    isFraction(value.correlation, -1, 1)
+  )
+}
+
+function isMarketReturns(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return ['bull', 'base', 'bear'].every((key) => {
+    const entry = (value as Record<string, unknown>)[key]
+    if (!isRecord(entry)) return false
+    return Object.entries(entry).every(
+      ([group, rate]) =>
+        ASSET_GROUPS.includes(group as Asset['group']) && isFiniteNumber(rate),
+    )
+  })
+}
+
+function isScenarioAssumptions(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return (
+    Array.isArray(value.assetGroups) &&
+    value.assetGroups.every(isGroupAssumption) &&
+    Array.isArray(value.correlations) &&
+    value.correlations.every(isCorrelation) &&
+    isMarketReturns(value.marketReturns)
+  )
+}
+
+function isScenarioAllocation(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return Object.entries(value).every(
+    ([group, weight]) =>
+      ASSET_GROUPS.includes(group as Asset['group']) && isFraction(weight),
+  )
+}
+
+function isOptimization(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return (
+    (value.status === 'not_run' ||
+      value.status === 'feasible' ||
+      value.status === 'infeasible' ||
+      value.status === 'error') &&
+    value.objective === 'minimum_variance' &&
+    isOptionalString(value.message) &&
+    isOptionalFinite(value.iterations)
+  )
+}
+
+function isGoalStatus(value: unknown): boolean {
+  return value === 'achieved' || value === 'not_achieved' || value === 'incomplete'
+}
+
+function isScenarioResult(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  const nav = value.projectedNavAtTargetDate
+  const gap = value.goalGapAtTargetDate
+  const status = value.goalStatus
+  if (!isRecord(nav) || !isRecord(gap) || !isRecord(status)) return false
+  return (
+    isFiniteNumber(value.calculationVersion) &&
+    typeof value.calculatedAt === 'string' &&
+    (value.requiredAnnualReturn === null || isFiniteNumber(value.requiredAnnualReturn)) &&
+    (value.expectedAnnualReturn === null || isFiniteNumber(value.expectedAnnualReturn)) &&
+    (value.annualVolatility === null || isFiniteNumber(value.annualVolatility)) &&
+    ['bull', 'base', 'bear'].every(
+      (key) => isFiniteNumber(nav[key]) && isFiniteNumber(gap[key]) && isGoalStatus(status[key]),
+    ) &&
+    isFiniteNumber(value.totalExternalContributions)
+  )
+}
+
+function isPortfolioScenario(value: unknown): value is PortfolioScenario {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.id === 'string' &&
+    typeof value.planId === 'string' &&
+    typeof value.name === 'string' &&
+    (value.mode === 'manual' || value.mode === 'automatic') &&
+    (value.status === 'draft' ||
+      value.status === 'calculated' ||
+      value.status === 'infeasible' ||
+      value.status === 'error') &&
+    typeof value.baselineId === 'string' &&
+    isPlanningObjective(value.objective) &&
+    isPlanningRiskProfile(value.riskProfile) &&
+    isScenarioAssumptions(value.assumptions) &&
+    isScenarioAllocation(value.allocation) &&
+    (value.optimization === undefined || isOptimization(value.optimization)) &&
+    (value.result === undefined || isScenarioResult(value.result)) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+  )
+}
+
 export function validateBackupData(value: unknown): BackupData {
   if (!isRecord(value)) throw new BackupError('invalid-data')
   const preferences = isRecord(value.preferences) ? value.preferences : {}
@@ -269,6 +519,9 @@ export function validateBackupData(value: unknown): BackupData {
     quotes: strictArray(value.quotes, isQuote),
     tradeFills:
       value.tradeFills === undefined ? [] : strictArray(value.tradeFills, isTradeFill),
+    portfolioPlans: optionalArray(value.portfolioPlans, isPortfolioPlan),
+    portfolioBaselines: optionalArray(value.portfolioBaselines, isPortfolioBaseline),
+    portfolioScenarios: optionalArray(value.portfolioScenarios, isPortfolioScenario),
     preferences: {
       goldBasis: preferences.goldBasis === 'market' ? 'market' : 'buyBack',
       themeMode:
@@ -289,7 +542,7 @@ export function parseEnvelope(text: string): AnyBackupEnvelope {
   if (!isRecord(parsed) || parsed.format !== BACKUP_FORMAT) {
     throw new BackupError('not-a-backup')
   }
-  if (parsed.version !== 1 && parsed.version !== 2 && parsed.version !== BACKUP_VERSION) {
+  if (![1, 2, 3, BACKUP_VERSION].includes(parsed.version as number)) {
     throw new BackupError('unsupported-version')
   }
   if (parsed.encrypted === false) {

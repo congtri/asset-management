@@ -14,7 +14,7 @@ import {
 } from '../src/domain/backup'
 import { deriveKey, randomSalt } from '../src/domain/crypto'
 import { emptyGroups } from '../src/domain/netWorth'
-import type { Asset, BackupData } from '../src/domain/types'
+import type { AnyBackupEnvelope, Asset, BackupData } from '../src/domain/types'
 import { createBackup, inspectBackup, restoreBackup } from '../src/lib/backupService'
 import { downloadText } from '../src/lib/download'
 import { MockDirectory } from './helpers/mockFolder'
@@ -49,6 +49,9 @@ const incoming = (name = 'Restored cash'): BackupData => ({
   snapshots: [],
   quotes: [],
   tradeFills: [],
+  portfolioPlans: [],
+  portfolioBaselines: [],
+  portfolioScenarios: [],
   preferences: { goldBasis: 'market', themeMode: 'dark' },
 })
 
@@ -366,5 +369,105 @@ describe('round trip', () => {
     const result = await restoreBackup({ text, folder: null, key: null, encryption: null, now })
     expect(result.counts.snapshots).toBe(1)
     expect((await db.snapshots.toArray())[0]?.period).toBe('2026-Q1')
+  })
+
+  it('restores planner records and reports their counts', async () => {
+    const data: BackupData = {
+      ...incoming(),
+      portfolioPlans: [
+        {
+          id: 'plan-1',
+          name: 'Restored plan',
+          status: 'active',
+          baseCurrency: 'VND',
+          objective: {
+            targetNav: 1_000_000,
+            targetDate: '2036-01-01',
+            targetType: 'nominal',
+            inflationRate: 0,
+            monthlyContribution: 0,
+            contributionGrowthRate: 0,
+            contributionTiming: 'end_of_month',
+          },
+          riskProfile: {
+            profile: 'moderate',
+            targetAnnualVolatility: 0.15,
+            maximumDrawdownTolerance: 0.2,
+            minimumLiquidAllocation: 0.1,
+            capitalPreservation: 'medium',
+          },
+          baselineId: 'baseline-1',
+          createdAt: now.toISOString(),
+          updatedAt: now.toISOString(),
+        },
+      ],
+      portfolioBaselines: [
+        {
+          id: 'baseline-1',
+          planId: 'plan-1',
+          capturedAt: now.toISOString(),
+          source: 'live_assets',
+          assets: [],
+          liabilities: [],
+          totals: {
+            totalAssets: 0,
+            totalLiabilities: 0,
+            totalNav: 0,
+            investableAssetValue: 0,
+            nonInvestableAssetValue: 0,
+            liquidAssetValue: 0,
+          },
+        },
+      ],
+      portfolioScenarios: [],
+    }
+    const text = serializeEnvelope(buildEnvelope(data, now))
+    const result = await restoreBackup({ text, folder: null, key: null, encryption: null, now })
+    expect(result.counts.portfolioPlans).toBe(1)
+    expect(result.counts.portfolioBaselines).toBe(1)
+    expect(await db.portfolioPlans.count()).toBe(1)
+    expect((await db.portfolioPlans.toArray())[0]?.name).toBe('Restored plan')
+  })
+
+  it('restores a version 3 backup with empty planner tables', async () => {
+    await db.assets.put(asset())
+    await db.portfolioPlans.put({
+      id: 'old-plan',
+      name: 'Old',
+      status: 'active',
+      baseCurrency: 'VND',
+      objective: {
+        targetNav: 1,
+        targetDate: '2030-01-01',
+        targetType: 'nominal',
+        inflationRate: 0,
+        monthlyContribution: 0,
+        contributionGrowthRate: 0,
+        contributionTiming: 'end_of_month',
+      },
+      riskProfile: {
+        profile: 'moderate',
+        targetAnnualVolatility: 0.15,
+        maximumDrawdownTolerance: 0.2,
+        minimumLiquidAllocation: 0.1,
+        capitalPreservation: 'medium',
+      },
+      baselineId: 'old-baseline',
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    })
+
+    const legacy = { ...incoming() } as Record<string, unknown>
+    delete legacy.portfolioPlans
+    delete legacy.portfolioBaselines
+    delete legacy.portfolioScenarios
+    const text = serializeEnvelope({
+      ...buildEnvelope(incoming(), now),
+      version: 3,
+      data: legacy,
+    } as unknown as AnyBackupEnvelope)
+    const result = await restoreBackup({ text, folder: null, key: null, encryption: null, now })
+    expect(result.counts.portfolioPlans).toBe(0)
+    expect(await db.portfolioPlans.count()).toBe(0)
   })
 })

@@ -197,6 +197,9 @@ describe('counts and emptiness', () => {
       snapshots: 0,
       quotes: 1,
       tradeFills: 0,
+      portfolioPlans: 0,
+      portfolioBaselines: 0,
+      portfolioScenarios: 0,
     })
   })
 
@@ -267,6 +270,9 @@ describe('backup data', () => {
       snapshots: [],
       quotes: [],
       tradeFills: [fill],
+      portfolioPlans: [],
+      portfolioBaselines: [],
+      portfolioScenarios: [],
       preferences: { goldBasis: 'buyBack', themeMode: 'system' },
     }
     await replaceAllData(incoming, database)
