@@ -4,9 +4,6 @@ import type {
   Asset,
   BackupData,
   Liability,
-  PortfolioBaseline,
-  PortfolioPlan,
-  PortfolioScenario,
   Quote,
   Settings,
   Snapshot,
@@ -26,9 +23,6 @@ export class AssetLedgerDB extends Dexie {
   tradeFills!: Table<StockTradeFill, string>
   settings!: Table<Settings, string>
   handles!: Table<StoredHandle, string>
-  portfolioPlans!: Table<PortfolioPlan, string>
-  portfolioBaselines!: Table<PortfolioBaseline, string>
-  portfolioScenarios!: Table<PortfolioScenario, string>
 
   constructor(name = 'asset-ledger') {
     super(name)
@@ -71,6 +65,19 @@ export class AssetLedgerDB extends Dexie {
       portfolioPlans: 'id, status, updatedAt',
       portfolioBaselines: 'id, planId, capturedAt',
       portfolioScenarios: 'id, planId, updatedAt',
+    })
+    this.version(5).stores({
+      assets: 'id, group, archived, updatedAt, symbol',
+      liabilities: 'id, term, updatedAt',
+      activities: 'id, date, type, assetId',
+      snapshots: 'id, period, origin, createdAt',
+      quotes: 'id, kind, symbol, fetchedAt',
+      tradeFills: 'id, assetId, symbol, date, side, createdAt',
+      settings: 'id',
+      handles: 'id',
+      portfolioPlans: null,
+      portfolioBaselines: null,
+      portfolioScenarios: null,
     })
   }
 }
@@ -127,32 +134,16 @@ export interface DataCounts {
   snapshots: number
   quotes: number
   tradeFills: number
-  portfolioPlans: number
-  portfolioBaselines: number
-  portfolioScenarios: number
 }
 
 export async function dataCounts(database: AssetLedgerDB = db): Promise<DataCounts> {
-  const [
-    assets,
-    liabilities,
-    activities,
-    snapshots,
-    quotes,
-    tradeFills,
-    portfolioPlans,
-    portfolioBaselines,
-    portfolioScenarios,
-  ] = await Promise.all([
+  const [assets, liabilities, activities, snapshots, quotes, tradeFills] = await Promise.all([
     database.assets.count(),
     database.liabilities.count(),
     database.activities.count(),
     database.snapshots.count(),
     database.quotes.count(),
     database.tradeFills.count(),
-    database.portfolioPlans.count(),
-    database.portfolioBaselines.count(),
-    database.portfolioScenarios.count(),
   ])
   return {
     assets,
@@ -161,9 +152,6 @@ export async function dataCounts(database: AssetLedgerDB = db): Promise<DataCoun
     snapshots,
     quotes,
     tradeFills,
-    portfolioPlans,
-    portfolioBaselines,
-    portfolioScenarios,
   }
 }
 
@@ -175,37 +163,21 @@ export async function isDatabaseEmpty(database: AssetLedgerDB = db): Promise<boo
     counts.liabilities === 0 &&
     counts.activities === 0 &&
     counts.snapshots === 0 &&
-    counts.tradeFills === 0 &&
-    counts.portfolioPlans === 0 &&
-    counts.portfolioBaselines === 0 &&
-    counts.portfolioScenarios === 0
+    counts.tradeFills === 0
   )
 }
 
 export async function collectBackupData(database: AssetLedgerDB = db): Promise<BackupData> {
-  const [
-    assets,
-    liabilities,
-    activities,
-    snapshots,
-    quotes,
-    tradeFills,
-    portfolioPlans,
-    portfolioBaselines,
-    portfolioScenarios,
-    settings,
-  ] = await Promise.all([
-    database.assets.toArray(),
-    database.liabilities.toArray(),
-    database.activities.toArray(),
-    database.snapshots.toArray(),
-    database.quotes.toArray(),
-    database.tradeFills.toArray(),
-    database.portfolioPlans.toArray(),
-    database.portfolioBaselines.toArray(),
-    database.portfolioScenarios.toArray(),
-    ensureSettings(database),
-  ])
+  const [assets, liabilities, activities, snapshots, quotes, tradeFills, settings] =
+    await Promise.all([
+      database.assets.toArray(),
+      database.liabilities.toArray(),
+      database.activities.toArray(),
+      database.snapshots.toArray(),
+      database.quotes.toArray(),
+      database.tradeFills.toArray(),
+      ensureSettings(database),
+    ])
   return {
     assets,
     liabilities,
@@ -213,9 +185,6 @@ export async function collectBackupData(database: AssetLedgerDB = db): Promise<B
     snapshots,
     quotes,
     tradeFills,
-    portfolioPlans,
-    portfolioBaselines,
-    portfolioScenarios,
     preferences: { goldBasis: settings.goldBasis, themeMode: settings.themeMode },
   }
 }
@@ -233,9 +202,6 @@ export async function replaceAllData(
       database.snapshots,
       database.quotes,
       database.tradeFills,
-      database.portfolioPlans,
-      database.portfolioBaselines,
-      database.portfolioScenarios,
     ],
     async () => {
       await Promise.all([
@@ -245,9 +211,6 @@ export async function replaceAllData(
         database.snapshots.clear(),
         database.quotes.clear(),
         database.tradeFills.clear(),
-        database.portfolioPlans.clear(),
-        database.portfolioBaselines.clear(),
-        database.portfolioScenarios.clear(),
       ])
       await database.assets.bulkPut(data.assets)
       await database.liabilities.bulkPut(data.liabilities)
@@ -255,9 +218,6 @@ export async function replaceAllData(
       await database.snapshots.bulkPut(data.snapshots)
       await database.quotes.bulkPut(data.quotes)
       await database.tradeFills.bulkPut(data.tradeFills)
-      await database.portfolioPlans.bulkPut(data.portfolioPlans)
-      await database.portfolioBaselines.bulkPut(data.portfolioBaselines)
-      await database.portfolioScenarios.bulkPut(data.portfolioScenarios)
     },
   )
 }
@@ -272,9 +232,6 @@ export async function deleteAllData(database: AssetLedgerDB = db): Promise<void>
       database.snapshots,
       database.quotes,
       database.tradeFills,
-      database.portfolioPlans,
-      database.portfolioBaselines,
-      database.portfolioScenarios,
     ],
     async () => {
       await Promise.all([
@@ -284,9 +241,6 @@ export async function deleteAllData(database: AssetLedgerDB = db): Promise<void>
         database.snapshots.clear(),
         database.quotes.clear(),
         database.tradeFills.clear(),
-        database.portfolioPlans.clear(),
-        database.portfolioBaselines.clear(),
-        database.portfolioScenarios.clear(),
       ])
     },
   )

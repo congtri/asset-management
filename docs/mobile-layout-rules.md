@@ -232,7 +232,6 @@ screenshot disagree, the rule wins.
 | Pre-Earnings | Inputs and result cards are one column; tool actions stack; tables scroll inside card |
 | Trade Journal | Form fields stack; save action full width; summary cards and history remain readable |
 | Portfolio Risk | Metric cards use 1-2 columns only when labels fit; scenario controls and slider stack |
-| Portfolio Planner | Section tabs scroll inside their own strip; form fields stack; tables and the projection chart stay inside their cards |
 | Gold Prices | Unit segmented control full width; quote rows stack; refresh action remains visible |
 | Settings | Settings cards stack; row labels and controls stack; segmented controls fill width |
 

@@ -13,7 +13,7 @@ flowchart TB
     State["AppProvider<br/>settings, lock state, encryption key"]
     Domain["Domain modules<br/>money, net worth, periods, prices, backups"]
     DB["Dexie"]
-    IDB[("IndexedDB<br/>assets, liabilities, activities, snapshots,<br/>quotes, trade fills, portfolio planner, settings")]
+    IDB[("IndexedDB<br/>assets, liabilities, activities, snapshots,<br/>quotes, trade fills, settings")]
     LS[("localStorage<br/>Pre-Earnings tool data")]
     Files["Browser file APIs<br/>backup folder or downloads"]
     SW["Service worker<br/>pre-cached app shell"]

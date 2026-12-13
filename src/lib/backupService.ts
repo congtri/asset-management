@@ -83,9 +83,6 @@ export interface RestoreResult {
     snapshots: number
     quotes: number
     tradeFills: number
-    portfolioPlans: number
-    portfolioBaselines: number
-    portfolioScenarios: number
   }
   safetyName: string | null
   encrypted: boolean
@@ -140,9 +137,6 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
       snapshots: data.snapshots.length,
       quotes: data.quotes.length,
       tradeFills: data.tradeFills.length,
-      portfolioPlans: data.portfolioPlans.length,
-      portfolioBaselines: data.portfolioBaselines.length,
-      portfolioScenarios: data.portfolioScenarios.length,
     },
     safetyName,
     encrypted: envelope.encrypted,

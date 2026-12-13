@@ -82,9 +82,6 @@ const data: BackupData = {
   ],
   quotes: [quote],
   tradeFills: [],
-  portfolioPlans: [],
-  portfolioBaselines: [],
-  portfolioScenarios: [],
   preferences: { goldBasis: 'buyBack', themeMode: 'system' },
 }
 
@@ -275,30 +272,25 @@ describe('envelopes', () => {
     ).toBe('not-a-backup')
   })
 
-  it('accepts version 3 backups without planner data', () => {
-    const legacy = { ...data } as Record<string, unknown>
-    delete legacy.portfolioPlans
-    delete legacy.portfolioBaselines
-    delete legacy.portfolioScenarios
+  it('accepts version 3 backups', () => {
     const parsed = parseEnvelope(
-      JSON.stringify({ ...buildEnvelope(data, at), version: 3, data: legacy }),
+      JSON.stringify({ ...buildEnvelope(data, at), version: 3 }),
     )
     expect(parsed.encrypted).toBe(false)
     if (!parsed.encrypted) {
       expect(parsed.version).toBe(BACKUP_VERSION)
-      expect(parsed.data.portfolioPlans).toEqual([])
-      expect(parsed.data.portfolioBaselines).toEqual([])
-      expect(parsed.data.portfolioScenarios).toEqual([])
+      expect(parsed.data.assets).toHaveLength(1)
     }
   })
 
-  it('accepts a version 4 backup with planner data', () => {
-    const parsed = parseEnvelope(serializeEnvelope(buildEnvelope(data, at)))
+  it('accepts a version 4 backup', () => {
+    const parsed = parseEnvelope(
+      JSON.stringify({ ...buildEnvelope(data, at), version: 4 }),
+    )
     expect(parsed.encrypted).toBe(false)
     if (!parsed.encrypted) {
-      expect(parsed.data.portfolioPlans).toEqual([])
-      expect(parsed.data.portfolioBaselines).toEqual([])
-      expect(parsed.data.portfolioScenarios).toEqual([])
+      expect(parsed.version).toBe(BACKUP_VERSION)
+      expect(parsed.data.assets).toHaveLength(1)
     }
   })
 

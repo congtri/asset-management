@@ -45,19 +45,6 @@ export function ToolsPage() {
             <span>{t('Analyze stock concentration by ticker and sector, and simulate price changes.')}</span>
           </span>
         </Link>
-        <Link className="tool-card" to="/tools/portfolio-planner">
-          <span className="tool-card-icon">
-            <Icon name="chart" size={22} />
-          </span>
-          <span className="tool-card-body">
-            <strong>{t('Portfolio planner')}</strong>
-            <span>
-              {t(
-                'Plan how investable assets could reach a target net worth under explicit assumptions.',
-              )}
-            </span>
-          </span>
-        </Link>
         <Link className="tool-card" to="/tools/gold-prices">
 
           <span className="tool-card-icon">

@@ -175,6 +175,34 @@ describe('database migration', () => {
     expect(await upgraded.tradeFills.count()).toBe(0)
     expect(await upgraded.assets.where('symbol').equals('FPT').count()).toBe(1)
   })
+
+  it('removes the retired portfolio planner stores and keeps core data', async () => {
+    const name = `test-${crypto.randomUUID()}`
+    const legacy = new Dexie(name)
+    legacy.version(4).stores({
+      assets: 'id, group, archived, updatedAt, symbol',
+      liabilities: 'id, term, updatedAt',
+      activities: 'id, date, type, assetId',
+      snapshots: 'id, period, origin, createdAt',
+      quotes: 'id, kind, symbol, fetchedAt',
+      tradeFills: 'id, assetId, symbol, date, side, createdAt',
+      settings: 'id',
+      handles: 'id',
+      portfolioPlans: 'id, status, updatedAt',
+      portfolioBaselines: 'id, planId, capturedAt',
+      portfolioScenarios: 'id, planId, updatedAt',
+    })
+    await legacy.open()
+    await legacy.table('assets').put(asset({ id: 'existing' }))
+    await legacy.table('portfolioPlans').put({ id: 'plan-1', name: 'Retired plan' })
+    legacy.close()
+
+    const upgraded = new AssetLedgerDB(name)
+    databases.push(upgraded)
+    await upgraded.open()
+    expect(await upgraded.assets.get('existing')).toBeTruthy()
+    expect(upgraded.tables.map((table) => table.name)).not.toContain('portfolioPlans')
+  })
 })
 
 describe('counts and emptiness', () => {
@@ -197,9 +225,6 @@ describe('counts and emptiness', () => {
       snapshots: 0,
       quotes: 1,
       tradeFills: 0,
-      portfolioPlans: 0,
-      portfolioBaselines: 0,
-      portfolioScenarios: 0,
     })
   })
 
@@ -270,9 +295,6 @@ describe('backup data', () => {
       snapshots: [],
       quotes: [],
       tradeFills: [fill],
-      portfolioPlans: [],
-      portfolioBaselines: [],
-      portfolioScenarios: [],
       preferences: { goldBasis: 'buyBack', themeMode: 'system' },
     }
     await replaceAllData(incoming, database)
