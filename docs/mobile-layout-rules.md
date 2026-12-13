@@ -80,7 +80,7 @@ screenshot disagree, the rule wins.
    - title and subtitle first;
    - actions below, full width;
    - do not place long action groups beside the title.
-4. Use a 20 px gap between top-level page sections.
+4. Use a 10 px gap between top-level page sections.
 5. Keep page content within the 16 px side gutter. Do not make cards edge-to-edge unless the
    component is intentionally a full-bleed PWA surface.
 6. A page may scroll vertically indefinitely. Do not compress or hide important content to fit

@@ -217,7 +217,7 @@ test('creates a plan, saves a manual scenario and projects it', async ({ page })
       .filter({ hasText: 'Mục tiêu so với hiện tại' })
       .locator('.card-head'),
   ).toHaveCSS('padding-left', '20px')
-  await expect(page.locator('.planner-control-stack')).toHaveCSS('row-gap', '14px')
+  await expect(page.locator('.planner-control-stack')).toHaveCSS('row-gap', '10px')
 
   await page.getByRole('button', { name: 'Nâng cao', exact: true }).click()
   await expect(page.getByText('Xác suất đạt mục tiêu')).toBeVisible()

@@ -58,6 +58,8 @@ The in-app brand mark follows the same three-bar motif.
 - The desktop shell reserves a fixed-width sidebar and a centered content area.
 - At tablet/mobile widths, the sidebar is replaced by a sticky mobile header and bottom navigation.
 - Multi-column cards collapse to a single column on narrow screens.
+- Top-level page sections and stacked planner content use a compact 10 px gap so dense
+  financial screens stay scannable without crowding.
 - Tables retain readable structure with horizontal overflow where needed.
 - Mobile controls account for bottom navigation and `safe-area-inset` values.
 - Form controls use the surrounding text font and share consistent border, radius, and focus styles.
