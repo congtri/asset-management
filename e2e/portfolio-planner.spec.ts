@@ -276,3 +276,36 @@ test('shows an honest empty state when no plans exist', async ({ page }) => {
   await page.getByRole('link', { name: /Kế hoạch danh mục/ }).click()
   await expect(page.getByText('Chưa có kế hoạch danh mục')).toBeVisible()
 })
+
+test('opens the planner guide and returns to the plan', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: /Kế hoạch danh mục/ }).click()
+
+  const guideLink = page.getByRole('link', { name: 'Hướng dẫn' })
+  await expect(guideLink).toBeVisible()
+  await guideLink.click()
+
+  await expect(page).toHaveURL(/#\/tools\/portfolio-planner\/guide$/)
+  await expect(
+    page.getByRole('heading', { name: 'Hướng dẫn Kế hoạch danh mục' }),
+  ).toBeVisible()
+  await expect(page.getByText('Ý nghĩa các thông số đầu vào')).toBeVisible()
+  await expect(page.getByText('Ý nghĩa các kết quả')).toBeVisible()
+  await expect(page.getByText('Quy trình thiết lập')).toBeVisible()
+
+  for (const width of [320, 390, 430, 768, 900]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(1)
+  }
+
+  await page.getByRole('link', { name: 'Quay lại kế hoạch' }).first().click()
+  await expect(
+    page.getByRole('heading', { name: 'Kế hoạch danh mục', exact: true }),
+  ).toBeVisible()
+})

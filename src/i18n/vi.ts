@@ -894,6 +894,7 @@ export const vi: Record<string, string> = {
   'Plan name': 'Tên kế hoạch',
   'Planner sections': 'Các mục của kế hoạch',
   'Portfolio planner': 'Kế hoạch danh mục',
+  Guide: 'Hướng dẫn',
   'Portfolio volatility': 'Độ biến động danh mục',
   Profile: 'Hồ sơ',
   'Projected NAV': 'Tài sản ròng dự phóng',

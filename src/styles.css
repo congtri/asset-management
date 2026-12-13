@@ -454,6 +454,11 @@ a {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 
+.page-actions > .guide-link {
+  width: auto;
+  justify-self: start;
+}
+
 .page-note {
   color: var(--muted);
   font-size: 12.5px;
@@ -3335,6 +3340,11 @@ select.input {
     width: 100%;
   }
 
+  .page-actions > .guide-link {
+    width: auto;
+    justify-self: start;
+  }
+
   .count-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -4492,6 +4502,76 @@ select.input {
 
 .planner-actions-row {
   margin-bottom: 14px;
+}
+
+/* ---------- Planner guide ---------- */
+
+.guide-steps,
+.guide-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guide-steps li,
+.guide-list li {
+  line-height: 1.55;
+}
+
+.guide-steps strong {
+  color: var(--ink);
+}
+
+.guide-subhead {
+  margin: 22px 0 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.guide-subhead:first-child {
+  margin-top: 0;
+}
+
+.guide-defs {
+  margin: 0;
+}
+
+.guide-defs > div {
+  display: grid;
+  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+  gap: 2px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.guide-defs > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.guide-defs dt {
+  font-weight: 600;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+
+.guide-defs dd {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+@media (max-width: 700px) {
+  .guide-defs > div {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
 }
 
 .planner-form {

@@ -32,7 +32,16 @@ import type {
   ScenarioStatus,
 } from '../domain/types'
 import { useI18n } from '../i18n'
-import { Badge, Button, Card, ConfirmDialog, Field, Modal, PageHeader } from '../components/ui'
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  Field,
+  LinkButton,
+  Modal,
+  PageHeader,
+} from '../components/ui'
 import { PlanForm, type PlanFormValues } from '../components/portfolio-planner/PlanForm'
 import { PlanList } from '../components/portfolio-planner/PlanList'
 import { PlanSetup } from '../components/portfolio-planner/PlanSetup'
@@ -322,7 +331,20 @@ export function PortfolioPlannerPage() {
         subtitle={t(
           'Plan how investable assets could reach a target net worth, with explicit assumptions and risks.',
         )}
-        actions={headerActions}
+        actions={
+          <>
+            <LinkButton
+              to="/tools/portfolio-planner/guide"
+              variant="ghost"
+              size="sm"
+              icon="info"
+              className="guide-link"
+            >
+              {t('Guide')}
+            </LinkButton>
+            {headerActions}
+          </>
+        }
       />
 
       {!plan ? (

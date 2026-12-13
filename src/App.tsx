@@ -15,6 +15,7 @@ import { TradeJournalPage } from './pages/TradeJournal'
 import { PortfolioRiskPage } from './pages/PortfolioRisk'
 import { PortfolioPlannerPage } from './pages/PortfolioPlanner'
 import { PortfolioSimulationPage } from './pages/PortfolioSimulation'
+import { PortfolioPlannerGuidePage } from './pages/PortfolioPlannerGuide'
 import { GoldPricesPage } from './pages/GoldPrices'
 import { UnlockScreen } from './pages/Unlock'
 import { WelcomePage } from './pages/Welcome'
@@ -74,6 +75,10 @@ function AppGate() {
         <Route
           path="/tools/portfolio-planner/simulation"
           element={<PortfolioSimulationPage />}
+        />
+        <Route
+          path="/tools/portfolio-planner/guide"
+          element={<PortfolioPlannerGuidePage />}
         />
         <Route path="/tools/gold-prices" element={<GoldPricesPage />} />
         <Route path="/settings" element={<SettingsPage />} />
