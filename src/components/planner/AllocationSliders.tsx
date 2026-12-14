@@ -22,6 +22,8 @@ const HELP_TEXT: Record<PlannerGroup, string> = {
     'Includes bonds, funds, and other assets. Default expected return follows government bonds.',
 }
 
+const EPSILON = 1e-9
+
 export function AllocationSliders({
   allocation,
   returns,
@@ -39,21 +41,51 @@ export function AllocationSliders({
 }) {
   const { t, locale } = useI18n()
   const [openHelp, setOpenHelp] = useState<PlannerGroup | null>(null)
+  const [blockedGroup, setBlockedGroup] = useState<PlannerGroup | null>(null)
   const check = fullAllocation(allocation)
   const total = PLANNER_GROUPS.reduce((sum, group) => sum + allocation[group], 0)
   const unallocated = Math.max(0, 1 - total)
+  const atFull = check.ok && unallocated <= EPSILON
 
   const labelOf = (group: PlannerGroup) =>
     group === 'other' ? t('Other (incl. bonds)') : t(GROUP_META[group].label)
 
   const helpIdOf = (group: PlannerGroup) => `planner-help-${group}`
 
+  /**
+   * Each slider keeps its own fixed 0-100 track so moving one group never
+   * shifts the thumbs of the other groups. The sum is capped instead: a drag
+   * past the remaining headroom snaps back to the current value and reports
+   * that 100% has been reached.
+   */
+  const handleShareInput = (group: PlannerGroup, input: HTMLInputElement) => {
+    const requested = Number(input.value) / 100
+    if (!Number.isFinite(requested)) return
+
+    const current = allocation[group]
+    const ceiling = maxShare(allocation, group)
+    // Only growth is capped; a slider must always be able to move down.
+    const blocked = requested > current + EPSILON && requested > ceiling + EPSILON
+
+    if (!blocked) {
+      if (blockedGroup !== null) setBlockedGroup(null)
+      if (Math.abs(requested - current) > EPSILON) onChange(group, requested)
+      return
+    }
+
+    // Never shrink a share while blocking; only fill the remaining headroom.
+    const next = Math.max(current, Math.floor(ceiling * 100) / 100)
+    input.value = String(Math.round(next * 100))
+    setBlockedGroup(group)
+    if (Math.abs(next - current) > EPSILON) onChange(group, next)
+  }
+
   return (
     <div className="planner-sliders">
       {PLANNER_GROUPS.map((group) => {
         const share = allocation[group]
         const label = labelOf(group)
-        const maxPercent = Math.floor(maxShare(allocation, group) * 100 + 1e-9)
+        const percent = Math.min(100, Math.round(share * 100))
         const open = openHelp === group
         return (
           <div className="planner-slider-row" key={group}>
@@ -87,11 +119,11 @@ export function AllocationSliders({
                   className="tool-range"
                   type="range"
                   min={0}
-                  max={maxPercent}
+                  max={100}
                   step={1}
-                  value={Math.min(maxPercent, Math.round(share * 100))}
+                  value={percent}
                   aria-label={t('Allocation for {group}', { group: label })}
-                  onInput={(event) => onChange(group, Number(event.currentTarget.value) / 100)}
+                  onInput={(event) => handleShareInput(group, event.currentTarget)}
                 />
               </div>
               <div className="planner-slider-return">
@@ -118,24 +150,39 @@ export function AllocationSliders({
         )
       })}
 
-      {!check.ok ? (
-        <InlineNotice tone="danger">
-          {t('Total allocation is {value}, above 100%. Reduce at least one slider.', {
-            value: formatPercent(total, locale),
-          })}
-        </InlineNotice>
-      ) : unallocated <= 1e-9 ? (
-        <InlineNotice tone="success">{t('Allocation reached 100%.')}</InlineNotice>
-      ) : (
-        <InlineNotice tone="info">
-          {t('{value} is not allocated yet and is treated as cash.', {
-            value: formatPercent(unallocated, locale),
-          })}
-        </InlineNotice>
-      )}
+      <div role="status" aria-live="polite">
+        {!check.ok ? (
+          <InlineNotice tone="danger">
+            {t('Total allocation is {value}, above 100%. Reduce at least one slider.', {
+              value: formatPercent(total, locale),
+            })}
+          </InlineNotice>
+        ) : blockedGroup !== null && atFull ? (
+          <InlineNotice tone="warning">
+            {t('Allocation reached 100%. Lower another group before raising {group}.', {
+              group: labelOf(blockedGroup),
+            })}
+          </InlineNotice>
+        ) : atFull ? (
+          <InlineNotice tone="success">{t('Allocation reached 100%.')}</InlineNotice>
+        ) : (
+          <InlineNotice tone="info">
+            {t('{value} is not allocated yet and is treated as cash.', {
+              value: formatPercent(unallocated, locale),
+            })}
+          </InlineNotice>
+        )}
+      </div>
 
       <div className="planner-slider-actions">
-        <Button variant="ghost" size="sm" onClick={onReset}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setBlockedGroup(null)
+            onReset()
+          }}
+        >
           {t('Reset to ledger')}
         </Button>
       </div>

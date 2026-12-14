@@ -62,6 +62,14 @@ test('plans toward a target without changing ledger data', async ({ page }) => {
   await expect(other).toHaveValue('0')
   await expect(reached).toBeVisible()
 
+  // Every allocation slider owns a fixed 0-100 track so the groups stay
+  // independent: moving one group never rescales the others.
+  for (const group of ['gold', 'cash', 'savings', 'stocks', 'realEstate', 'other']) {
+    const slider = page.locator(`#planner-share-${group}`)
+    await expect(slider).toHaveAttribute('min', '0')
+    await expect(slider).toHaveAttribute('max', '100')
+  }
+
   // The return slider shares the row with the allocation slider at 1/3 length.
   const cashReturn = page.locator('#planner-return-cash')
   await expect(cashReturn).toHaveAttribute('max', '100')
@@ -93,9 +101,17 @@ test('plans toward a target without changing ledger data', async ({ page }) => {
   await expect(other).toHaveValue('0')
   await expect(reached).toBeVisible()
 
-  // At 100%, a slider cannot grow until another group is reduced.
+  // At 100%, a slider cannot grow until another group is reduced. The blocked
+  // drag snaps back and leaves every other group untouched.
   await setRange(stocks, 60)
   await expect(stocks).toHaveValue('40')
+  await expect(cash).toHaveValue('60')
+  await expect(other).toHaveValue('0')
+  await expect(
+    page.getByText(
+      'Đã đạt 100% phân bổ. Hãy giảm một nhóm khác trước khi tăng Cổ phiếu.',
+    ),
+  ).toBeVisible()
   await expect(reached).toBeVisible()
 
   await page.getByRole('button', { name: 'Đặt lại theo sổ tài sản' }).click()

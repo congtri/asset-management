@@ -776,6 +776,8 @@ export const vi: Record<string, string> = {
   'Total allocation is {value}, above 100%. Reduce at least one slider.':
     'Tổng phân bổ đang là {value}, vượt quá 100%. Hãy giảm ít nhất một thanh trượt.',
   'Allocation reached 100%.': 'Đã đạt 100% phân bổ.',
+  'Allocation reached 100%. Lower another group before raising {group}.':
+    'Đã đạt 100% phân bổ. Hãy giảm một nhóm khác trước khi tăng {group}.',
   '{value} is not allocated yet and is treated as cash.':
     'Còn {value} chưa được phân bổ và được tính như tiền mặt.',
   'Other (incl. bonds)': 'Khác (gồm trái phiếu)',
