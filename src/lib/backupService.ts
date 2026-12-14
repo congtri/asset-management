@@ -32,21 +32,47 @@ export interface BackupResult {
   pruned: string[]
 }
 
-export async function createBackup(options: BackupOptions): Promise<BackupResult> {
+export interface BackupContentOptions {
+  tag?: string
+  key: CryptoKey | null
+  encryption: EncryptionSettings | null
+  now?: Date
+}
+
+export interface PreparedBackup {
+  name: string
+  text: string
+  encrypted: boolean
+  at: Date
+}
+
+/**
+ * Builds the exact backup payload used by every destination. Local folder,
+ * download, and Google Drive backups all share this serialization.
+ */
+export async function prepareBackup(options: BackupContentOptions): Promise<PreparedBackup> {
   if (await isDatabaseEmpty()) throw new BackupError('empty-database')
 
   const data = await collectBackupData()
   const at = options.now ?? new Date()
   const encrypted = Boolean(options.key && options.encryption)
-  let text: string
 
-  if (encrypted && options.key && options.encryption) {
-    text = await encryptBackupWithKey(data, options.key, options.encryption, at)
-  } else {
-    text = serializeEnvelope(buildEnvelope(data, at))
+  const text =
+    encrypted && options.key && options.encryption
+      ? await encryptBackupWithKey(data, options.key, options.encryption, at)
+      : serializeEnvelope(buildEnvelope(data, at))
+
+  return {
+    name: backupFileName(at, { tag: options.tag, encrypted }),
+    text,
+    encrypted,
+    at,
   }
+}
 
-  const name = backupFileName(at, { tag: options.tag, encrypted })
+export async function createBackup(options: BackupOptions): Promise<BackupResult> {
+  const prepared = await prepareBackup(options)
+  const { name, text, encrypted, at } = prepared
   let finalName = name
   let destination: BackupResult['destination'] = 'download'
   let pruned: string[] = []

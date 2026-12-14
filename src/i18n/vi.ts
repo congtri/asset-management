@@ -459,6 +459,80 @@ export const vi: Record<string, string> = {
   'Encryption disabled': 'Đã tắt mã hóa',
   'Something went wrong. Please try again.': 'Đã xảy ra lỗi. Vui lòng thử lại.',
 
+  // Google Drive cloud backup
+  'Cloud backup': 'Sao lưu đám mây',
+  'Optional Google Drive storage for backup files.':
+    'Tùy chọn lưu bản sao lưu trên Google Drive.',
+  'Google Drive': 'Google Drive',
+  'Google Drive is not configured for this build.': 'Bản dựng này chưa cấu hình Google Drive.',
+  'You are offline. Google Drive actions need a network connection.':
+    'Bạn đang ngoại tuyến. Các thao tác với Google Drive cần kết nối mạng.',
+  'Waiting for Google sign-in…': 'Đang chờ đăng nhập Google…',
+  'Google Drive connected as {email}': 'Đã kết nối Google Drive với {email}',
+  'Google Drive connected': 'Đã kết nối Google Drive',
+  'Uploading to Google Drive…': 'Đang tải lên Google Drive…',
+  'Pruned {count} old Google Drive backups':
+    'Đã dọn {count} bản sao lưu cũ trên Google Drive',
+  'Backup uploaded to Google Drive: {name}':
+    'Đã tải bản sao lưu lên Google Drive: {name}',
+  'Could not load Google Drive backups.':
+    'Không tải được danh sách bản sao lưu trên Google Drive.',
+  'Downloaded {name}': 'Đã tải xuống {name}',
+  'Backup deleted from Google Drive': 'Đã xóa bản sao lưu khỏi Google Drive',
+  'Google Drive disconnected. Cloud backups were not deleted.':
+    'Đã ngắt kết nối Google Drive. Các bản sao lưu trên đám mây không bị xóa.',
+  'Connected as {email}': 'Đã kết nối: {email}',
+  Connected: 'Đã kết nối',
+  Account: 'Tài khoản',
+  'Google account': 'Tài khoản Google',
+  'Storage folder': 'Thư mục lưu trữ',
+  'Last sync': 'Đồng bộ cuối',
+  'Back up to Google Drive': 'Sao lưu lên Google Drive',
+  'View backups': 'Xem bản sao lưu',
+  Retention: 'Lưu giữ',
+  'Retention applies after the next upload. Pinned backups are never deleted.':
+    'Chính sách lưu giữ áp dụng sau lần tải lên tiếp theo. Bản sao lưu được ghim không bao giờ bị xóa.',
+  'Keep all': 'Giữ tất cả',
+  'Keep {count}': 'Giữ {count} bản',
+  'Saving…': 'Đang lưu…',
+  'The app creates its own folder and only manages files it created. Cloud backups are optional; local data stays the source of truth.':
+    'Ứng dụng tự tạo thư mục riêng và chỉ quản lý các tệp do ứng dụng tạo. Sao lưu đám mây là tùy chọn; dữ liệu trên thiết bị vẫn là nguồn chính.',
+  Disconnect: 'Ngắt kết nối',
+  'Disconnecting keeps all cloud backup files in your Google Drive.':
+    'Khi ngắt kết nối, mọi tệp sao lưu trên Google Drive vẫn được giữ nguyên.',
+  'Connect your Google Account to store backups in Google Drive.':
+    'Kết nối Tài khoản Google để lưu bản sao lưu trên Google Drive.',
+  'Not connected': 'Chưa kết nối',
+  'Connect Google Drive': 'Kết nối Google Drive',
+  'The app creates its own folder inside your Google Drive. Only files created by this app are visible and managed.':
+    'Ứng dụng tự tạo thư mục riêng trong Google Drive. Chỉ các tệp do ứng dụng này tạo được hiển thị và quản lý.',
+  'Google Drive backups': 'Bản sao lưu trên Google Drive',
+  'Loading backups…': 'Đang tải danh sách bản sao lưu…',
+  'Try again': 'Thử lại',
+  'No backups on Google Drive yet': 'Chưa có bản sao lưu trên Google Drive',
+  'Upload a backup to see it here.': 'Hãy tải lên một bản sao lưu để thấy tại đây.',
+  'Not encrypted': 'Chưa mã hóa',
+  Download: 'Tải xuống',
+  'Delete this Google Drive backup?': 'Xóa bản sao lưu này trên Google Drive?',
+  'Only this backup file is removed from Google Drive. Local data is not changed.':
+    'Chỉ tệp sao lưu này bị xóa khỏi Google Drive. Dữ liệu trên thiết bị không thay đổi.',
+  'Disconnect Google Drive?': 'Ngắt kết nối Google Drive?',
+  'Cloud backup files stay in your Google Drive. You can reconnect later.':
+    'Các tệp sao lưu vẫn nằm trong Google Drive của bạn. Bạn có thể kết nối lại sau.',
+  'Google Drive is not connected.': 'Google Drive chưa được kết nối.',
+  'Google sign-in was cancelled.': 'Bạn đã hủy đăng nhập Google.',
+  'Google Drive access expired. Reconnect Google Drive.':
+    'Quyền truy cập Google Drive đã hết hạn. Hãy kết nối lại Google Drive.',
+  'Google sign-in failed. Try again.': 'Đăng nhập Google không thành công. Vui lòng thử lại.',
+  'Google Drive permission was denied.': 'Google Drive đã từ chối quyền truy cập.',
+  'The file was not found in the app folder.': 'Không tìm thấy tệp trong thư mục của ứng dụng.',
+  'Google Drive returned an invalid response.': 'Google Drive trả về phản hồi không hợp lệ.',
+  'Google Drive rate limit reached. Try again in a moment.':
+    'Đã chạm giới hạn truy cập Google Drive. Vui lòng thử lại sau ít phút.',
+  'Google Drive is unavailable. Try again later.':
+    'Google Drive tạm thời không khả dụng. Vui lòng thử lại sau.',
+  'No network connection.': 'Không có kết nối mạng.',
+
   // Backup errors
   'This is not a valid backup file.': 'Đây không phải tệp sao lưu hợp lệ.',
   'This backup version is not supported.': 'Phiên bản sao lưu này không được hỗ trợ.',

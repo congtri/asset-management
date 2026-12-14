@@ -24,7 +24,7 @@ The primary navigation has six sections:
 | Activity | Income, expenses, interest, dividends, and principal repayments |
 | Reports | Dated/quarterly snapshots, net-worth bridge, trend chart, and PDF export |
 | Tools | Pre-Earnings, stock trade journal, portfolio risk, portfolio planner, and gold prices |
-| Settings | Preferences, backup/restore, encryption settings, and local data operations |
+| Settings | Preferences, local backup/restore, optional Google Drive cloud backup, encryption settings, and local data operations |
 
 On desktop, navigation sits in a fixed sidebar. At widths up to 900px, the sidebar is hidden and
 the app uses a compact sticky header plus a fixed bottom tab bar with five sections; Settings stays

@@ -35,13 +35,12 @@ import {
   supportsFolderBackup,
 } from '../lib/folder'
 import { useApp } from '../store/app'
+import {
+  GoogleDriveBackupCard,
+  type DriveRestoreCandidate,
+} from '../components/GoogleDriveBackupCard'
 
-interface RestoreCandidate {
-  name: string
-  text: string
-  encrypted: boolean
-  exportedAt: string
-}
+type RestoreCandidate = DriveRestoreCandidate
 
 export function SettingsPage() {
   const { t, locale } = useI18n()
@@ -247,6 +246,13 @@ export function SettingsPage() {
     } catch (error) {
       reportError(error)
     }
+  }
+
+  const startDriveRestore = (candidate: DriveRestoreCandidate) => {
+    setRestoreCandidate(candidate)
+    setRestorePassword('')
+    setRestoreError(null)
+    setRestoreOpen(true)
   }
 
   const runRestore = async () => {
@@ -503,6 +509,12 @@ export function SettingsPage() {
             onChange={(event) => void onFileChosen(event)}
           />
         </Card>
+
+        <GoogleDriveBackupCard
+          encryptionKey={key}
+          encryption={settings?.encryption ?? null}
+          onRestore={startDriveRestore}
+        />
 
         <Card
           title={t('Encryption')}

@@ -2191,6 +2191,84 @@ a {
   margin-top: 12px;
 }
 
+/* ---------- Google Drive cloud backup ---------- */
+
+.drive-dev-note code {
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.drive-disconnect-note {
+  margin-top: 8px;
+}
+
+.drive-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 22px 12px;
+  text-align: center;
+}
+
+.drive-backup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+
+.drive-backup-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.drive-backup-main {
+  min-width: 0;
+}
+
+.drive-backup-name {
+  display: block;
+  font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.drive-backup-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.drive-backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.drive-backup-actions .btn {
+  white-space: nowrap;
+}
+
 .button-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
@@ -3411,6 +3489,22 @@ select.input {
   .tool-inline-number .input {
     min-height: var(--control-height-mobile);
   }
+
+  /* iOS WebKit gives date inputs a wide intrinsic size that ignores
+     width: 100%, so they spilled past the card border and came out a
+     different width from the neighbouring selects and text inputs. */
+  .input[type='date'],
+  .input[type='datetime-local'],
+  .input[type='month'],
+  .input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 
 @media (max-width: 700px) {
@@ -3573,6 +3667,18 @@ select.input {
   .backup-action {
     width: 100%;
     flex: 1 1 100%;
+  }
+
+  .drive-backup-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .drive-backup-actions {
+    justify-content: stretch;
+  }
+
+  .drive-backup-actions .btn {
+    flex: 1 1 40%;
   }
 
   .asset-row {

@@ -3,6 +3,7 @@ import type {
   Activity,
   Asset,
   BackupData,
+  GoogleDriveConfigRecord,
   Liability,
   PlannerConfig,
   PlannerConfigRecord,
@@ -16,6 +17,7 @@ import { PLANNER_CONFIG_ID } from '../domain/types'
 
 export const SETTINGS_ID = 'app' as const
 export const BACKUP_FOLDER_ID = 'backup-folder' as const
+export const GOOGLE_DRIVE_CONFIG_ID = 'google-drive' as const
 
 export class AssetLedgerDB extends Dexie {
   assets!: Table<Asset, string>
@@ -26,6 +28,7 @@ export class AssetLedgerDB extends Dexie {
   tradeFills!: Table<StockTradeFill, string>
   settings!: Table<Settings, string>
   handles!: Table<StoredHandle, string>
+  integrations!: Table<GoogleDriveConfigRecord, string>
   plannerConfig!: Table<PlannerConfigRecord, string>
 
   constructor(name = 'asset-ledger') {
@@ -92,6 +95,21 @@ export class AssetLedgerDB extends Dexie {
       tradeFills: 'id, assetId, symbol, date, side, createdAt',
       settings: 'id',
       handles: 'id',
+      plannerConfig: 'id',
+      portfolioPlans: null,
+      portfolioBaselines: null,
+      portfolioScenarios: null,
+    })
+    this.version(7).stores({
+      assets: 'id, group, archived, updatedAt, symbol',
+      liabilities: 'id, term, updatedAt',
+      activities: 'id, date, type, assetId',
+      snapshots: 'id, period, origin, createdAt',
+      quotes: 'id, kind, symbol, fetchedAt',
+      tradeFills: 'id, assetId, symbol, date, side, createdAt',
+      settings: 'id',
+      handles: 'id',
+      integrations: 'id',
       plannerConfig: 'id',
       portfolioPlans: null,
       portfolioBaselines: null,
@@ -302,4 +320,32 @@ export async function loadBackupHandle(
 
 export async function clearBackupHandle(database: AssetLedgerDB = db): Promise<void> {
   await database.handles.delete(BACKUP_FOLDER_ID)
+}
+
+export async function loadGoogleDriveConfig(
+  database: AssetLedgerDB = db,
+): Promise<GoogleDriveConfigRecord | null> {
+  const stored = await database.integrations.get(GOOGLE_DRIVE_CONFIG_ID)
+  if (!stored) return null
+  if (stored.provider !== 'google-drive') return null
+  return stored
+}
+
+export async function saveGoogleDriveConfig(
+  config: GoogleDriveConfigRecord,
+  database: AssetLedgerDB = db,
+): Promise<GoogleDriveConfigRecord> {
+  const record: GoogleDriveConfigRecord = {
+    ...config,
+    id: GOOGLE_DRIVE_CONFIG_ID,
+    provider: 'google-drive',
+  }
+  await database.integrations.put(record)
+  return record
+}
+
+export async function clearGoogleDriveConfig(
+  database: AssetLedgerDB = db,
+): Promise<void> {
+  await database.integrations.delete(GOOGLE_DRIVE_CONFIG_ID)
 }

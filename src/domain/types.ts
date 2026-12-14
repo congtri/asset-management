@@ -271,3 +271,27 @@ export interface StoredHandle {
   id: string
   handle: FileSystemDirectoryHandle
 }
+
+/**
+ * Non-sensitive Google Drive connection metadata. OAuth access tokens are
+ * never written here; they live in memory for the current session only.
+ */
+export interface GoogleDriveConfig {
+  provider: 'google-drive'
+  connected: boolean
+  accountEmail: string | null
+  rootFolderName: string
+  rootFolderId: string | null
+  backupFolderId: string | null
+  exportFolderId: string | null
+  /** 0 keeps every backup. A positive number prunes older regular backups. */
+  retentionLimit: number
+  lastBackupAt: string | null
+  lastSyncAt: string | null
+  connectedAt: string
+  updatedAt: string
+}
+
+export interface GoogleDriveConfigRecord extends GoogleDriveConfig {
+  id: 'google-drive'
+}

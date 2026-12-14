@@ -33,6 +33,9 @@ choose. Small hosting functions proxy stock quotes; they do not receive asset re
 - **Backups you control.** Download a JSON file or write directly into a chosen folder. Pinned
   copies are never pruned, the newest 30 regular copies are kept, and restoring over existing data
   writes a `pre-restore` safety copy first.
+- **Optional Google Drive backups.** Connect a Google account to upload the same JSON backups into
+  an app-owned Drive folder, then list, download, or restore them. The integration uses
+  `drive.file`, keeps tokens in memory, and never deletes cloud files on disconnect.
 - **Optional encryption.** AES-GCM 256 with a PBKDF2-SHA256 key (310,000 iterations). The password
   is never stored. Encrypted backups use the app's salt and an in-memory key.
 - **Vietnamese interface.** The app is Vietnamese only; there is no language switch.
@@ -60,6 +63,19 @@ npm run preview
 
 The app uses `HashRouter`, so the built `dist/` folder can be hosted from any static path without
 server rewrite rules.
+
+### Optional Google Drive setup
+
+Google Drive backups are disabled until an OAuth client ID is present at build time:
+
+```bash
+VITE_GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
+# Optional: VITE_GOOGLE_DRIVE_FOLDER_NAME=Asset Ledger
+```
+
+See [Google Drive setup](./docs/google-drive-setup.md) for the Google Cloud Console steps, OAuth
+consent configuration, required origins, verification notes, and a manual test checklist. No
+client secret, backend, or Service Account is used.
 
 ### Scripts
 
@@ -253,6 +269,33 @@ Direct folder writes use the File System Access API (`showDirectoryPicker`), ava
 Chromium-based browsers. In other browsers the app downloads backup files instead. A stored folder
 handle may need permission again after a browser restart; Settings offers **Reconnect**.
 
+### Google Drive backups
+
+Settings → **Cloud backup** can connect a Google account through Google Identity Services and
+upload the same backup envelope produced for file or folder backups. The app creates and reuses:
+
+```text
+<ApplicationName>/
+├── backups/
+└── exports/
+```
+
+- The integration uses only the `drive.file` scope, so it sees and manages app-created files.
+- Cloud files keep the existing `asset-backup-YYYY-MM-DDTHHmmss...json` naming, so the same
+  validation and restore flow apply to local and remote copies.
+- Access tokens live in memory; reloading may require a silent renewal or **Reconnect**.
+- Remote backups show name, date, size, and encryption state. They can be downloaded, restored
+  (through the same restore dialog and `pre-restore` safety copy), or deleted individually.
+- Retention defaults to **Keep all**. Choosing a limit applies after the next upload and never
+  removes pinned backups.
+- **Disconnect** clears local auth and folder metadata but leaves every cloud file in Drive.
+- Cloud operations require a network connection. Offline use of the ledger and local backups is
+  unchanged, and a failed upload never changes local data or the last-backup timestamp.
+
+Google Cloud configuration is required before the connect action works; follow
+[Google Drive setup](./docs/google-drive-setup.md). Automated tests mock Google APIs and do not
+replace a real OAuth connection check.
+
 ## Investment toolkit
 
 The **Tools** page contains a pre-earnings position simulator, a stock trade journal, a portfolio
@@ -311,9 +354,13 @@ symbol.
 - Data is stored locally in IndexedDB (`asset-ledger`).
 - Language preference is stored in `localStorage`.
 - The backup folder handle is stored in IndexedDB and only used for file operations.
+- Google Drive connection metadata (account email, folder IDs, retention, timestamps) is stored in
+  IndexedDB. OAuth access tokens are kept in memory only and are never persisted.
 - Price refreshes contact `vang.today` for gold and the selected hosting platform's `/api/stock`
   function for stocks. Asset records and backups remain in browser storage; there is no analytics
   or tracking. PDF reports are created in the browser and never leave the device.
+- When Google Drive backup is connected, backup files are sent to Google Drive only after an
+  explicit user action. No other data leaves the device.
 - Clearing browser site data deletes the local database. Keep backups somewhere else.
 - The app is a personal record keeper, not financial advice.
 
@@ -328,6 +375,7 @@ src/
   lib/            Backup orchestration, folder access, downloads, error mapping
   pages/          Overview, Assets, Activity, Reports, Settings, Welcome, Unlock
   server/         Shared stock-price handler for hosting functions
+  services/       Google Drive auth, API, folder and backup services
   store/          App settings, encryption key and unlock state
   styles.css      Design tokens, light/dark themes, responsive layout
 functions/        Cloudflare Pages Function

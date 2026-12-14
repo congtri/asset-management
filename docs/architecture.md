@@ -89,6 +89,7 @@ flowchart TD
 | `src/store/` | React application context for readiness, settings, and lock/key state |
 | `src/i18n/` | Vietnamese dictionary and the translation helper |
 | `src/lib/` | Backup orchestration, file access, downloads, errors, and PDF support |
+| `src/services/google-drive/` | Optional Google Drive integration: OAuth token lifecycle, Drive API v3 client, app-folder management, and remote backup operations |
 | `src/server/` | Hosting-neutral stock-price proxy shared by both providers |
 | `functions/api/` | Cloudflare Pages Function adapter for `/api/stock` |
 | `netlify/functions/` | Netlify Function adapter for `/api/stock` |
@@ -145,12 +146,24 @@ erDiagram
   STORED_HANDLE {
     string id PK
   }
+  INTEGRATION {
+    string id PK
+    string provider
+    boolean connected
+    string accountEmail
+    string rootFolderId
+    string backupFolderId
+  }
 ```
 
 Activities may optionally reference an asset; other relationships are intentionally lightweight and
 are resolved in the client. Pre-Earnings tool data also uses `localStorage`.
 The backup-folder handle is stored in IndexedDB where the browser supports the File System Access
 API.
+
+Google Drive connection metadata is stored in the `integrations` table. It contains no OAuth
+tokens: access tokens exist in memory only and are renewed through Google Identity Services. Local
+data remains the source of truth; cloud backup is an opt-in destination and never blocks startup.
 
 Browser storage is scoped to an origin. Moving from localhost or another host to a new Cloudflare or
 Netlify domain does not transfer data. Use the app's backup and restore workflow to move records.
