@@ -142,6 +142,8 @@ export const vi: Record<string, string> = {
   'View all': 'Xem tất cả',
   'No activity recorded yet.': 'Chưa có hoạt động nào.',
   'This quarter': 'Quý này',
+  'Quarter activity': 'Hoạt động quý này',
+  'Income-expense surplus': 'Thặng dư thu/chi',
   Expenses: 'Chi tiêu',
   'Nothing recorded this quarter yet.': 'Chưa có hoạt động nào trong quý này.',
   'No backup yet': 'Chưa có bản sao lưu nào',

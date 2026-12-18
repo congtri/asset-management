@@ -16,7 +16,6 @@ import {
 import { db } from '../db/db'
 import { formatPercent } from '../domain/money'
 import {
-  ACTIVITY_META,
   balanceSheetOf,
   allocationOf,
   changeBetween,
@@ -35,7 +34,6 @@ import {
   snapshotLabel,
   todayIso,
 } from '../domain/periods'
-import { ASSET_GROUPS, GROUP_META } from '../domain/types'
 import { useI18n } from '../i18n'
 import { useApp } from '../store/app'
 
@@ -69,17 +67,12 @@ export function OverviewPage() {
   const quarterStart = periodStart(period)
   const quarterEnd = periodEnd(period)
   const flows = flowsBetween(activities, quarterStart, quarterEnd)
-  const savings = flows.income - flows.expenses - flows.interestPaid
+  const totalIncome = flows.income + flows.passiveIncome
+  const totalExpenses = flows.expenses + flows.interestPaid
+  const cashSurplus = totalIncome - totalExpenses
   const hasQuarterActivity = activities.some(
     (activity) => activity.date >= quarterStart && activity.date <= quarterEnd,
   )
-
-  const recent = [...activities]
-    .sort(
-      (a, b) =>
-        b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
-    )
-    .slice(0, 5)
 
   return (
     <>
@@ -205,7 +198,7 @@ export function OverviewPage() {
         </Card>
       ) : (
         <>
-          <div className="two-col">
+          <div className="two-col overview-top-grid">
             <Card
               title={t('Allocation')}
               subtitle={t('Share of total assets by group')}
@@ -222,102 +215,66 @@ export function OverviewPage() {
               />
             </Card>
 
-            <Card title={t('By group')} subtitle={t('Current values')}>
-              <div className="group-grid">
-                {ASSET_GROUPS.map((group) => {
-                  const value = totals.groups[group]
-                  const share = totals.total > 0 ? value / totals.total : 0
-                  return (
-                    <div className="group-tile" key={group}>
-                      <span
-                        className="legend-dot"
-                        style={{ background: GROUP_META[group].color }}
-                        aria-hidden="true"
-                      />
-                      <span className="group-label">{t(GROUP_META[group].label)}</span>
-                      <Money
-                        value={value}
-                        className="group-value"
-                        compact
-                        masked={hideValues}
-                      />
-                      <span className="group-share num">{formatPercent(share, locale)}</span>
-                    </div>
-                  )
-                })}
-              </div>
-            </Card>
-          </div>
-
-          <div className="two-col">
             <Card
-              title={t('Recent activity')}
-              actions={
-                <Link className="text-link" to="/activity">
-                  {t('View all')}
-                </Link>
-              }
+              className="overview-quarter-card"
+              title={t('Quarter activity')}
+              subtitle={periodLabel(period, locale)}
             >
-              {recent.length === 0 ? (
-                <p className="muted">{t('No activity recorded yet.')}</p>
-              ) : (
-                <ul className="mini-list">
-                  {recent.map((activity) => {
-                    const meta = ACTIVITY_META[activity.type]
-                    return (
-                      <li key={activity.id} className="mini-row">
-                        <span className={`activity-dot type-${activity.type}`} aria-hidden="true" />
-                        <div className="mini-main">
-                          <span>{t(meta.label)}</span>
-                          <small>
-                            {formatDate(activity.date, locale)}
-                            {activity.note ? ` · ${activity.note}` : ''}
-                          </small>
-                        </div>
-                        <Money
-                          className={meta.sign < 0 ? 'neg' : meta.sign > 0 ? 'pos' : ''}
-                          value={activity.amount * meta.sign}
-                          signed={meta.sign !== 0}
-                          masked={hideValues}
-                        />
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </Card>
-
-            <Card title={t('This quarter')} subtitle={periodLabel(period, locale)}>
               {hasQuarterActivity ? (
                 <dl className="flow-list">
                   <div>
                     <dt>{t('Income')}</dt>
                     <dd>
-                      <Money value={flows.income} signed masked={hideValues} />
+                      <Money
+                        value={flows.income}
+                        signed
+                        className="pos"
+                        masked={hideValues}
+                      />
                     </dd>
                   </div>
                   <div>
                     <dt>{t('Expenses')}</dt>
                     <dd>
-                      <Money value={-flows.expenses} masked={hideValues} />
+                      <Money
+                        value={-flows.expenses}
+                        className="neg"
+                        masked={hideValues}
+                      />
                     </dd>
                   </div>
                   <div>
                     <dt>{t('Interest paid')}</dt>
                     <dd>
-                      <Money value={-flows.interestPaid} masked={hideValues} />
-                    </dd>
-                  </div>
-                  <div className="flow-subtotal">
-                    <dt>{t('Savings')}</dt>
-                    <dd>
-                      <Money value={savings} signed masked={hideValues} />
+                      <Money
+                        value={-flows.interestPaid}
+                        className="neg"
+                        masked={hideValues}
+                      />
                     </dd>
                   </div>
                   <div>
                     <dt>{t('Dividends and interest')}</dt>
                     <dd>
-                      <Money value={flows.passiveIncome} signed masked={hideValues} />
+                      <Money
+                        value={flows.passiveIncome}
+                        signed
+                        className="pos"
+                        masked={hideValues}
+                      />
+                    </dd>
+                  </div>
+                  <div className="flow-surplus">
+                    <dt>{t('Income-expense surplus')}</dt>
+                    <dd>
+                      <Money
+                        value={cashSurplus}
+                        signed
+                        className={
+                          cashSurplus > 0 ? 'pos' : cashSurplus < 0 ? 'neg' : ''
+                        }
+                        masked={hideValues}
+                      />
                     </dd>
                   </div>
                 </dl>

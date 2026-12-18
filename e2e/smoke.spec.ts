@@ -427,7 +427,7 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
   await expect(page.locator('.balance-summary')).toContainText('***')
   await expect(page.locator('.balance-column-head').nth(1)).toContainText('***')
   await expect(page.locator('.alloc-chart')).toContainText('***')
-  await expect(page.locator('.group-grid')).toContainText('***')
+  await expect(page.getByRole('heading', { name: 'Theo nhóm' })).toHaveCount(0)
   await expect(
     page.locator('.balance-item', { hasText: 'Index fund' }).locator('small'),
   ).toHaveText('***')
@@ -1025,7 +1025,9 @@ test('does not clip Vietnamese navigation labels at 320px', async ({ page }) => 
   expect(clippedLabels).toEqual([])
 })
 
-test('shows two asset groups per row on the overview at every width', async ({ page }) => {
+test('replaces By group with This quarter and removes recent activity on the overview', async ({
+  page,
+}) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Thêm tài sản đầu tiên' }).click()
   await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
@@ -1033,14 +1035,14 @@ test('shows two asset groups per row on the overview at every width', async ({ p
   await page.getByLabel('Giá trị', { exact: true }).fill('25000000')
   await page.getByRole('button', { name: 'Lưu tài sản' }).click()
   await page.getByRole('link', { name: 'Tổng quan' }).click()
-  await page.locator('.group-grid').waitFor()
+  await expect(page.getByRole('heading', { name: 'Phân bổ' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hoạt động quý này' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Theo nhóm' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Hoạt động gần đây' })).toHaveCount(0)
+  await expect(page.locator('.group-grid')).toHaveCount(0)
 
   for (const width of [320, 390, 430, 700, 900, 1280]) {
     await page.setViewportSize({ width, height: 900 })
-    const columns = await page
-      .locator('.group-grid')
-      .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length)
-    expect(columns).toBe(2)
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     )
@@ -1421,4 +1423,53 @@ test('keeps the assets page aligned when switching between assets and liabilitie
   const assetsBounds = await pageBounds()
 
   expect(assetsBounds).toEqual(liabilitiesBounds)
+})
+
+test('shows colored quarter flows, cash surplus, and equal-height overview cards', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Thêm tài sản đầu tiên' }).click()
+  await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
+  await page.getByLabel('Tên', { exact: true }).fill('Wallet')
+  await page.getByLabel('Giá trị', { exact: true }).fill('100000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
+
+  await page.getByRole('link', { name: 'Hoạt động', exact: true }).click()
+  await page.getByRole('button', { name: 'Thêm hoạt động' }).first().click()
+  await page.getByLabel('Loại', { exact: true }).selectOption('income')
+  await page.getByLabel('Số tiền', { exact: true }).fill('10000000')
+  await page.getByRole('button', { name: 'Lưu hoạt động' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await page.getByRole('button', { name: 'Thêm hoạt động' }).first().click()
+  await page.getByLabel('Loại', { exact: true }).selectOption('expense')
+  await page.getByLabel('Số tiền', { exact: true }).fill('3000000')
+  await page.getByRole('button', { name: 'Lưu hoạt động' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await page.getByRole('link', { name: 'Tổng quan', exact: true }).click()
+  const quarterCard = page.locator('.overview-quarter-card')
+  const allocationCard = page.locator('.overview-top-grid > .card').first()
+  const row = (label: string) =>
+    quarterCard.locator('.flow-list > div').filter({ hasText: label })
+  await expect(row('Thu nhập').locator('.num')).toHaveClass(/pos/)
+  await expect(row('Chi tiêu').locator('.num')).toHaveClass(/neg/)
+  const surplusRow = row('Thặng dư thu/chi')
+  await expect(surplusRow).toBeVisible()
+  await expect(surplusRow.locator('.num')).toHaveClass(/pos/)
+  await expect(surplusRow).toContainText('7.000.000')
+
+  const [allocationBox, quarterBox, surplusBox] = await Promise.all([
+    allocationCard.boundingBox(),
+    quarterCard.boundingBox(),
+    surplusRow.boundingBox(),
+  ])
+  expect(allocationBox).not.toBeNull()
+  expect(quarterBox).not.toBeNull()
+  expect(surplusBox).not.toBeNull()
+  expect(Math.abs(allocationBox!.height - quarterBox!.height)).toBeLessThanOrEqual(1)
+  const bottomGap = quarterBox!.y + quarterBox!.height - (surplusBox!.y + surplusBox!.height)
+  expect(bottomGap).toBeGreaterThanOrEqual(10)
+  expect(bottomGap).toBeLessThanOrEqual(20)
 })
