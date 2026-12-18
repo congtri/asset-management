@@ -410,6 +410,13 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
   expect(deltaLabelBox).not.toBeNull()
   expect(deltaLabelBox!.y).toBeGreaterThan(deltaAmountBox!.y)
 
+  await expect(
+    page.locator('.balance-item', { hasText: 'Index fund' }).locator('small'),
+  ).toContainText('10')
+  await expect(
+    page.locator('.balance-item', { hasText: 'Gold reserve' }).locator('small'),
+  ).toContainText('5')
+
   await page.getByRole('button', { name: 'Ẩn số tiền' }).click()
   await expect(page.getByRole('button', { name: 'Hiện số tiền' })).toHaveAttribute(
     'aria-pressed',
@@ -421,6 +428,17 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
   await expect(page.locator('.balance-column-head').nth(1)).toContainText('***')
   await expect(page.locator('.alloc-chart')).toContainText('***')
   await expect(page.locator('.group-grid')).toContainText('***')
+  await expect(
+    page.locator('.balance-item', { hasText: 'Index fund' }).locator('small'),
+  ).toHaveText('***')
+  await expect(
+    page.locator('.balance-item', { hasText: 'Gold reserve' }).locator('small'),
+  ).toHaveText('***')
+  await expect(
+    page
+      .locator('.balance-item', { hasText: 'Index fund' })
+      .getByLabel('Số lượng đã được ẩn'),
+  ).toHaveCount(1)
 
   await page.getByRole('link', { name: 'Tài sản', exact: true }).click()
   await page.getByRole('link', { name: 'Tổng quan', exact: true }).click()
@@ -432,6 +450,9 @@ test('first run, add assets, and see the balance sheet hierarchy on overview', a
 
   await page.getByRole('button', { name: 'Hiện số tiền' }).click()
   await expect(page.locator('.hero-value')).not.toHaveText('***')
+  await expect(
+    page.locator('.balance-item', { hasText: 'Index fund' }).locator('small'),
+  ).toContainText('10')
 
   await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
   await page.getByRole('link', { name: /Phân tích tỷ trọng và kiểm tra sức chịu đựng danh mục/ }).click()

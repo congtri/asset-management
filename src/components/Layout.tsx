@@ -4,6 +4,8 @@ import { useI18n } from '../i18n'
 import { APP_VERSION } from '../appVersion'
 import { useApp } from '../store/app'
 import { Icon, type IconName } from './icons'
+import { PullToRefresh } from './PullToRefresh'
+import { usePriceRefresh } from './PriceRefresh'
 
 interface NavItem {
   to: string
@@ -23,6 +25,16 @@ const NAV: NavItem[] = [
 
 const MOBILE_NAV = NAV.filter((item) => item.to !== '/settings')
 
+/** Routes that display or calculate stock and gold valuations. */
+const PRICE_REFRESH_PATHS = new Set([
+  '/',
+  '/assets',
+  '/tools/trade-journal',
+  '/tools/portfolio-risk',
+  '/tools/portfolio-planner',
+  '/tools/gold-prices',
+])
+
 function Brand() {
   return (
     <div className="brand">
@@ -38,6 +50,7 @@ function Brand() {
 
 export function Layout({ children }: { children: ReactNode }) {
   const { t } = useI18n()
+  const { refreshing, refreshPrices } = usePriceRefresh()
   const mobileHeaderRef = useRef<HTMLElement>(null)
   const { settings } = useApp()
   const { pathname } = useLocation()
@@ -45,6 +58,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const activeTabIndex = MOBILE_NAV.findIndex((item) =>
     matchPath({ path: item.to, end: item.end ?? false }, pathname),
   )
+  const canPullRefresh = PRICE_REFRESH_PATHS.has(pathname)
 
   // The mobile header is fixed, so publish its measured height and let the main
   // area reserve exactly that much space instead of guessing a constant.
@@ -118,6 +132,14 @@ export function Layout({ children }: { children: ReactNode }) {
       <main className="main" id="main">
         <div className="page">{children}</div>
       </main>
+
+      <PullToRefresh
+        enabled={canPullRefresh}
+        refreshing={refreshing}
+        onRefresh={() =>
+          refreshPrices({ includeGoldQuotes: pathname === '/tools/gold-prices' })
+        }
+      />
 
       <nav className="tabbar" aria-label={t('Main navigation')}>
         <span

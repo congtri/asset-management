@@ -4,6 +4,7 @@ import {
   dummyQuote,
   goldUnitPrice,
   priceAsset,
+  priceableAssetsOf,
   quoteId,
   refreshAssetPrices,
 } from '../src/domain/prices'
@@ -144,5 +145,33 @@ describe('quote helpers', () => {
   it('returns zero for an asset without quantity', () => {
     const quote = dummyQuote('stock', 'FPT', at)
     expect(priceAsset({ priceKind: 'stock' }, quote, 'market')).toBe(0)
+  })
+
+  it('filters active assets that can be repriced from stock or gold quotes', () => {
+    const base: Asset = {
+      id: 'asset-1',
+      name: 'FPT',
+      group: 'stocks',
+      value: 100,
+      quantity: 10,
+      priceKind: 'stock',
+      symbol: 'FPT',
+      archived: false,
+      createdAt: '2026-11-27T10:00:00.000Z',
+      updatedAt: '2026-11-27T10:00:00.000Z',
+    }
+    const assets: Asset[] = [
+      base,
+      { ...base, id: 'gold', group: 'gold', priceKind: 'gold', symbol: 'SJC' },
+      { ...base, id: 'cash', group: 'cash', priceKind: undefined, symbol: undefined },
+      { ...base, id: 'archived', archived: true },
+      { ...base, id: 'empty', quantity: 0 },
+      { ...base, id: 'no-symbol', symbol: '   ' },
+    ]
+
+    expect(priceableAssetsOf(assets).map((asset) => asset.id)).toEqual([
+      'asset-1',
+      'gold',
+    ])
   })
 })

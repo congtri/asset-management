@@ -4,6 +4,7 @@ import { AssetForm } from '../components/AssetForm'
 import { LiabilityManager } from '../components/LiabilityManager'
 import { Icon } from '../components/icons'
 import { Money } from '../components/Money'
+import { usePriceRefresh } from '../components/PriceRefresh'
 import { useToast } from '../components/toast'
 import {
   Badge,
@@ -16,45 +17,22 @@ import {
   Segmented,
 } from '../components/ui'
 import { db } from '../db/db'
-import {
-  fetchGoldQuotes,
-  goldPricePerUnit,
-  goldProductLabel,
-} from '../domain/gold'
+import { goldProductLabel } from '../domain/gold'
 import { formatMoney, formatNumber, formatPercent, roundVnd } from '../domain/money'
 import { gainLossOf } from '../domain/performance'
-import {
-  assetUnitPrice,
-  priceAsset,
-  refreshAssetPrices,
-} from '../domain/prices'
-import { fetchStockQuote } from '../domain/stock'
-import { ASSET_GROUPS, GROUP_META, type Asset, type Quote } from '../domain/types'
+import { ASSET_GROUPS, GROUP_META, type Asset } from '../domain/types'
 import { useI18n } from '../i18n'
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-async function fetchStockQuoteWithRetry(symbol: string): Promise<Quote> {
-  try {
-    return await fetchStockQuote(symbol)
-  } catch {
-    await sleep(700)
-    return fetchStockQuote(symbol)
-  }
-}
 
 export function AssetsPage() {
   const { t, locale } = useI18n()
   const { showToast } = useToast()
+  const { refreshing, refreshPrices } = usePriceRefresh()
   const assets = useLiveQuery(() => db.assets.toArray(), [])
   const liabilities = useLiveQuery(() => db.liabilities.toArray(), [])
   const [activeTab, setActiveTab] = useState<'assets' | 'liabilities'>('assets')
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Asset | null>(null)
   const [showArchived, setShowArchived] = useState(false)
-  const [refreshing, setRefreshing] = useState(false)
   const [deleting, setDeleting] = useState<Asset | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [expandedPriceAssetId, setExpandedPriceAssetId] = useState<string | null>(null)
@@ -63,13 +41,6 @@ export function AssetsPage() {
   const active = assetList.filter((asset) => !asset.archived)
   const archived = assetList.filter((asset) => asset.archived)
   const visible = showArchived ? assetList : active
-  const priceable = active.filter(
-    (asset) =>
-      asset.priceKind !== undefined &&
-      asset.symbol !== undefined &&
-      asset.symbol.length > 0 &&
-      (asset.quantity ?? 0) > 0,
-  )
 
   const openAdd = () => {
     setEditing(null)
@@ -104,64 +75,6 @@ export function AssetsPage() {
       showToast(t('Could not delete asset. Try again.'), 'error')
     } finally {
       setDeleteBusy(false)
-    }
-  }
-
-  const refreshPrices = async () => {
-    if (priceable.length === 0) {
-      showToast(t('No priced assets to refresh. Add a symbol to a stock or gold asset.'), 'info')
-      return
-    }
-    setRefreshing(true)
-    try {
-      // Gold is always valued at the shop buy-in price: the amount received on sale.
-      const basis = 'buyBack' as const
-      const now = new Date()
-      const applyQuote = async (asset: Asset, quote: Quote) => {
-        await db.quotes.put(quote)
-        await db.assets.update(asset.id, {
-          unitPrice: assetUnitPrice(asset, quote, basis),
-          value: priceAsset(asset, quote, basis),
-          ...(asset.priceKind === 'gold'
-            ? {
-                shopBuyPrice: goldPricePerUnit(quote, 'buyBack', asset.unit),
-                shopSellPrice: goldPricePerUnit(quote, 'market', asset.unit),
-              }
-            : {}),
-          updatedAt: now.toISOString(),
-        })
-      }
-
-      let stockRequestIndex = 0
-      const { updated, failedSymbols } = await refreshAssetPrices({
-        assets: priceable,
-        fetchGoldQuotes,
-        fetchStockQuote: async (symbol) => {
-          if (stockRequestIndex > 0) await sleep(500)
-          stockRequestIndex += 1
-          return fetchStockQuoteWithRetry(symbol)
-        },
-        applyQuote,
-        goldLabel: (symbol) => goldProductLabel(symbol, locale),
-        onError: (kind, symbol, error) =>
-          console.warn(`Live ${kind} price unavailable for ${symbol}`, error),
-      })
-
-      showToast(
-        failedSymbols.length > 0
-          ? updated > 0
-            ? t(
-                'Updated {count} prices. Could not update prices for {symbols}. Current prices were kept.',
-                { count: updated, symbols: failedSymbols.join(', ') },
-              )
-            : t('Could not update prices for {symbols}. Current prices were kept.', {
-                symbols: failedSymbols.join(', '),
-              })
-          : t('Updated {count} prices', { count: updated }),
-        failedSymbols.length > 0 ? 'error' : 'success',
-      )
-    } finally {
-      setRefreshing(false)
     }
   }
 

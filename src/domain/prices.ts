@@ -80,6 +80,18 @@ export function dummyQuote(kind: PriceKind, rawSymbol: string, at: Date = new Da
   }
 }
 
+/** Active assets whose value can be refreshed from live stock or gold quotes. */
+export function priceableAssetsOf(assets: Asset[]): Asset[] {
+  return assets.filter(
+    (asset) =>
+      !asset.archived &&
+      asset.priceKind !== undefined &&
+      asset.symbol !== undefined &&
+      asset.symbol.trim().length > 0 &&
+      (asset.quantity ?? 0) > 0,
+  )
+}
+
 export interface RefreshAssetPricesOptions {
   assets: Asset[]
   fetchGoldQuotes: () => Promise<Map<string, Quote>>

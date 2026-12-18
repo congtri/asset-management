@@ -23,8 +23,11 @@ import {
 } from '../db/tradeJournal'
 import { formatMoney, formatPercent, parseMoneyInput, parseQuantityInput } from '../domain/money'
 import { formatShortDate, todayIso } from '../domain/periods'
+import { buildTradeJournalCsv } from '../domain/tradeJournalCsv'
+import { provisionalPnlOf, stockMarketPrices } from '../domain/tradeJournalValuation'
 import type { Asset, StockTradeFill, TradeSide } from '../domain/types'
 import { useI18n } from '../i18n'
+import { downloadBlob } from '../lib/download'
 
 const SALE_PROCEEDS_ASSET = 'Tiền bán cổ phiếu'
 
@@ -128,6 +131,15 @@ export function TradeJournalPage() {
       b.createdAt.localeCompare(a.createdAt) ||
       b.id.localeCompare(a.id),
   )
+  const marketPriceBySymbol = stockMarketPrices(assets)
+  const historyRows = sortedFills.map((fill) => {
+    const marketPrice = marketPriceBySymbol.get(fill.symbol.trim().toUpperCase())
+    return {
+      fill,
+      marketPrice,
+      provisionalPnl: provisionalPnlOf(fill, marketPrice),
+    }
+  })
   const latestFillIds = new Set<string>()
   const seenSymbols = new Set<string>()
   for (const fill of sortedFills) {
@@ -147,6 +159,31 @@ export function TradeJournalPage() {
             : total + Math.abs(fill.price - plannedPrice) / plannedPrice
         }, 0) / plannedFills.length
       : null
+
+  const exportCsv = () => {
+    if (historyRows.length === 0) return
+    const csv = buildTradeJournalCsv(historyRows, {
+      date: t('Date'),
+      symbol: t('Symbol'),
+      sector: t('Sector'),
+      side: t('Side'),
+      quantity: t('Quantity'),
+      executionPrice: t('Execution price'),
+      plannedPrice: t('Planned price'),
+      marketPriceToday: t('Market price today'),
+      fees: t('Fees'),
+      taxes: t('Taxes'),
+      realizedPnl: t('Realized P&L'),
+      provisionalPnl: t('Provisional P&L'),
+      note: t('Thesis / notes'),
+      buy: t('Buy'),
+      sell: t('Sell'),
+    })
+    downloadBlob(
+      `trade-journal-${todayIso()}.csv`,
+      new Blob([csv], { type: 'text/csv;charset=utf-8' }),
+    )
+  }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -445,11 +482,25 @@ export function TradeJournalPage() {
 
       <Card
         title={t('Trade history')}
-        subtitle={t('Realized P&L uses weighted-average cost and includes sell fees and taxes.')}
+        subtitle={t(
+          "Realized P&L uses weighted-average cost and includes sell fees and taxes. Provisional P&L values buy fills at today's market price and deducts buy fees and taxes.",
+        )}
+        actions={
+          <Button
+            variant="soft"
+            size="sm"
+            icon="download"
+            onClick={exportCsv}
+            disabled={historyRows.length === 0}
+            title={historyRows.length === 0 ? t('No stock trade fills recorded yet.') : undefined}
+          >
+            {t('Export CSV')}
+          </Button>
+        }
         className="trade-history-card"
         padded={false}
       >
-        {sortedFills.length === 0 ? (
+        {historyRows.length === 0 ? (
           <p className="muted empty-state">{t('No stock trade fills recorded yet.')}</p>
         ) : (
           <div className="table-wrap">
@@ -463,15 +514,17 @@ export function TradeJournalPage() {
                   <th className="right">{t('Quantity')}</th>
                   <th className="right">{t('Execution price')}</th>
                   <th className="right">{t('Planned price')}</th>
+                  <th className="right">{t('Market price today')}</th>
                   <th className="right">{t('Fees')}</th>
                   <th className="right">{t('Taxes')}</th>
                   <th className="right">{t('Realized P&L')}</th>
+                  <th className="right">{t('Provisional P&L')}</th>
                   <th>{t('Thesis / notes')}</th>
                   <th>{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
-                {sortedFills.map((fill) => (
+                {historyRows.map(({ fill, marketPrice, provisionalPnl }) => (
                   <tr key={fill.id}>
                     <td className="trade-date-cell">{formatShortDate(fill.date, locale)}</td>
                     <td><strong>{fill.symbol}</strong></td>
@@ -488,6 +541,9 @@ export function TradeJournalPage() {
                     <td className="right num">
                       {fill.plannedPrice === undefined ? '—' : formatMoney(fill.plannedPrice, locale)}
                     </td>
+                    <td className="right num">
+                      {marketPrice === undefined ? '—' : formatMoney(marketPrice, locale)}
+                    </td>
                     <td className="right num">{formatMoney(fill.fees, locale)}</td>
                     <td className="right num">{formatMoney(fill.taxes, locale)}</td>
                     <td
@@ -502,6 +558,19 @@ export function TradeJournalPage() {
                       {fill.realizedPnl === undefined
                         ? '—'
                         : formatMoney(fill.realizedPnl, locale, { signed: true })}
+                    </td>
+                    <td
+                      className={`right num ${
+                        provisionalPnl === null
+                          ? ''
+                          : provisionalPnl >= 0
+                            ? 'gain-up'
+                            : 'gain-down'
+                      }`}
+                    >
+                      {provisionalPnl === null
+                        ? '—'
+                        : formatMoney(provisionalPnl, locale, { signed: true })}
                     </td>
                     <td className="note-cell" title={fill.note}>
                       {fill.note || '—'}

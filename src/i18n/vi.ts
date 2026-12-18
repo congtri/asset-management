@@ -44,6 +44,9 @@ export const vi: Record<string, string> = {
   'Show amounts': 'Hiện số tiền',
   'Amount hidden': 'Số tiền đã được ẩn',
   'Count hidden': 'Số lượng đã được ẩn',
+  'Pull down to refresh prices': 'Kéo xuống để cập nhật giá',
+  'Release to refresh prices': 'Thả để cập nhật giá',
+  'Refreshing prices…': 'Đang cập nhật giá…',
   Liabilities: 'Nợ',
   'Total liabilities': 'Tổng nợ',
   'Balance sheet': 'Bảng cân đối kế toán',
@@ -235,6 +238,7 @@ export const vi: Record<string, string> = {
   'Fetch live gold price': 'Lấy giá vàng trực tuyến',
   'Could not fetch gold prices. Try again.':
     'Không lấy được giá vàng. Vui lòng thử lại.',
+  'Could not update prices. Try again.': 'Không cập nhật được giá. Vui lòng thử lại.',
   'Gain/loss uses the shop buy-in price.': 'Lãi/lỗ được tính theo giá cửa hàng mua vào.',
   Gain: 'Lãi',
   Loss: 'Lỗ',
@@ -682,8 +686,11 @@ export const vi: Record<string, string> = {
   'Realized P&L': 'Lãi/lỗ đã thực hiện',
   'Average absolute variance vs plan': 'Chênh lệch tuyệt đối TB so với kế hoạch',
   'Trade history': 'Lịch sử giao dịch',
-  'Realized P&L uses weighted-average cost and includes sell fees and taxes.':
-    'Lãi/lỗ đã thực hiện dùng giá vốn bình quân gia quyền và đã trừ phí, thuế bán.',
+  'Export CSV': 'Xuất CSV',
+  'Market price today': 'Giá thị trường hôm nay',
+  'Provisional P&L': 'Lãi/lỗ tạm tính',
+  "Realized P&L uses weighted-average cost and includes sell fees and taxes. Provisional P&L values buy fills at today's market price and deducts buy fees and taxes.":
+    'Lãi/lỗ đã thực hiện dùng giá vốn bình quân gia quyền và đã trừ phí, thuế bán. Lãi/lỗ tạm tính định giá từng lệnh mua theo giá thị trường hôm nay và đã trừ phí, thuế mua.',
   'No stock trade fills recorded yet.': 'Chưa có khớp lệnh nào được ghi lại.',
   Side: 'Giao dịch',
   'Enter a valid stock symbol.': 'Nhập mã cổ phiếu hợp lệ.',

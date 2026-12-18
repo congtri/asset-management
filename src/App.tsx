@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { PwaUpdateProvider } from './components/PwaUpdatePrompt'
+import { PriceRefreshProvider } from './components/PriceRefresh'
 import { ToastProvider } from './components/toast'
 import { useI18n } from './i18n'
 import { ActivityPage } from './pages/Activity'
@@ -89,7 +90,9 @@ export default function App() {
     <PwaUpdateProvider>
       <AppProvider>
         <ToastProvider>
-          <AppGate />
+          <PriceRefreshProvider>
+            <AppGate />
+          </PriceRefreshProvider>
         </ToastProvider>
       </AppProvider>
     </PwaUpdateProvider>

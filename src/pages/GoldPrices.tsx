@@ -33,10 +33,20 @@ export function GoldPricesPage() {
   const refreshInFlight = useRef(false)
 
   const quotesByCode = useMemo(() => {
-    const quotes = new Map((cachedQuotes ?? []).map((quote) => [quote.symbol, quote]))
-    for (const quote of liveQuotes) quotes.set(quote.symbol, quote)
+    const quotes = new Map<string, Quote>()
+    for (const quote of cachedQuotes ?? []) quotes.set(quote.symbol, quote)
+    for (const quote of liveQuotes) {
+      const existing = quotes.get(quote.symbol)
+      if (!existing || quote.fetchedAt >= existing.fetchedAt) {
+        quotes.set(quote.symbol, quote)
+      }
+    }
     return quotes
   }, [cachedQuotes, liveQuotes])
+
+  useEffect(() => {
+    if ((cachedQuotes ?? []).length > 0) setLoadError(null)
+  }, [cachedQuotes])
 
   const latestQuote = useMemo(
     () => [...quotesByCode.values()].sort((a, b) => b.fetchedAt.localeCompare(a.fetchedAt))[0],

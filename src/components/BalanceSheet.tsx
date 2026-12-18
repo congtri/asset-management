@@ -7,6 +7,7 @@ import {
 } from '../domain/performance'
 import type { Asset, AssetGroup, Liability, LiabilityTerm } from '../domain/types'
 import { GROUP_META } from '../domain/types'
+import type { ReactNode } from 'react'
 import { useI18n } from '../i18n'
 import { Badge, Card } from './ui'
 import { Icon } from './icons'
@@ -83,19 +84,35 @@ export function BalanceSheet({
   const assetGain = totalGainLoss(assets)
   const renderAsset = (asset: Asset, showGroup: boolean) => {
     const gain = gainOf(asset)
-    const detail = [
-      showGroup ? t(GROUP_META[asset.group].label) : null,
-      asset.quantity !== undefined
-        ? `${formatNumber(asset.quantity, locale, 4)}${asset.unit ? ` ${asset.unit}` : ''}`
-        : null,
-      asset.note,
-    ].filter(Boolean).join(' · ')
+    const detailParts: ReactNode[] = []
+    if (showGroup) detailParts.push(t(GROUP_META[asset.group].label))
+    if (asset.quantity !== undefined) {
+      detailParts.push(
+        hideValues ? (
+          <span key="quantity" aria-label={t('Count hidden')}>
+            ***
+          </span>
+        ) : (
+          `${formatNumber(asset.quantity, locale, 4)}${asset.unit ? ` ${asset.unit}` : ''}`
+        ),
+      )
+    }
+    if (asset.note) detailParts.push(asset.note)
 
     return (
       <li className="balance-item" key={asset.id}>
         <div className="balance-item-main">
           <strong>{asset.name}</strong>
-          {detail && <small>{detail}</small>}
+          {detailParts.length > 0 && (
+            <small>
+              {detailParts.map((part, index) => (
+                <span key={index}>
+                  {index > 0 ? ' · ' : null}
+                  {part}
+                </span>
+              ))}
+            </small>
+          )}
         </div>
         <div className="balance-item-value">
           <Money value={asset.value} masked={hideValues} />
