@@ -66,5 +66,5 @@ export function buildTradeJournalCsv(
       fill.note,
     ]),
   ]
-  return '\ufeff' + table.map((row) => row.map(csvCell).join(',')).join('\r\n')
+  return '\ufeff' + table.map((row) => row.map(csvCell).join(';')).join('\r\n')
 }

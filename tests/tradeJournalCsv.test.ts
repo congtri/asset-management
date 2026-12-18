@@ -49,8 +49,8 @@ describe('buildTradeJournalCsv', () => {
 
     expect(csv.charCodeAt(0)).toBe(0xfeff)
     expect(lines).toEqual([
-      '"Ngày","Mã","Ngành","Giao dịch","Số lượng","Giá khớp","Giá dự kiến","Giá thị trường hôm nay","Phí","Thuế","Lãi/lỗ đã thực hiện","Lãi/lỗ tạm tính","Luận điểm / ghi chú"',
-      '"2026-01-02","FPT",,"Mua",10,100000,,110000,1500,0,,98500,',
+      '"Ngày";"Mã";"Ngành";"Giao dịch";"Số lượng";"Giá khớp";"Giá dự kiến";"Giá thị trường hôm nay";"Phí";"Thuế";"Lãi/lỗ đã thực hiện";"Lãi/lỗ tạm tính";"Luận điểm / ghi chú"',
+      '"2026-01-02";"FPT";;"Mua";10;100000;;110000;1500;0;;98500;',
     ])
   })
 
@@ -79,7 +79,7 @@ describe('buildTradeJournalCsv', () => {
 
     const lines = csv.slice(1).split('\r\n')
     expect(lines[1]).toBe(
-      '"2026-01-05","FPT","Ngân hàng, tài chính","Bán",5,150000,,150000,10,5,-1250,,"Giữ ""dài hạn""\nkiểm tra lại"',
+      '"2026-01-05";"FPT";"Ngân hàng, tài chính";"Bán";5;150000;;150000;10;5;-1250;;"Giữ ""dài hạn""\nkiểm tra lại"',
     )
   })
 

@@ -600,7 +600,7 @@ export function PreEarningsExtras({
     ]
     downloadBlob(
       'pre-earnings-journal.csv',
-      new Blob(['\ufeff', rows.map((row) => row.map(csvCell).join(',')).join('\r\n')], {
+      new Blob(['\ufeff', rows.map((row) => row.map(csvCell).join(';')).join('\r\n')], {
         type: 'text/csv;charset=utf-8',
       }),
     )

@@ -72,8 +72,8 @@ test('exports trade journal fills to CSV from above the history table', async ({
   const content = readFileSync(path!, 'utf8')
   expect(content.charCodeAt(0)).toBe(0xfeff)
   expect(content.slice(1).split('\r\n')).toEqual([
-    '"Ngày","Mã","Ngành","Giao dịch","Số lượng","Giá khớp","Giá dự kiến","Giá thị trường hôm nay","Phí","Thuế","Lãi/lỗ đã thực hiện","Lãi/lỗ tạm tính","Luận điểm / ghi chú"',
-    '"2026-01-02","FPT",,"Mua",10,100000,,100000,1500,0,,-1500,"Giữ dài hạn, ""kiểm tra"""',
+    '"Ngày";"Mã";"Ngành";"Giao dịch";"Số lượng";"Giá khớp";"Giá dự kiến";"Giá thị trường hôm nay";"Phí";"Thuế";"Lãi/lỗ đã thực hiện";"Lãi/lỗ tạm tính";"Luận điểm / ghi chú"',
+    '"2026-01-02";"FPT";;"Mua";10;100000;;100000;1500;0;;-1500;"Giữ dài hạn, ""kiểm tra"""',
   ])
 
   for (const width of [320, 390, 430, 768, 900]) {

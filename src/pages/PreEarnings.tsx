@@ -643,7 +643,7 @@ export function PreEarningsPage() {
     scenarioSet.rows.forEach((row, index) => {
       add(row.move * 100, row.probability, row.price, outcomes[index].dHold, outcomes[index].dNo, outcomes[index].dCov)
     })
-    const csv = '\ufeff' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
+    const csv = '\ufeff' + rows.map((row) => row.map(csvCell).join(';')).join('\r\n')
     const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
     downloadBlob(
       `pre-earnings-${stamp}.csv`,
