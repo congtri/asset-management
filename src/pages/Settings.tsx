@@ -23,7 +23,12 @@ import {
 import { formatDateTime } from '../domain/periods'
 import type { ThemeMode } from '../domain/types'
 import { useI18n } from '../i18n'
-import { createBackup, inspectBackup, restoreBackup } from '../lib/backupService'
+import {
+  createBackup,
+  inspectBackup,
+  restoreBackup,
+  type BackupInspection,
+} from '../lib/backupService'
 import { backupErrorMessage } from '../lib/errors'
 import {
   deleteUnencryptedBackups,
@@ -35,12 +40,11 @@ import {
   supportsFolderBackup,
 } from '../lib/folder'
 import { useApp } from '../store/app'
-import {
-  GoogleDriveBackupCard,
-  type DriveRestoreCandidate,
-} from '../components/GoogleDriveBackupCard'
 
-type RestoreCandidate = DriveRestoreCandidate
+type RestoreCandidate = BackupInspection & {
+  name: string
+  text: string
+}
 
 export function SettingsPage() {
   const { t, locale } = useI18n()
@@ -246,13 +250,6 @@ export function SettingsPage() {
     } catch (error) {
       reportError(error)
     }
-  }
-
-  const startDriveRestore = (candidate: DriveRestoreCandidate) => {
-    setRestoreCandidate(candidate)
-    setRestorePassword('')
-    setRestoreError(null)
-    setRestoreOpen(true)
   }
 
   const runRestore = async () => {
@@ -509,12 +506,6 @@ export function SettingsPage() {
             onChange={(event) => void onFileChosen(event)}
           />
         </Card>
-
-        <GoogleDriveBackupCard
-          encryptionKey={key}
-          encryption={settings?.encryption ?? null}
-          onRestore={startDriveRestore}
-        />
 
         <Card
           title={t('Encryption')}

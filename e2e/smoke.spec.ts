@@ -1054,6 +1054,8 @@ test('shows two data counts per row on mobile settings', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible()
   await page.getByRole('link', { name: 'Cài đặt', exact: true }).first().click()
   await page.locator('.count-grid').waitFor()
+  await expect(page.getByRole('heading', { name: 'Sao lưu đám mây' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Kết nối Google Drive' })).toHaveCount(0)
 
   for (const width of [320, 390, 430, 768, 900]) {
     await page.setViewportSize({ width, height: 900 })
