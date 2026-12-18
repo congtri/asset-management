@@ -28,6 +28,11 @@ import { provisionalPnlOf, stockMarketPrices } from '../domain/tradeJournalValua
 import type { Asset, StockTradeFill, TradeSide } from '../domain/types'
 import { useI18n } from '../i18n'
 import { downloadBlob } from '../lib/download'
+import {
+  loadTradeJournalPreferences,
+  saveTradeJournalFeePercent,
+  saveTradeJournalTaxPercent,
+} from '../lib/tradeJournalPreferences'
 
 const SALE_PROCEEDS_ASSET = 'Tiền bán cổ phiếu'
 
@@ -62,13 +67,14 @@ export function TradeJournalPage() {
   const { showToast } = useToast()
   const fills = useLiveQuery(() => db.tradeFills.toArray(), [], [])
   const assets = useLiveQuery(() => db.assets.toArray(), [], [])
+  const [initialPreferences] = useState(loadTradeJournalPreferences)
   const [symbol, setSymbol] = useState('')
   const [date, setDate] = useState(todayIso())
   const [side, setSide] = useState<TradeSide>('buy')
   const [quantity, setQuantity] = useState('')
   const [price, setPrice] = useState('')
-  const [fees, setFees] = useState('0.15')
-  const [taxes, setTaxes] = useState('0.1')
+  const [fees, setFees] = useState(initialPreferences.feePercent)
+  const [taxes, setTaxes] = useState(initialPreferences.taxPercent)
   const [plannedPrice, setPlannedPrice] = useState('')
   const [sector, setSector] = useState('')
   const [note, setNote] = useState('')
@@ -266,8 +272,6 @@ export function TradeJournalPage() {
       await recordStockTradeFill(pendingFill, db, cashMovement)
       setQuantity('')
       setPrice('')
-      setFees('0.15')
-      setTaxes('0.1')
       setPlannedPrice('')
       setNote('')
       setPendingFill(null)
@@ -410,7 +414,10 @@ export function TradeJournalPage() {
                 className="input num"
                 inputMode="decimal"
                 value={fees}
-                onChange={(event) => setFees(event.target.value)}
+                onChange={(event) => {
+                  setFees(event.target.value)
+                  saveTradeJournalFeePercent(event.target.value)
+                }}
               />
             </Field>
             <Field label={t('Sell tax (%)')} htmlFor="trade-taxes">
@@ -419,7 +426,10 @@ export function TradeJournalPage() {
                 className="input num"
                 inputMode="decimal"
                 value={taxes}
-                onChange={(event) => setTaxes(event.target.value)}
+                onChange={(event) => {
+                  setTaxes(event.target.value)
+                  saveTradeJournalTaxPercent(event.target.value)
+                }}
                 disabled={side === 'buy'}
               />
             </Field>

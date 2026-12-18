@@ -112,3 +112,26 @@ test('exports trade journal fills to CSV from above the history table', async ({
   await expect(updatedRow.locator('td').nth(11)).toContainText('198.500')
   await expect(updatedRow.locator('td').nth(11)).toHaveClass(/gain-up/)
 })
+
+test('remembers trade fee and tax percentages between visits', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Công cụ', exact: true }).click()
+  await page.getByRole('link', { name: 'Nhật ký giao dịch cổ phiếu' }).click()
+
+  const fee = page.locator('#trade-fees')
+  const tax = page.locator('#trade-taxes')
+  await expect(fee).toHaveValue('0.15')
+  await expect(tax).toHaveValue('0.1')
+
+  await fee.fill('0.03')
+  await page.getByRole('button', { name: 'Bán', exact: true }).click()
+  await tax.fill('0.05')
+
+  await page.reload()
+  await expect(
+    page.getByRole('heading', { name: 'Nhật ký giao dịch cổ phiếu' }),
+  ).toBeVisible()
+  await expect(fee).toHaveValue('0.03')
+  await expect(tax).toHaveValue('0.05')
+})
