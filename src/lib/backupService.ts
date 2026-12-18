@@ -151,6 +151,8 @@ export async function restoreBackup(options: RestoreOptions): Promise<RestoreRes
     onboardingComplete: true,
     goldBasis: data.preferences.goldBasis,
     themeMode: data.preferences.themeMode,
+    showSurplusInNetWorthChange:
+      data.preferences.showSurplusInNetWorthChange !== false,
     lastRestoreAt: (options.now ?? new Date()).toISOString(),
     ...(adoptedEncryption ? { encryption: adoptedEncryption } : {}),
   })

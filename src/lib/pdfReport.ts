@@ -2,7 +2,12 @@ import fontkit from '@pdf-lib/fontkit'
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib'
 import { formatMoney, formatNumber, formatPercent } from '../domain/money'
 import { formatDateTime, periodLabel, snapshotLabel } from '../domain/periods'
-import type { AllocationSlice, Bridge, Flows } from '../domain/netWorth'
+import type {
+  AllocationSlice,
+  Flows,
+  IncomeExpenseSummary,
+  NetWorthChanges,
+} from '../domain/netWorth'
 import type { HistoryLine, HoldingLine, ReportModel } from '../domain/reportPdf'
 import { GROUP_META, type Locale } from '../domain/types'
 import type { Translate } from '../i18n'
@@ -272,8 +277,14 @@ export async function renderReportPdf(
   )
   y = Math.min(chartCenter.y - 90, legendY - 14)
 
-  if (model.scope === 'quarter' && model.bridge) {
-    renderBridge(model.bridge)
+  if (model.scope === 'quarter') {
+    renderIncomeExpense(model.incomeExpense)
+    if (model.netWorthChanges) {
+      renderNetWorthChanges(
+        model.netWorthChanges,
+        model.showSurplusInNetWorthChange,
+      )
+    }
   } else {
     renderFlows(model.flows)
   }
@@ -294,33 +305,79 @@ export async function renderReportPdf(
 
   return doc.save()
 
-  function renderBridge(bridge: Bridge) {
-    section(t('Net-worth bridge'))
-    const rows: Array<[string, number | null, boolean]> = [
-      [t('Change in net worth'), bridge.change, true],
-      [t('Savings'), bridge.savings, false],
-      [t('Dividends and interest'), bridge.passiveIncome, false],
-      [t('Valuation and other'), bridge.valuationAndOther, false],
+  function renderIncomeExpense(summary: IncomeExpenseSummary) {
+    section(t('Income & expense report'))
+    const rows: Array<[string, number, boolean]> = [
+      [t('Total income'), summary.totalIncome, false],
+      [t('Total expenses'), summary.totalExpenses, false],
+      [t('Net cash flow'), summary.netCashFlow, true],
     ]
-    for (const [label, value, strong] of rows) {
+    for (const [label, value, signed] of rows) {
       ensure(18)
-      drawText(page, face(strong ? 'bold' : 'regular'), label, { x: MARGIN, y, size: 10 })
+      drawText(page, face(signed ? 'bold' : 'regular'), label, {
+        x: MARGIN,
+        y,
+        size: 10,
+      })
       drawText(
         page,
-        face(strong ? 'bold' : 'regular'),
-        value === null ? dash : signedMoney(value),
-        { x: CONTENT_RIGHT, y, size: 10, align: 'right', color: value !== null && value < 0 ? DANGER : INK },
+        face(signed ? 'bold' : 'regular'),
+        signed ? signedMoney(value) : money(value),
+        {
+          x: CONTENT_RIGHT,
+          y,
+          size: 10,
+          align: 'right',
+          color: signed && value < 0 ? DANGER : INK,
+        },
       )
       y -= 18
     }
-    drawText(
-      page,
-      face('regular'),
-      t('Savings = income − expenses − interest paid. Principal repaid is a memo and does not change net worth.'),
-      { x: MARGIN, y, size: 8, color: MUTED },
-    )
-    y -= 16
-    renderFlows(bridge)
+  }
+
+  function renderNetWorthChanges(
+    changes: NetWorthChanges,
+    includeSurplus: boolean,
+  ) {
+    section(t('Net worth changes'))
+    const rows: Array<[string, number | null, boolean, boolean]> = [
+      [t('Beginning net worth'), changes.beginningNetWorth, false, false],
+      ...(includeSurplus
+        ? ([
+            [
+              t('Income-expense surplus (deficit)'),
+              changes.incomeExpenseSurplus,
+              true,
+              false,
+            ],
+          ] as Array<[string, number | null, boolean, boolean]>)
+        : []),
+      [t('Investment value change'), changes.investmentValueChange, true, false],
+      [t('Other asset changes'), changes.otherAssetChanges, true, false],
+      [t('Total net worth change'), changes.totalChange, true, true],
+      [t('Ending net worth'), changes.endingNetWorth, false, true],
+    ]
+    for (const [label, value, signed, strong] of rows) {
+      ensure(18)
+      drawText(page, face(strong ? 'bold' : 'regular'), label, {
+        x: MARGIN,
+        y,
+        size: 10,
+      })
+      drawText(
+        page,
+        face(strong ? 'bold' : 'regular'),
+        value === null ? dash : signed ? signedMoney(value) : money(value),
+        {
+          x: CONTENT_RIGHT,
+          y,
+          size: 10,
+          align: 'right',
+          color: value !== null && value < 0 ? DANGER : INK,
+        },
+      )
+      y -= 18
+    }
   }
 
   function renderFlows(flows: Flows) {

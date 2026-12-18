@@ -5,11 +5,13 @@ import { periodLabel, currentPeriod } from '../domain/periods'
 import { useI18n } from '../i18n'
 import { downloadBlob } from '../lib/download'
 import { loadReportFonts } from '../lib/reportFonts'
+import { useApp } from '../store/app'
 import { useToast } from './toast'
 import { Button, Modal } from './ui'
 
 export function ExportPdfDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t, locale } = useI18n()
+  const { settings } = useApp()
   const { showToast } = useToast()
   const [scope, setScope] = useState<ReportScope>('quarter')
   const [busy, setBusy] = useState(false)
@@ -25,7 +27,15 @@ export function ExportPdfDialog({ open, onClose }: { open: boolean; onClose: () 
         loadReportFonts(),
         import('../lib/pdfReport'),
       ])
-      const model = buildReportModel({ scope, assets, liabilities, activities, snapshots })
+      const model = buildReportModel({
+        scope,
+        assets,
+        liabilities,
+        activities,
+        snapshots,
+        showSurplusInNetWorthChange:
+          settings?.showSurplusInNetWorthChange !== false,
+      })
       const bytes = await renderReportPdf(model, { fonts, t, locale })
       downloadBlob(
         reportFileName(model),

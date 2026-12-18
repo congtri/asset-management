@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   type ButtonHTMLAttributes,
   type ReactNode,
 } from 'react'
@@ -167,6 +168,38 @@ export function Segmented<T extends string>({
   )
 }
 
+export function ToggleSwitch({
+  checked,
+  onChange,
+  label,
+  className = '',
+  disabled = false,
+}: {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  label: ReactNode
+  className?: string
+  disabled?: boolean
+}) {
+  const id = useId()
+  return (
+    <label htmlFor={id} className={`toggle-switch ${className}`.trim()}>
+      <input
+        id={id}
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span className="toggle-switch-track" aria-hidden="true">
+        <span className="toggle-switch-thumb" />
+      </span>
+      <span className="toggle-switch-label">{label}</span>
+    </label>
+  )
+}
+
 export function Modal({
   open,
   title,
@@ -321,13 +354,15 @@ export function ConfirmDialog({
 
 export function InlineNotice({
   tone = 'info',
+  className = '',
   children,
 }: {
   tone?: 'info' | 'warning' | 'danger' | 'success'
+  className?: string
   children: ReactNode
 }) {
   return (
-    <div className={`notice notice-${tone}`}>
+    <div className={`notice notice-${tone} ${className}`.trim()}>
       <Icon name={tone === 'info' ? 'info' : tone === 'success' ? 'check' : 'alert'} size={18} />
       <div>{children}</div>
     </div>

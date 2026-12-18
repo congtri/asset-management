@@ -1,11 +1,18 @@
 import { formatMoney, formatNumber, formatPercent } from '../domain/money'
+import type { GroupComparison } from '../domain/netWorth'
 import {
   gainLossOf,
   realisableValue,
   totalGainLoss,
   type GainLoss,
 } from '../domain/performance'
-import type { Asset, AssetGroup, Liability, LiabilityTerm } from '../domain/types'
+import type {
+  Asset,
+  AssetGroup,
+  Liability,
+  LiabilityTerm,
+  Locale,
+} from '../domain/types'
 import { GROUP_META } from '../domain/types'
 import type { ReactNode } from 'react'
 import { useI18n } from '../i18n'
@@ -30,6 +37,37 @@ const LIABILITY_TERMS: Array<{ term: LiabilityTerm; label: string }> = [
 
 function trendOf(delta: number): 'is-up' | 'is-down' | 'is-flat' {
   return delta > 0 ? 'is-up' : delta < 0 ? 'is-down' : 'is-flat'
+}
+
+function changeTone(value: number | null): 'pos' | 'neg' | '' {
+  if (value === null || value === 0) return ''
+  return value > 0 ? 'pos' : 'neg'
+}
+
+function changeText(value: number | null, locale: Locale): string {
+  if (value === null || !Number.isFinite(value)) return '—'
+  if (value === 0) return formatPercent(0, locale)
+  return `${value > 0 ? '+' : '−'}${formatPercent(Math.abs(value), locale)}`
+}
+
+function GroupComparisonLine({ comparison }: { comparison: GroupComparison }) {
+  const { t, locale } = useI18n()
+  return (
+    <div className="balance-comparison">
+      <span className="balance-comparison-item">
+        <span className="balance-comparison-label">{t('QoQ')}</span>
+        <span className={`num balance-comparison-value ${changeTone(comparison.qoq)}`.trim()}>
+          {changeText(comparison.qoq, locale)}
+        </span>
+      </span>
+      <span className="balance-comparison-item">
+        <span className="balance-comparison-label">{t('YoY')}</span>
+        <span className={`num balance-comparison-value ${changeTone(comparison.yoy)}`.trim()}>
+          {changeText(comparison.yoy, locale)}
+        </span>
+      </span>
+    </div>
+  )
 }
 
 /** A compact, colour-coded gain/loss badge with an arrow and percentage. */
@@ -69,14 +107,20 @@ export function BalanceSheet({
   totalAssets,
   totalLiabilities,
   netWorth,
+  subtitle,
   hideValues = false,
+  comparisons,
+  variant = 'holdings',
 }: {
   assets: Asset[]
   liabilities: Liability[]
   totalAssets: number
   totalLiabilities: number
   netWorth: number
+  subtitle?: string
   hideValues?: boolean
+  comparisons?: Partial<Record<AssetGroup, GroupComparison>>
+  variant?: 'holdings' | 'categories'
 }) {
   const { t, locale } = useI18n()
 
@@ -122,10 +166,39 @@ export function BalanceSheet({
     )
   }
 
+  const renderCategory = (asset: Asset, showDot: boolean) => {
+    const comparison = comparisons?.[asset.group]
+    const label = t(GROUP_META[asset.group].label)
+    return (
+      <li
+        className={`balance-item balance-category-item${comparison ? ' has-comparison' : ''}`.trim()}
+        key={asset.id}
+      >
+        <div className="balance-item-main">
+          <strong>
+            {showDot && (
+              <span
+                className="legend-dot"
+                style={{ background: GROUP_META[asset.group].color }}
+                aria-hidden="true"
+              />
+            )}
+            {label}
+          </strong>
+        </div>
+        <div className="balance-item-value">
+          <Money value={asset.value} masked={hideValues} />
+        </div>
+        {comparison && <GroupComparisonLine comparison={comparison} />}
+      </li>
+    )
+  }
+
   return (
     <Card
       className="balance-sheet"
       title={t('Balance sheet')}
+      subtitle={subtitle}
       padded={false}
     >
         <div className="balance-columns">
@@ -156,7 +229,13 @@ export function BalanceSheet({
                       {sectionGain && !hideValues && <GainPill gain={sectionGain} summary />}
                     </span>
                   </header>
-                  {section.splitByGroup ? (
+                  {variant === 'categories' ? (
+                    <ul className="balance-items">
+                      {sectionAssets.map((asset) =>
+                        renderCategory(asset, section.splitByGroup === true),
+                      )}
+                    </ul>
+                  ) : section.splitByGroup ? (
                     <div className="balance-subgroups">
                       {section.groups.map((group) => {
                         const groupAssets = sectionAssets.filter((asset) => asset.group === group)
@@ -254,7 +333,15 @@ export function BalanceSheet({
           </div>
           <div className="balance-net-worth">
             <span>{t('Net worth')}</span>
-            <strong><Money value={netWorth} masked={hideValues} /></strong>
+            <strong>
+              <Money
+                value={netWorth}
+                masked={hideValues}
+                className={
+                  variant === 'categories' ? changeTone(netWorth) : ''
+                }
+              />
+            </strong>
           </div>
         </footer>
     </Card>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { AllocationChart, TrendChart } from '../components/charts'
+import { BalanceSheet } from '../components/BalanceSheet'
 import { CaptureSnapshotDialog } from '../components/CaptureSnapshotDialog'
 import { Icon } from '../components/icons'
 import { Money } from '../components/Money'
@@ -24,8 +25,10 @@ import {
   buildBridge,
   buildSnapshot,
   flowsBetween,
+  incomeExpenseSummaryOf,
   previousSnapshot,
   snapshotAssetsTotal,
+  snapshotComparisons,
   snapshotFlowRange,
   snapshotTotal,
   sortSnapshots,
@@ -37,32 +40,38 @@ import {
   periodLabel,
   snapshotLabel,
 } from '../domain/periods'
-import type { Locale, Snapshot } from '../domain/types'
+import {
+  ASSET_GROUPS,
+  GROUP_META,
+  type Asset,
+  type Liability,
+  type Locale,
+  type Snapshot,
+} from '../domain/types'
 import { useI18n } from '../i18n'
 
 function BridgeRow({
   label,
   value,
   locale,
-  tone,
   strong = false,
   memo = false,
 }: {
   label: string
   value: number | null
   locale: Locale
-  tone?: 'pos' | 'neg'
   strong?: boolean
   memo?: boolean
 }) {
   const { t } = useI18n()
+  const tone = value === null || value === 0 ? '' : value > 0 ? 'pos' : 'neg'
   return (
     <div className={`bridge-row ${strong ? 'is-strong' : ''}`.trim()}>
       <span className="bridge-label">
         {label}
         {memo && <Badge tone="info">{t('Memo')}</Badge>}
       </span>
-      <span className={`num ${tone ?? ''}`.trim()}>
+      <span className={`num ${tone}`.trim()}>
         {value === null ? '—' : formatMoney(value, locale, { signed: true })}
       </span>
     </div>
@@ -104,6 +113,35 @@ export function ReportsPage() {
     selected && flows
       ? buildBridge(previous ? snapshotTotal(previous) : null, snapshotTotal(selected), flows)
       : null
+  const surplus = flows ? incomeExpenseSummaryOf(flows).netCashFlow : 0
+  const valuationAndOther =
+    bridge?.change == null ? null : bridge.change - surplus
+  const reportAssets: Asset[] = selected
+    ? ASSET_GROUPS.filter((group) => (selected.groups[group] ?? 0) !== 0).map(
+        (group) => ({
+          id: `report-asset-${selected.id}-${group}`,
+          name: t(GROUP_META[group].label),
+          group,
+          value: selected.groups[group] ?? 0,
+          archived: false,
+          createdAt: selected.createdAt,
+          updatedAt: selected.createdAt,
+        }),
+      )
+    : []
+  const reportLiabilities: Liability[] =
+    selected && (selected.liabilities ?? 0) > 0
+      ? [
+          {
+            id: `report-liability-${selected.id}`,
+            name: t('Liabilities'),
+            term: 'shortTerm',
+            amount: selected.liabilities ?? 0,
+            createdAt: selected.createdAt,
+            updatedAt: selected.createdAt,
+          },
+        ]
+      : []
   const allocation = selected
     ? allocationOf({ total: snapshotAssetsTotal(selected), groups: selected.groups })
     : []
@@ -111,6 +149,7 @@ export function ReportsPage() {
     bridge?.change != null && previous && snapshotTotal(previous) !== 0
       ? bridge.change / snapshotTotal(previous)
       : null
+  const comparisons = selected ? snapshotComparisons(snapshots, selected) : undefined
 
   const current = currentPeriod()
   const currentSnapshot = snapshots.find((snapshot) => snapshot.period === current)
@@ -301,8 +340,9 @@ export function ReportsPage() {
                 </div>
               </section>
 
-              <div className="two-col">
+              <div className="two-col report-bridge-grid">
                 <Card
+                  className="report-bridge-card"
                   title={t('Net worth bridge')}
                   subtitle={snapshotLabel(selected.period, locale)}
                 >
@@ -312,51 +352,55 @@ export function ReportsPage() {
                     </InlineNotice>
                   )}
                   <div className="bridge">
-                    <BridgeRow label={t('Income')} value={flows.income} locale={locale} tone="pos" />
+                    <BridgeRow label={t('Income')} value={flows.income} locale={locale} />
                     <BridgeRow
                       label={t('Expenses')}
                       value={-flows.expenses}
                       locale={locale}
-                      tone="neg"
                     />
                     <BridgeRow
                       label={t('Interest paid')}
                       value={-flows.interestPaid}
                       locale={locale}
-                      tone="neg"
                     />
-                    <BridgeRow label={t('Savings')} value={bridge.savings} locale={locale} strong />
+                    <BridgeRow
+                      label={t('Income-expense surplus')}
+                      value={surplus}
+                      locale={locale}
+                      strong
+                    />
                     <BridgeRow
                       label={t('Dividends and interest')}
                       value={flows.passiveIncome}
                       locale={locale}
-                      tone="pos"
                     />
                     <BridgeRow
                       label={t('Valuation and other')}
-                      value={bridge.valuationAndOther}
+                      value={valuationAndOther}
                       locale={locale}
                       strong
                     />
-                    <div className="bridge-divider" />
-                    <BridgeRow
-                      label={t('Change in net worth')}
-                      value={bridge.change}
-                      locale={locale}
-                      strong
-                    />
-                    <BridgeRow
-                      label={t('Principal repaid')}
-                      value={flows.principalRepaid}
-                      locale={locale}
-                      memo
-                    />
+                    <div className="bridge-bottom">
+                      <div className="bridge-divider" />
+                      <BridgeRow
+                        label={t('Change in net worth')}
+                        value={bridge.change}
+                        locale={locale}
+                        strong
+                      />
+                      <BridgeRow
+                        label={t('Principal repaid')}
+                        value={flows.principalRepaid}
+                        locale={locale}
+                        memo
+                      />
+                      <p className="bridge-note">
+                        {t(
+                          'Surplus = total income − total expenses. Valuation and other is the residual. Principal repaid is a memo because it does not change net worth.',
+                        )}
+                      </p>
+                    </div>
                   </div>
-                  <p className="bridge-note">
-                    {t(
-                      'Savings = income − expenses − interest paid. Valuation and other is the residual. Principal repaid is a memo because it does not change net worth.',
-                    )}
-                  </p>
                 </Card>
 
                 <Card
@@ -370,6 +414,17 @@ export function ReportsPage() {
                   />
                 </Card>
               </div>
+
+              <BalanceSheet
+                assets={reportAssets}
+                liabilities={reportLiabilities}
+                totalAssets={snapshotAssetsTotal(selected)}
+                totalLiabilities={selected.liabilities ?? 0}
+                netWorth={snapshotTotal(selected)}
+                subtitle={snapshotLabel(selected.period, locale)}
+                comparisons={comparisons}
+                variant="categories"
+              />
             </>
           )}
 

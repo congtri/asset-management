@@ -15,8 +15,10 @@ import {
   snapshotTotal,
   snapshotFlowRange,
   snapshotAssetsTotal,
+  snapshotComparisons,
   sortSnapshots,
   totalsOf,
+  yearAgoSnapshot,
 } from '../src/domain/netWorth'
 import type { Activity, Asset, Liability, Snapshot } from '../src/domain/types'
 
@@ -302,6 +304,49 @@ describe('snapshots', () => {
     expect(latestSnapshot([snapshot('2026-Q1', 1), snapshot('2026-Q4', 4)])?.period).toBe(
       '2026-Q4',
     )
+  })
+})
+
+describe('yearAgoSnapshot and snapshotComparisons', () => {
+  const withGroups = (period: string, groups: Partial<Snapshot['groups']>): Snapshot => ({
+    ...snapshot(period, 0),
+    groups: { ...emptyGroups(), ...groups },
+  })
+
+  it('matches the same quarter one year earlier', () => {
+    const snapshots = [
+      withGroups('2025-Q1', { cash: 100, stocks: 50 }),
+      withGroups('2026-Q1', { cash: 250, stocks: 150 }),
+    ]
+    expect(yearAgoSnapshot(snapshots, '2026-Q1')?.period).toBe('2025-Q1')
+  })
+
+  it('finds a dated snapshot close to the same day one year earlier', () => {
+    const snapshots = [
+      snapshot('2024-06-15', 1),
+      snapshot('2025-06-20', 2),
+    ]
+    expect(yearAgoSnapshot(snapshots, '2025-06-20')?.period).toBe('2024-06-15')
+    expect(yearAgoSnapshot([snapshot('2024-01-01', 1)], '2025-06-20')).toBeUndefined()
+  })
+
+  it('computes QoQ and YoY percentage changes per asset group', () => {
+    const snapshots = [
+      withGroups('2025-Q1', { cash: 100, stocks: 50 }),
+      withGroups('2025-Q4', { cash: 200, stocks: 100 }),
+      withGroups('2026-Q1', { cash: 250, stocks: 150 }),
+    ]
+    const comparisons = snapshotComparisons(snapshots, snapshots[2])
+    expect(comparisons.cash).toEqual({ qoq: 0.25, yoy: 1.5 })
+    expect(comparisons.stocks).toEqual({ qoq: 0.5, yoy: 2 })
+    expect(comparisons.gold).toEqual({ qoq: null, yoy: null })
+  })
+
+  it('returns null changes when the comparison base is missing or zero', () => {
+    const current = withGroups('2026-Q1', { cash: 100 })
+    expect(snapshotComparisons([current], current).cash).toEqual({ qoq: null, yoy: null })
+    const zeroBase = withGroups('2025-Q4', { cash: 0 })
+    expect(snapshotComparisons([zeroBase, current], current).cash.qoq).toBeNull()
   })
 })
 

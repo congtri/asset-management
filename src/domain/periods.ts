@@ -72,6 +72,15 @@ export function nextIsoDate(isoDate: string): string {
   return todayIso(date)
 }
 
+/** Same calendar day one year earlier, clamping Feb 29 to Feb 28 in non-leap years. */
+export function yearBefore(isoDate: string): string {
+  const date = parseIsoDate(isoDate)
+  const year = date.getFullYear() - 1
+  const month = date.getMonth()
+  const day = Math.min(date.getDate(), new Date(year, month + 1, 0).getDate())
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
 export function previousPeriod(period: string): string {
   const { year, quarter } = parts(period)
   return quarter === 1 ? periodFromParts(year - 1, 4) : periodFromParts(year, quarter - 1)

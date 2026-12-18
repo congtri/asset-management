@@ -844,6 +844,65 @@ test('records income and captures a quarterly snapshot', async ({ page }) => {
   await expect(trendTooltip).toContainText(`Quý 3/${previousYear}`)
 })
 
+test('colours the net-worth bridge and shows QoQ/YoY per asset category in reports', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
+  await page.getByRole('link', { name: 'Báo cáo', exact: true }).click()
+
+  const addSnapshot = async (
+    year: number,
+    quarter: number,
+    cash: string,
+    stocks: string,
+  ) => {
+    await page.getByRole('button', { name: 'Thêm kỳ trước' }).first().click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await dialog.getByLabel('Năm', { exact: true }).selectOption(String(year))
+    await dialog.getByLabel('Quý', { exact: true }).selectOption(String(quarter))
+    await dialog.getByLabel('Tiền mặt', { exact: true }).fill(cash)
+    await dialog.getByLabel('Cổ phiếu', { exact: true }).fill(stocks)
+    await dialog.getByRole('button', { name: 'Lưu kỳ' }).click()
+    await expect(dialog).toBeHidden()
+  }
+
+  await addSnapshot(2025, 1, '100000000', '50000000')
+  await addSnapshot(2025, 4, '200000000', '100000000')
+  await addSnapshot(2026, 1, '120000000', '150000000')
+
+  const sheet = page.locator('.balance-sheet')
+  const cashRow = sheet.locator('.balance-category-item', { hasText: 'Tiền mặt' })
+  const stockRow = sheet.locator('.balance-category-item', { hasText: 'Cổ phiếu' })
+  await expect(cashRow.locator('.balance-comparison')).toContainText('QoQ')
+  await expect(cashRow.locator('.balance-comparison')).toContainText('−40%')
+  await expect(cashRow.locator('.balance-comparison')).toContainText('YoY')
+  await expect(cashRow.locator('.balance-comparison')).toContainText('+20%')
+  await expect(cashRow.locator('.balance-comparison-value.neg')).toHaveCount(1)
+  await expect(stockRow.locator('.balance-comparison')).toContainText('+50%')
+  await expect(stockRow.locator('.balance-comparison')).toContainText('+200%')
+  await expect(stockRow.locator('.balance-comparison-value.pos')).toHaveCount(2)
+
+  const investmentGroup = sheet.locator('.balance-group').nth(1)
+  await expect(investmentGroup.locator('.balance-subgroup')).toHaveCount(0)
+  await expect(investmentGroup.locator('.balance-category-item')).toHaveCount(1)
+
+  const changeRow = page.locator('.bridge-row', { hasText: 'Thay đổi tài sản ròng' })
+  await expect(changeRow.locator('.num')).toHaveClass(/neg/)
+
+  await page.getByRole('combobox', { name: 'Kỳ' }).selectOption('2025-Q4')
+  await expect(changeRow.locator('.num')).toHaveClass(/pos/)
+
+  for (const width of [320, 390, 430, 768, 900]) {
+    await page.setViewportSize({ width, height: 844 })
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(1)
+  }
+})
+
 test('opens the pre-earnings simulator from Tools', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Khám phá tổng quan' }).click()
@@ -1472,4 +1531,77 @@ test('shows colored quarter flows, cash surplus, and equal-height overview cards
   const bottomGap = quarterBox!.y + quarterBox!.height - (surplusBox!.y + surplusBox!.height)
   expect(bottomGap).toBeGreaterThanOrEqual(10)
   expect(bottomGap).toBeLessThanOrEqual(20)
+})
+
+test('shows monthly and period surplus on activity and persists the overview surplus switch', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Thêm tài sản đầu tiên' }).click()
+  await page.getByRole('button', { name: 'Thêm tài sản' }).first().click()
+  await page.getByLabel('Tên', { exact: true }).fill('Wallet')
+  await page.getByLabel('Giá trị', { exact: true }).fill('100000000')
+  await page.getByRole('button', { name: 'Lưu tài sản' }).click()
+
+  await page.getByRole('link', { name: 'Hoạt động', exact: true }).click()
+  await page.getByRole('button', { name: 'Thêm hoạt động' }).first().click()
+  await page.getByLabel('Loại', { exact: true }).selectOption('income')
+  await page.getByLabel('Số tiền', { exact: true }).fill('10000000')
+  await page.getByRole('button', { name: 'Lưu hoạt động' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await page.getByRole('button', { name: 'Thêm hoạt động' }).first().click()
+  await page.getByLabel('Loại', { exact: true }).selectOption('expense')
+  await page.getByLabel('Số tiền', { exact: true }).fill('3000000')
+  await page.getByRole('button', { name: 'Lưu hoạt động' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await expect(
+    page.locator('.stat-chip').filter({ hasText: 'Tiết kiệm' }),
+  ).toHaveCount(0)
+  const monthCard = page.locator('.activity-card').first()
+  const monthSummary = monthCard.locator('.activity-month-summary')
+  await expect(monthSummary).toContainText('Thặng dư thu/chi')
+  await expect(monthSummary.locator('.num')).toHaveClass(/pos/)
+  await expect(monthSummary).toContainText('7.000.000')
+
+  const surplusCard = page.locator('.activity-surplus-card')
+  await expect(surplusCard).toContainText('Tổng thu')
+  await expect(surplusCard).toContainText('Tổng chi')
+  await expect(surplusCard).toContainText('7.000.000')
+  await page.locator('#activity-surplus-scope').selectOption('1')
+  await expect(surplusCard).toContainText('Quý 1/')
+  await expect(surplusCard.locator('.activity-surplus-summary .is-strong .num')).toContainText(
+    '0',
+  )
+  await page.locator('#activity-surplus-scope').selectOption('all')
+
+  await page.getByRole('link', { name: 'Tổng quan', exact: true }).click()
+  const toggle = page.getByRole('switch', {
+    name: 'Thể hiện thặng dư thu/chi vào biến động tài sản',
+  })
+  await expect(toggle).toBeChecked()
+  await expect(page.getByRole('heading', { name: 'Báo cáo thu chi' })).toHaveCount(0)
+  await expect(
+    page.getByRole('heading', { name: 'Phân tích biến động tài sản ròng' }),
+  ).toHaveCount(0)
+
+  await toggle.click()
+  await expect(toggle).not.toBeChecked()
+  await expect(page.locator('.balance-summary')).toContainText('100.000.000')
+
+  for (const width of [320, 390, 430, 768, 900]) {
+    await page.setViewportSize({ width, height: 844 })
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(1)
+  }
+
+  await page.reload()
+  await expect(
+    page.getByRole('switch', {
+      name: 'Thể hiện thặng dư thu/chi vào biến động tài sản',
+    }),
+  ).not.toBeChecked()
 })

@@ -15,12 +15,18 @@ import {
 } from '../components/ui'
 import { db } from '../db/db'
 import { parseMoneyInput } from '../domain/money'
-import { ACTIVITY_META, flowsBetween } from '../domain/netWorth'
+import {
+  ACTIVITY_META,
+  flowsBetween,
+  incomeExpenseSummaryOf,
+} from '../domain/netWorth'
 import {
   formatDate,
   parseIsoDate,
+  periodEnd,
   periodLabel,
   periodOfDate,
+  periodStart,
   todayIso,
 } from '../domain/periods'
 import {
@@ -32,6 +38,7 @@ import {
 import { useI18n } from '../i18n'
 
 type TypeFilter = 'all' | ActivityType
+type SurplusScope = 'all' | '1' | '2' | '3' | '4'
 
 function ActivityForm({
   activity,
@@ -200,6 +207,8 @@ export function ActivityPage() {
   const [editing, setEditing] = useState<Activity | null>(null)
   const [deleting, setDeleting] = useState<Activity | null>(null)
   const [deletingBusy, setDeletingBusy] = useState(false)
+  const [surplusYear, setSurplusYear] = useState('')
+  const [surplusScope, setSurplusScope] = useState<SurplusScope>('all')
 
   const assetName = (id: string | undefined): string =>
     id ? (assets.find((asset) => asset.id === id)?.name ?? '') : ''
@@ -228,7 +237,25 @@ export function ActivityPage() {
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
 
   const flows = flowsBetween(filtered, '0000-01-01', '9999-12-31')
-  const savings = flows.income - flows.expenses - flows.interestPaid
+
+  const years = Array.from(
+    new Set(activities.map((activity) => activity.date.slice(0, 4))),
+  ).sort().reverse()
+  const activeYear =
+    surplusYear && years.includes(surplusYear)
+      ? surplusYear
+      : (years[0] ?? todayIso().slice(0, 4))
+  const surplusPeriod =
+    surplusScope === 'all' ? null : `${activeYear}-Q${surplusScope}`
+  const surplusStart = surplusPeriod
+    ? periodStart(surplusPeriod)
+    : `${activeYear}-01-01`
+  const surplusEnd = surplusPeriod
+    ? periodEnd(surplusPeriod)
+    : `${activeYear}-12-31`
+  const periodSummary = incomeExpenseSummaryOf(
+    flowsBetween(activities, surplusStart, surplusEnd),
+  )
 
   const months = new Map<string, Activity[]>()
   for (const activity of filtered) {
@@ -302,10 +329,6 @@ export function ActivityPage() {
               <Money value={flows.expenses} />
             </div>
             <div className="stat-chip">
-              <span>{t('Savings')}</span>
-              <Money value={savings} signed />
-            </div>
-            <div className="stat-chip">
               <span>{t('Dividends and interest')}</span>
               <Money value={flows.passiveIncome} />
             </div>
@@ -354,6 +377,78 @@ export function ActivityPage() {
             </select>
           </div>
 
+          <Card
+            className="activity-surplus-card"
+            title={t('Income-expense surplus')}
+            subtitle={
+              surplusPeriod
+                ? periodLabel(surplusPeriod, locale)
+                : t('Year {year}', { year: activeYear })
+            }
+          >
+            <div className="activity-surplus-controls">
+              <Field label={t('Year')} htmlFor="activity-surplus-year">
+                <select
+                  id="activity-surplus-year"
+                  className="input"
+                  value={activeYear}
+                  onChange={(event) => setSurplusYear(event.target.value)}
+                >
+                  {years.length === 0 ? (
+                    <option value={activeYear}>{activeYear}</option>
+                  ) : (
+                    years.map((year) => (
+                      <option key={year} value={year}>
+                        {year}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </Field>
+              <Field label={t('Period')} htmlFor="activity-surplus-scope">
+                <select
+                  id="activity-surplus-scope"
+                  className="input"
+                  value={surplusScope}
+                  onChange={(event) =>
+                    setSurplusScope(event.target.value as SurplusScope)
+                  }
+                >
+                  <option value="all">{t('All year')}</option>
+                  {([1, 2, 3, 4] as const).map((quarter) => (
+                    <option key={quarter} value={String(quarter)}>
+                      {t('Quarter {number}', { number: quarter })}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            <div className="activity-surplus-summary">
+              <div>
+                <span>{t('Total income')}</span>
+                <Money value={periodSummary.totalIncome} className="pos" />
+              </div>
+              <div>
+                <span>{t('Total expenses')}</span>
+                <Money value={periodSummary.totalExpenses} className="neg" />
+              </div>
+              <div className="is-strong">
+                <span>{t('Income-expense surplus')}</span>
+                <Money
+                  value={periodSummary.netCashFlow}
+                  signed
+                  className={
+                    periodSummary.netCashFlow > 0
+                      ? 'pos'
+                      : periodSummary.netCashFlow < 0
+                        ? 'neg'
+                        : ''
+                  }
+                />
+              </div>
+            </div>
+          </Card>
+
           {filtered.length === 0 ? (
             <Card>
               <EmptyState
@@ -384,6 +479,9 @@ export function ActivityPage() {
                 month: 'long',
                 year: 'numeric',
               }).format(monthDate)
+              const monthSummary = incomeExpenseSummaryOf(
+                flowsBetween(items, '0000-01-01', '9999-12-31'),
+              )
               return (
                 <Card
                   key={key}
@@ -392,6 +490,20 @@ export function ActivityPage() {
                   padded={false}
                   className="activity-card"
                 >
+                  <div className="activity-month-summary">
+                    <span>{t('Income-expense surplus')}</span>
+                    <Money
+                      value={monthSummary.netCashFlow}
+                      signed
+                      className={
+                        monthSummary.netCashFlow > 0
+                          ? 'pos'
+                          : monthSummary.netCashFlow < 0
+                            ? 'neg'
+                            : ''
+                      }
+                    />
+                  </div>
                   <ul className="activity-list">
                     {items.map((activity) => {
                       const meta = ACTIVITY_META[activity.type]

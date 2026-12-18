@@ -353,6 +353,8 @@ export function validateBackupData(value: unknown): BackupData {
         preferences.themeMode === 'light' || preferences.themeMode === 'dark'
           ? preferences.themeMode
           : 'system',
+      showSurplusInNetWorthChange:
+        preferences.showSurplusInNetWorthChange !== false,
     },
   }
 }

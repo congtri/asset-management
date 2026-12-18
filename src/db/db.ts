@@ -123,14 +123,20 @@ export const db = new AssetLedgerDB()
 export async function ensureSettings(database: AssetLedgerDB = db): Promise<Settings> {
   const existing = await database.settings.get(SETTINGS_ID)
   if (existing) {
-    if (
+    const hasValidTheme =
       existing.themeMode === 'system' ||
       existing.themeMode === 'light' ||
       existing.themeMode === 'dark'
-    ) {
+    const hasSurplusPreference =
+      typeof existing.showSurplusInNetWorthChange === 'boolean'
+    if (hasValidTheme && hasSurplusPreference) {
       return existing
     }
-    const migrated = { ...existing, themeMode: 'system' as const }
+    const migrated: Settings = {
+      ...existing,
+      ...(hasValidTheme ? {} : { themeMode: 'system' as const }),
+      ...(hasSurplusPreference ? {} : { showSurplusInNetWorthChange: true }),
+    }
     await database.settings.put(migrated)
     return migrated
   }
@@ -139,6 +145,7 @@ export async function ensureSettings(database: AssetLedgerDB = db): Promise<Sett
     id: SETTINGS_ID,
     goldBasis: 'buyBack',
     themeMode: 'system',
+    showSurplusInNetWorthChange: true,
     onboardingComplete: false,
     encryption: null,
     createdAt: now,
@@ -233,7 +240,12 @@ export async function collectBackupData(database: AssetLedgerDB = db): Promise<B
     quotes,
     tradeFills,
     ...(planner ? { plannerConfig: configWithoutId(planner) } : {}),
-    preferences: { goldBasis: settings.goldBasis, themeMode: settings.themeMode },
+    preferences: {
+      goldBasis: settings.goldBasis,
+      themeMode: settings.themeMode,
+      showSurplusInNetWorthChange:
+        settings.showSurplusInNetWorthChange !== false,
+    },
   }
 }
 

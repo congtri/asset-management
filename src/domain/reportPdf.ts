@@ -1,7 +1,9 @@
 import {
   allocationOf,
   buildBridge,
+  buildNetWorthChanges,
   flowsBetween,
+  incomeExpenseSummaryOf,
   previousSnapshot,
   snapshotAssetsTotal,
   snapshotFlowRange,
@@ -12,6 +14,8 @@ import {
   type AllocationSlice,
   type Bridge,
   type Flows,
+  type IncomeExpenseSummary,
+  type NetWorthChanges,
 } from './netWorth'
 import { roundVnd } from './money'
 import {
@@ -65,6 +69,9 @@ export interface ReportModel {
   bridge: Bridge | null
   /** Activity totals for the quarter, or for all time in the full scope. */
   flows: Flows
+  incomeExpense: IncomeExpenseSummary
+  netWorthChanges: NetWorthChanges | null
+  showSurplusInNetWorthChange: boolean
   /** Full scope only: every saved snapshot with change vs the previous one. */
   history: HistoryLine[]
   generatedAt: string
@@ -110,10 +117,12 @@ export function buildReportModel(input: {
   liabilities?: Liability[]
   activities: Activity[]
   snapshots: Snapshot[]
+  showSurplusInNetWorthChange?: boolean
   now?: Date
 }): ReportModel {
   const now = input.now ?? new Date()
   const generatedAt = now.toISOString()
+  const includeSurplus = input.showSurplusInNetWorthChange !== false
   const liveAssets = totalsOf(input.assets)
   const liveLiabilities = totalLiabilitiesOf(input.liabilities ?? [])
   const liveNetWorth = liveAssets.total - liveLiabilities
@@ -144,6 +153,7 @@ export function buildReportModel(input: {
       ? snapshotFlowRange(saved, previous)
       : { start: quarterStart, end: today }
     const flows = flowsBetween(input.activities, range.start, range.end)
+    const incomeExpense = incomeExpenseSummaryOf(flows)
     return {
       scope: 'quarter',
       period,
@@ -154,6 +164,16 @@ export function buildReportModel(input: {
       holdings,
       bridge: buildBridge(previous ? snapshotTotal(previous) : null, netWorth, flows),
       flows,
+      incomeExpense,
+      netWorthChanges: buildNetWorthChanges({
+        beginningNetWorth: previous ? snapshotTotal(previous) : null,
+        endingNetWorth: netWorth,
+        beginningGroups: previous ? previous.groups : null,
+        endingGroups: groups,
+        incomeExpense,
+        includeSurplus,
+      }),
+      showSurplusInNetWorthChange: includeSurplus,
       history: [],
       generatedAt,
     }
@@ -171,6 +191,7 @@ export function buildReportModel(input: {
     }
   })
 
+  const flows = flowsBetween(input.activities, ALL_TIME_START, ALL_TIME_END)
   return {
     scope: 'full',
     period: null,
@@ -180,7 +201,10 @@ export function buildReportModel(input: {
     allocation: allocationOf(liveAssets),
     holdings,
     bridge: null,
-    flows: flowsBetween(input.activities, ALL_TIME_START, ALL_TIME_END),
+    flows,
+    incomeExpense: incomeExpenseSummaryOf(flows),
+    netWorthChanges: null,
+    showSurplusInNetWorthChange: includeSurplus,
     history,
     generatedAt,
   }

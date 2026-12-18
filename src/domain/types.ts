@@ -161,6 +161,8 @@ export interface Settings {
   id: 'app'
   goldBasis: 'buyBack' | 'market'
   themeMode: ThemeMode
+  /** Whether income/expense surplus is included in net-worth change analysis. Defaults to true. */
+  showSurplusInNetWorthChange?: boolean
   onboardingComplete: boolean
   encryption: EncryptionSettings | null
   lastBackupAt?: string
@@ -172,6 +174,7 @@ export interface Settings {
 export interface BackupPreferences {
   goldBasis: Settings['goldBasis']
   themeMode: ThemeMode
+  showSurplusInNetWorthChange?: boolean
 }
 
 export const PLANNER_GROUPS = [

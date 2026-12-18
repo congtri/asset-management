@@ -12,6 +12,7 @@ import {
   EmptyState,
   LinkButton,
   PageHeader,
+  ToggleSwitch,
 } from '../components/ui'
 import { db } from '../db/db'
 import { formatPercent } from '../domain/money'
@@ -20,6 +21,7 @@ import {
   allocationOf,
   changeBetween,
   flowsBetween,
+  incomeExpenseSummaryOf,
   latestSnapshotAtOrBefore,
   previousSnapshot,
   snapshotTotal,
@@ -41,6 +43,7 @@ export function OverviewPage() {
   const { t, locale } = useI18n()
   const {
     settings,
+    saveSettings,
     overviewValuesHidden: hideValues,
     setOverviewValuesHidden: setHideValues,
   } = useApp()
@@ -67,9 +70,8 @@ export function OverviewPage() {
   const quarterStart = periodStart(period)
   const quarterEnd = periodEnd(period)
   const flows = flowsBetween(activities, quarterStart, quarterEnd)
-  const totalIncome = flows.income + flows.passiveIncome
-  const totalExpenses = flows.expenses + flows.interestPaid
-  const cashSurplus = totalIncome - totalExpenses
+  const incomeExpense = incomeExpenseSummaryOf(flows)
+  const includeSurplus = settings?.showSurplusInNetWorthChange !== false
   const hasQuarterActivity = activities.some(
     (activity) => activity.date >= quarterStart && activity.date <= quarterEnd,
   )
@@ -220,67 +222,84 @@ export function OverviewPage() {
               title={t('Quarter activity')}
               subtitle={periodLabel(period, locale)}
             >
-              {hasQuarterActivity ? (
-                <dl className="flow-list">
-                  <div>
-                    <dt>{t('Income')}</dt>
-                    <dd>
-                      <Money
-                        value={flows.income}
-                        signed
-                        className="pos"
-                        masked={hideValues}
-                      />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t('Expenses')}</dt>
-                    <dd>
-                      <Money
-                        value={-flows.expenses}
-                        className="neg"
-                        masked={hideValues}
-                      />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t('Interest paid')}</dt>
-                    <dd>
-                      <Money
-                        value={-flows.interestPaid}
-                        className="neg"
-                        masked={hideValues}
-                      />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t('Dividends and interest')}</dt>
-                    <dd>
-                      <Money
-                        value={flows.passiveIncome}
-                        signed
-                        className="pos"
-                        masked={hideValues}
-                      />
-                    </dd>
-                  </div>
-                  <div className="flow-surplus">
-                    <dt>{t('Income-expense surplus')}</dt>
-                    <dd>
-                      <Money
-                        value={cashSurplus}
-                        signed
-                        className={
-                          cashSurplus > 0 ? 'pos' : cashSurplus < 0 ? 'neg' : ''
-                        }
-                        masked={hideValues}
-                      />
-                    </dd>
-                  </div>
-                </dl>
-              ) : (
-                <p className="muted">{t('Nothing recorded this quarter yet.')}</p>
-              )}
+              <div className="overview-quarter-body">
+                <div className="overview-quarter-toggle">
+                  <ToggleSwitch
+                    checked={includeSurplus}
+                    onChange={(checked) => {
+                      void saveSettings({
+                        showSurplusInNetWorthChange: checked,
+                      })
+                    }}
+                    label={t('Show income-expense surplus in asset changes')}
+                  />
+                </div>
+                {hasQuarterActivity ? (
+                  <dl className="flow-list">
+                    <div>
+                      <dt>{t('Income')}</dt>
+                      <dd>
+                        <Money
+                          value={flows.income}
+                          signed
+                          className="pos"
+                          masked={hideValues}
+                        />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t('Expenses')}</dt>
+                      <dd>
+                        <Money
+                          value={-flows.expenses}
+                          className="neg"
+                          masked={hideValues}
+                        />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t('Interest paid')}</dt>
+                      <dd>
+                        <Money
+                          value={-flows.interestPaid}
+                          className="neg"
+                          masked={hideValues}
+                        />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{t('Dividends and interest')}</dt>
+                      <dd>
+                        <Money
+                          value={flows.passiveIncome}
+                          signed
+                          className="pos"
+                          masked={hideValues}
+                        />
+                      </dd>
+                    </div>
+                    <div className="flow-surplus">
+                      <dt>{t('Income-expense surplus')}</dt>
+                      <dd>
+                        <Money
+                          value={incomeExpense.netCashFlow}
+                          signed
+                          className={
+                            incomeExpense.netCashFlow > 0
+                              ? 'pos'
+                              : incomeExpense.netCashFlow < 0
+                                ? 'neg'
+                                : ''
+                          }
+                          masked={hideValues}
+                        />
+                      </dd>
+                    </div>
+                  </dl>
+                ) : (
+                  <p className="muted">{t('Nothing recorded this quarter yet.')}</p>
+                )}
+              </div>
             </Card>
           </div>
         </>

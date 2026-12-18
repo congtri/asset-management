@@ -144,6 +144,23 @@ export const vi: Record<string, string> = {
   'This quarter': 'Quý này',
   'Quarter activity': 'Hoạt động quý này',
   'Income-expense surplus': 'Thặng dư thu/chi',
+  'Show income-expense surplus in asset changes':
+    'Thể hiện thặng dư thu/chi vào biến động tài sản',
+  'Income & expense report': 'Báo cáo thu chi',
+  'Total income': 'Tổng thu',
+  'Total expenses': 'Tổng chi',
+  'Net cash flow': 'Chênh lệch thu chi',
+  'Net worth changes': 'Phân tích biến động tài sản ròng',
+  'Beginning net worth': 'Tài sản ròng đầu kỳ',
+  'Income-expense surplus (deficit)': 'Thặng dư/thâm hụt thu chi',
+  'Investment value change': 'Biến động giá trị đầu tư',
+  'Other asset changes': 'Các biến động tài sản khác',
+  'Total net worth change': 'Tổng biến động tài sản ròng',
+  'Ending net worth': 'Tài sản ròng cuối kỳ',
+  'Income and expenses are excluded from this analysis.':
+    'Thu chi đang không được tính vào phân tích biến động tài sản ròng.',
+  'All year': 'Cả năm',
+  'Year {year}': 'Năm {year}',
   Expenses: 'Chi tiêu',
   'Nothing recorded this quarter yet.': 'Chưa có hoạt động nào trong quý này.',
   'No backup yet': 'Chưa có bản sao lưu nào',
@@ -333,9 +350,13 @@ export const vi: Record<string, string> = {
   'First recorded period — there is no previous total to compare yet.':
     'Đây là kỳ đầu tiên được ghi nhận nên chưa có số liệu trước đó để so sánh.',
   'Valuation and other': 'Định giá và khác',
+  QoQ: 'QoQ',
+  YoY: 'YoY',
   'Change in net worth': 'Thay đổi tài sản ròng',
   'Savings = income − expenses − interest paid. Valuation and other is the residual. Principal repaid is a memo because it does not change net worth.':
     'Tiết kiệm = thu nhập − chi tiêu − lãi đã trả. Phần định giá và các yếu tố khác là khoản chênh lệch còn lại. Tiền gốc đã trả chỉ để ghi chú, không làm thay đổi tài sản ròng.',
+  'Surplus = total income − total expenses. Valuation and other is the residual. Principal repaid is a memo because it does not change net worth.':
+    'Thặng dư = tổng thu − tổng chi. Phần định giá và các yếu tố khác là khoản chênh lệch còn lại. Tiền gốc đã trả chỉ để ghi chú, không làm thay đổi tài sản ròng.',
   'Shares use this period own total': 'Tỷ trọng được tính trên tổng tài sản của kỳ này',
   Trend: 'Xu hướng',
   'Net worth across snapshots': 'Tài sản ròng qua các kỳ đã chốt',
